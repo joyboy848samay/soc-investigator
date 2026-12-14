@@ -1,0 +1,97 @@
+# SOC Investigator — Version 1 Requirements
+
+## Product objective
+
+Build a local-first browser extension for manually reconstructing security incidents through an interactive investigation graph.
+
+The application complements existing SIEM platforms. It does not replace their log collection, searching, correlation or detection capabilities.
+
+## CM — Case Management
+
+- CM-01: Create, open, rename and delete investigation cases.
+- CM-02: Support case descriptions and offense references.
+
+## IC — Investigation Canvas
+
+- IC-01: Create, edit and delete investigation nodes.
+- IC-02: Connect and disconnect nodes.
+- IC-03: Support multiple independent and interconnected event trees.
+- IC-04: Support canvas zoom, pan and minimap.
+- IC-05: Support undo and redo for investigation changes.
+
+## SP — Smart Property System
+
+- SP-01: Support custom property names, data types and values.
+- SP-02: Provide a reusable global property library.
+- SP-03: Provide case-specific value suggestions.
+- SP-04: Allow analysts to mark individual property values as IOCs.
+- SP-05: Support observations and evidence references.
+
+## AP — Analyst Productivity
+
+- AP-01: Support reusable node templates.
+- AP-02: Save existing node structures as templates.
+- AP-03: Copy node structures without copying investigation values.
+- AP-04: Duplicate nodes with their values.
+
+## IO — Investigation Outputs
+
+- IO-01: Automatically extract property values explicitly marked as IOCs.
+- IO-02: Generate an observation list from investigation data.
+- IO-03: Allow analysts to mark significant events.
+
+## DM — Data Management
+
+- DM-01: Persist investigation data using IndexedDB.
+- DM-02: Automatically save changes and restore saved investigations.
+- DM-03: Support investigation backup and restoration.
+- DM-04: Maintain isolation between investigation cases.
+
+## Core product principles
+
+1. The analyst remains responsible for investigative decisions.
+2. Never automatically infer causal relationships between events.
+3. Never automatically classify a property value as an IOC solely because of its data type.
+4. Reuse property definitions and templates without leaking investigation values between cases.
+5. Derive investigation outputs from existing investigation data instead of requiring duplicate manual entry.
+6. Preserve investigation data integrity.
+7. Operate locally without requiring an external backend.
+8. Design for future integrations without implementing future-version features prematurely.
+
+## Version 1 boundaries
+
+The following capabilities are outside the Version 1 implementation scope:
+
+- Automatic QRadar data capture
+- Automated SIEM event imports
+- Raw log parsing and indexing
+- Automatic incident correlation
+- Advanced chronological timelines
+- MITRE ATT&CK mapping
+- Advanced entity pivoting
+- Advanced evidence attachment management
+- Automated report generation
+- Cloud synchronization
+- Multi-user collaboration
+
+The architecture should accommodate future capabilities without unnecessarily implementing them in Version 1.
+
+## Definition of completion
+
+Version 1 is complete when:
+
+- All approved requirements are implemented.
+- Investigation data survives browser and extension-page restarts.
+- Cases remain isolated.
+- IOC and observation outputs reflect investigation changes correctly.
+- Backup and restoration are verified.
+- Automated tests pass.
+- The production extension builds successfully.
+- The extension functions inside Brave.
+- At least one realistic synthetic SOC investigation is successfully reconstructed.
+
+## Requirements status
+
+Approved for Version 1 development.
+
+Changes to the approved scope require explicit project-owner approval.
