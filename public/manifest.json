@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "SOC Investigator",
+  "version": "0.1.0",
+  "description": "A local-first visual SOC investigation workspace.",
+  "action": {
+    "default_title": "Open SOC Investigator"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
