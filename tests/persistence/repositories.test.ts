@@ -1,0 +1,309 @@
+import Dexie from 'dexie'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { InvestigationRepositories } from '../../src/application/ports'
+import type { EvidenceReference, InvestigationNode, NodeTemplate, PropertyInstance, Relationship } from '../../src/domain/model'
+import { createNode } from '../../src/domain/nodeFactory'
+import type { WorkspaceLockManager } from '../../src/platform/workspaceLock'
+import { RevisionConflictError, withInvestigationPersistence } from '../../src/persistence/repositories'
+
+const id = () => crypto.randomUUID()
+const time = 1_700_000_000_000
+
+function metadata() {
+  return { id: id(), createdAt: time, updatedAt: time }
+}
+
+function node(caseId: string, properties: PropertyInstance[] = []): InvestigationNode {
+  return {
+    ...createNode(caseId, { x: 12, y: -4 }, { kind: 'manual', title: 'Synthetic alert' }, time, id),
+    properties,
+  }
+}
+
+function evidence(caseId: string): EvidenceReference {
+  return { ...metadata(), caseId, label: 'Synthetic evidence', kind: 'note', locator: 'Synthetic citation', description: '' }
+}
+
+function linkTo(value: string): PropertyInstance {
+  return { id: id(), definitionId: null, name: 'Evidence', dataType: 'evidenceRef', semanticRole: 'evidence', value, ioc: null }
+}
+
+function edge(caseId: string, sourceNodeId: string, targetNodeId: string): Relationship {
+  return { ...metadata(), caseId, sourceNodeId, targetNodeId, kind: 'association', label: null }
+}
+
+function fakeLocks(): WorkspaceLockManager {
+  let held = false
+  return {
+    async request<T>(name: string, options: LockOptions, callback: LockGrantedCallback<T>): Promise<Awaited<T>> {
+      expect(options).toEqual({ mode: 'exclusive', ifAvailable: true })
+      if (held) return await callback(null)
+      held = true
+      try {
+        return await callback({ name, mode: 'exclusive' })
+      } finally {
+        held = false
+      }
+    },
+  }
+}
+
+describe('Investigation persistence', () => {
+  let name: string
+  let locks: ReturnType<typeof fakeLocks>
+  let clock: number
+
+  beforeEach(() => {
+    name = `investigation-test-${id()}`
+    locks = fakeLocks()
+    clock = time
+  })
+
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    await Dexie.delete(name)
+  })
+
+  function workspace<T>(use: (repositories: InvestigationRepositories) => Promise<T>) {
+    return withInvestigationPersistence(use, { name, locks, clock: () => clock })
+  }
+
+  it('creates, reads, updates, reopens and deletes cases with revision checks', async () => {
+    const initial = await workspace(async ({ cases }) => {
+      await expect(cases.create({ name: '   ' })).rejects.toThrow('Invalid case')
+      const record = await cases.create({ name: '  Synthetic investigation  ' })
+      expect(record).toMatchObject({
+        name: 'Synthetic investigation', description: '', offenseReference: null,
+        revision: 0, viewport: { x: 0, y: 0, zoom: 1 },
+      })
+      expect(await cases.list()).toEqual([record])
+
+      const viewport = { x: 5, y: 10, zoom: 0.8 }
+      await expect(cases.updateViewport(record.id, { ...viewport, zoom: 0 })).rejects.toThrow('Invalid case viewport')
+      await cases.updateViewport(record.id, viewport)
+      expect(await cases.get(record.id)).toMatchObject({ revision: 0, viewport })
+
+      clock += 1
+      const details = { name: 'Renamed', offenseReference: 'SOC-123', description: 'Follow-up' }
+      const updated = await cases.update(record.id, 0, details)
+      expect(updated).toMatchObject({ ...details, createdAt: time, updatedAt: clock, revision: 1, viewport })
+      await expect(cases.delete(record.id, 0)).rejects.toBeInstanceOf(RevisionConflictError)
+      return updated
+    })
+
+    await workspace(async ({ cases }) => {
+      expect(await cases.load(initial.id)).toEqual({
+        case: initial, nodes: [], relationships: [], evidenceReferences: [],
+      })
+      await cases.delete(initial.id, 1)
+      expect(await cases.load(initial.id)).toBeUndefined()
+    })
+  })
+
+  it('isolates node, edge and evidence operations and rejects invalid graph edits', async () => {
+    await workspace(async ({ cases, nodes, relationships, evidenceReferences }) => {
+      const first = await cases.create({ name: 'First' })
+      const second = await cases.create({ name: 'Second' })
+      const reference = evidence(first.id)
+      await evidenceReferences.create(first.id, 0, reference)
+      const updatedReference = { ...reference, description: 'New description', createdAt: time + 50 }
+      await evidenceReferences.update(first.id, 1, updatedReference)
+      expect(await evidenceReferences.get(first.id, reference.id))
+        .toMatchObject({ description: 'New description', createdAt: time })
+      expect(await evidenceReferences.get(second.id, reference.id)).toBeUndefined()
+      await expect(evidenceReferences.delete(second.id, 0, reference.id)).rejects.toThrow('in this case')
+      await expect(nodes.create(second.id, 0, node(second.id, [linkTo(reference.id)]))).rejects.toThrow('Evidence reference')
+      await expect(nodes.create(second.id, 0, node(second.id, [linkTo(id())]))).rejects.toThrow('Evidence reference')
+
+      const firstNode = node(first.id, [linkTo(reference.id)])
+      const other = node(first.id)
+      const foreign = node(second.id)
+      await nodes.create(first.id, 2, firstNode)
+      await nodes.create(first.id, 3, other)
+      await nodes.create(second.id, 0, foreign)
+      await expect(nodes.create(second.id, 1, node(second.id, [{ ...firstNode.properties[0]!, value: null }])))
+        .rejects.toThrow('Duplicate property ID')
+      expect(await nodes.get(second.id, firstNode.id)).toBeUndefined()
+      expect(await nodes.list(second.id)).toEqual([foreign])
+      await expect(nodes.update(second.id, 1, { ...firstNode, caseId: second.id })).rejects.toThrow('in this case')
+      await expect(nodes.update(first.id, 4, { ...firstNode, caseId: second.id })).rejects.toThrow('another case')
+      await expect(nodes.delete(second.id, 1, firstNode.id)).rejects.toThrow('in this case')
+
+      await expect(relationships.create(first.id, 4, edge(first.id, firstNode.id, foreign.id))).rejects.toThrow('in this case')
+      await expect(relationships.create(first.id, 4, edge(first.id, firstNode.id, id()))).rejects.toThrow('in this case')
+      await expect(relationships.create(first.id, 4, edge(first.id, firstNode.id, firstNode.id))).rejects.toThrow('Self')
+      const relationship = edge(first.id, firstNode.id, other.id)
+      const reverse = edge(first.id, other.id, firstNode.id)
+      await relationships.create(first.id, 4, relationship)
+      await expect(relationships.create(first.id, 5, edge(first.id, firstNode.id, other.id))).rejects.toThrow('Duplicate')
+      await relationships.create(first.id, 5, reverse)
+      expect(await relationships.list(second.id)).toEqual([])
+      expect(await relationships.get(second.id, relationship.id)).toBeUndefined()
+      await expect(relationships.update(second.id, 1, { ...relationship, caseId: second.id })).rejects.toThrow('in this case')
+      await relationships.update(first.id, 6, { ...relationship, label: 'Related alerts' })
+      expect(await relationships.get(first.id, relationship.id)).toMatchObject({ label: 'Related alerts' })
+      await relationships.delete(first.id, 7, reverse.id)
+
+      await expect(evidenceReferences.delete(first.id, 8, reference.id)).rejects.toThrow('still linked')
+      await nodes.update(first.id, 8, { ...firstNode, properties: [], title: 'Edited alert', createdAt: clock + 50 })
+      expect(await nodes.get(first.id, firstNode.id)).toMatchObject({ title: 'Edited alert', createdAt: time })
+      expect(await evidenceReferences.get(first.id, reference.id)).toBeDefined()
+      await evidenceReferences.delete(first.id, 9, reference.id)
+      expect(await cases.load(first.id)).toMatchObject({ case: { revision: 10 }, evidenceReferences: [] })
+      expect(await cases.get(second.id)).toMatchObject({ revision: 1 })
+    })
+  })
+
+  it('keeps one revision per successful graph edit and clears a stale IOC marker', async () => {
+    await workspace(async ({ cases, nodes }) => {
+      const record = await cases.create({ name: 'Synthetic' })
+      const property: PropertyInstance = {
+        id: id(), definitionId: null, name: 'Source IP', dataType: 'ip', semanticRole: 'entity',
+        value: '203.0.113.45', ioc: { markedAt: time },
+      }
+      const stored = node(record.id, [property])
+      const parallel = await Promise.allSettled([
+        nodes.create(record.id, 0, stored),
+        nodes.create(record.id, 0, node(record.id)),
+      ])
+      expect(parallel[0]?.status).toBe('fulfilled')
+      expect(parallel[1]).toMatchObject({ status: 'rejected', reason: expect.any(RevisionConflictError) })
+
+      const changed: PropertyInstance = { ...property, dataType: 'boolean', semanticRole: 'attribute', value: false }
+      await expect(nodes.update(record.id, 1, { ...stored, properties: [{ ...changed, value: 'false' }] }))
+        .rejects.toThrow('Invalid node')
+      await nodes.update(record.id, 1, { ...stored, properties: [changed] })
+      expect(await nodes.get(record.id, stored.id)).toMatchObject({ properties: [{ value: false, ioc: null }] })
+      expect(await cases.get(record.id)).toMatchObject({ revision: 2 })
+    })
+  })
+
+  it('cascades node and case deletion, retaining evidence after node deletion and keeping globals', async () => {
+    await workspace(async ({ cases, nodes, relationships, evidenceReferences, nodeTemplates, propertyDefinitions }) => {
+      const record = await cases.create({ name: 'Synthetic' })
+      const otherCase = await cases.create({ name: 'Other synthetic' })
+      const otherCaseNode = node(otherCase.id)
+      await nodes.create(otherCase.id, 0, otherCaseNode)
+      const reference = evidence(record.id)
+      await evidenceReferences.create(record.id, 0, reference)
+      const first = node(record.id, [linkTo(reference.id)])
+      const second = node(record.id)
+      const third = node(record.id)
+      await nodes.create(record.id, 1, first)
+      await nodes.create(record.id, 2, second)
+      await nodes.create(record.id, 3, third)
+      await relationships.create(record.id, 4, edge(record.id, first.id, second.id))
+      await relationships.create(record.id, 5, edge(record.id, third.id, first.id))
+      const retained = edge(record.id, second.id, third.id)
+      await relationships.create(record.id, 6, retained)
+
+      await nodes.delete(record.id, 7, first.id)
+      expect(await nodes.get(record.id, first.id)).toBeUndefined()
+      expect(await relationships.list(record.id)).toEqual([retained])
+      expect(await evidenceReferences.list(record.id)).toEqual([reference])
+      await nodes.update(record.id, 8, { ...second, properties: [linkTo(reference.id)] })
+
+      const template = { ...metadata(), name: 'Reusable', description: '', eventType: null, fields: [] }
+      await nodeTemplates.create(template)
+      await cases.delete(record.id, 9)
+      expect(await cases.get(record.id)).toBeUndefined()
+      expect(await nodes.list(record.id)).toEqual([])
+      expect(await relationships.list(record.id)).toEqual([])
+      expect(await evidenceReferences.list(record.id)).toEqual([])
+      expect(await nodes.list(otherCase.id)).toEqual([otherCaseNode])
+      expect(await nodeTemplates.get(template.id)).toEqual(template)
+      expect(await propertyDefinitions.list()).toHaveLength(8)
+    })
+  })
+
+  it('rolls back a cascade when a later delete fails', async () => {
+    await workspace(async ({ cases, nodes, relationships, evidenceReferences }) => {
+      const record = await cases.create({ name: 'Synthetic' })
+      const first = node(record.id)
+      const second = node(record.id)
+      await nodes.create(record.id, 0, first)
+      await nodes.create(record.id, 1, second)
+      await relationships.create(record.id, 2, edge(record.id, first.id, second.id))
+      await evidenceReferences.create(record.id, 3, evidence(record.id))
+      const before = await cases.load(record.id)
+      const remove = IDBObjectStore.prototype.delete
+      const spy = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(function (this: IDBObjectStore, key) {
+        if (this.name === 'cases') throw new Error('Injected delete failure')
+        return remove.call(this, key)
+      })
+      await expect(cases.delete(record.id, 4)).rejects.toThrow('Injected delete failure')
+      spy.mockRestore()
+      expect(await cases.load(record.id)).toEqual(before)
+    })
+  })
+
+  it('seeds the library once and keeps snapshots independent of edited or deleted globals', async () => {
+    const saved = await workspace(async ({ cases, nodes, propertyDefinitions, nodeTemplates }) => {
+      const fields = await propertyDefinitions.list()
+      expect(fields.map(field => field.name).sort()).toEqual([
+        'Destination IP', 'Destination Port', 'Evidence', 'File Hash',
+        'Hostname', 'Observation', 'Source IP', 'Username',
+      ])
+      const definition = fields.find(field => field.name === 'Source IP')!
+      const template: NodeTemplate = {
+        ...metadata(), name: 'Alert', description: '', eventType: null,
+        fields: [{ definitionId: definition.id, name: definition.name, dataType: 'ip', semanticRole: 'entity' }],
+      }
+      const invalidTemplate = { ...template, fields: [{ ...template.fields[0]!, value: 'case data' }] }
+      await expect(nodeTemplates.create(invalidTemplate)).rejects.toThrow('Invalid node template')
+      await nodeTemplates.create(template)
+      const record = await cases.create({ name: 'Synthetic' })
+      const fromTemplate = createNode(record.id, { x: 0, y: 0 }, { kind: 'template', title: 'Event', template }, time, id)
+      await nodes.create(record.id, 0, fromTemplate)
+      await nodeTemplates.update({ ...template, name: 'Edited template' })
+      expect(await nodeTemplates.list()).toMatchObject([{ name: 'Edited template' }])
+
+      const custom = { ...definition, ...metadata(), name: 'Custom IP' }
+      await expect(propertyDefinitions.create({ ...custom, dataType: 'evidenceRef' })).rejects.toThrow('Invalid property definition')
+      await propertyDefinitions.create(custom)
+      await propertyDefinitions.update({ ...definition, name: 'Edited definition' })
+      expect(await propertyDefinitions.get(definition.id)).toMatchObject({ name: 'Edited definition' })
+      await propertyDefinitions.delete(definition.id)
+      await nodeTemplates.delete(template.id)
+      return { definition, custom, fromTemplate, template }
+    })
+
+    await workspace(async ({ nodes, propertyDefinitions, nodeTemplates }) => {
+      expect(await propertyDefinitions.get(saved.definition.id)).toBeUndefined()
+      expect(await propertyDefinitions.list()).toHaveLength(8)
+      expect(await propertyDefinitions.get(saved.custom.id)).toEqual(saved.custom)
+      expect(await nodeTemplates.get(saved.template.id)).toBeUndefined()
+      expect(await nodes.get(saved.fromTemplate.caseId, saved.fromTemplate.id)).toEqual(saved.fromTemplate)
+    })
+  })
+
+  it('fails closed before opening or seeding when Web Locks are unavailable or occupied', async () => {
+    const use = vi.fn(async () => undefined)
+    await expect(withInvestigationPersistence(use, {
+      name, locks: {},
+    })).rejects.toMatchObject({ reason: 'unavailable' })
+    expect(await Dexie.exists(name)).toBe(false)
+
+    await workspace(async () => {
+      const contenderName = `${name}-contender`
+      await expect(withInvestigationPersistence(use, { name: contenderName, locks }))
+        .rejects.toMatchObject({ reason: 'occupied' })
+      expect(await Dexie.exists(contenderName)).toBe(false)
+    })
+    expect(use).not.toHaveBeenCalled()
+  })
+
+  it('drains admitted writes and rejects writes through an expired workspace', async () => {
+    const stale = await workspace(async repositories => {
+      // Keep the transaction pending as the workspace callback returns.
+      const pending = repositories.cases.create({ name: 'Admitted write' })
+      return { repositories, pending }
+    })
+    await expect(stale.pending).resolves.toMatchObject({ name: 'Admitted write' })
+    await expect(stale.repositories.cases.create({ name: 'Expired write' }))
+      .rejects.toMatchObject({ reason: 'released' })
+    await workspace(async ({ cases }) => {
+      expect(await cases.list()).toMatchObject([{ name: 'Admitted write' }])
+    })
+  })
+})

@@ -17,3 +17,15 @@ Local-first manual SOC investigation extension. Native MV3, React/TypeScript/Vit
 ## Verification
 - Add targeted regression tests. Run `npm run check` after implementation; run existing lint command when applicable. Run `npm audit` for dependency changes/release.
 - Report changed behavior, test/build results, blockers and any required manual Brave checks concisely. Do not claim unperformed checks passed.
+## Usage efficiency
+- Use only skills relevant to the assigned task.
+- Project requirements override external skill guidance.
+- Read individual references, not entire reference bundles.
+- Verify version-sensitive APIs against installed packages.
+- Never execute third-party skill scripts without approval.
+- Avoid unrelated research, planning and refactoring.
+- Resolve routine implementation details independently.
+- Run targeted tests during implementation.
+- Leave full independent verification to the project owner.
+- Keep final reports under 100 words unless blocked.
+- Do not repeat task requirements or explain code unless requested.

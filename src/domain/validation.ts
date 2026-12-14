@@ -1,0 +1,208 @@
+import { dataTypes, evidenceKinds, semanticRoles } from './model'
+import type { DataType, InvestigationNode, PropertyInstance, PropertyValue } from './model'
+
+export class ValidationError extends Error {}
+
+export function requireValid(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new ValidationError(message)
+}
+
+type Check = (value: unknown) => boolean
+
+function shape(value: unknown, fields: Record<string, Check>, optional: Record<string, Check> = {}) {
+  if (value === null || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) {
+    return false
+  }
+
+  const descriptors = Object.getOwnPropertyDescriptors(value)
+  return Reflect.ownKeys(descriptors).every(key => {
+    if (typeof key !== 'string') return false
+    const check = Object.hasOwn(fields, key) ? fields[key] : Object.hasOwn(optional, key) && optional[key]
+    const descriptor = descriptors[key]
+    return !!check && !!descriptor.enumerable && Object.hasOwn(descriptor, 'value') && check(descriptor.value)
+  }) && Object.keys(fields).every(key => Object.hasOwn(descriptors, key))
+}
+
+const text = (value: unknown): value is string => typeof value === 'string'
+const nonempty = (value: unknown) => text(value) && value.trim().length > 0
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+const boolean = (value: unknown) => typeof value === 'boolean'
+const nullable = (check: Check): Check => value => value === null || check(value)
+const oneOf = (options: readonly string[]): Check => value => text(value) && options.includes(value)
+
+function arrayOf(check: Check): Check {
+  return value => Array.isArray(value) && Object.getPrototypeOf(value) === Array.prototype
+    && Reflect.ownKeys(value).length === value.length + 1
+    && Array.from(value.keys()).every(index => {
+      const descriptor = Object.getOwnPropertyDescriptor(value, index)
+      return !!descriptor?.enumerable && Object.hasOwn(descriptor, 'value') && check(descriptor.value)
+    })
+}
+
+export const uuid = (value: unknown) => text(value)
+  && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)
+export const timestamp = (value: unknown): value is number => finite(value)
+  && Number.isInteger(value) && Math.abs(value) <= 8.64e15
+export const revision = (value: unknown) => finite(value) && Number.isSafeInteger(value) && value >= 0
+
+const metadata = { id: uuid, createdAt: timestamp, updatedAt: timestamp }
+const position = { x: finite, y: finite }
+const viewport = { ...position, zoom: (value: unknown) => finite(value) && value > 0 }
+const caseFields = {
+  name: (value: unknown) => text(value) && value.length > 0 && value === value.trim(),
+  description: text,
+  offenseReference: nullable(text),
+}
+const caseRecord = { ...metadata, ...caseFields, revision, viewport: (value: unknown) => shape(value, viewport) }
+const fieldStructure = { name: nonempty, dataType: oneOf(dataTypes), semanticRole: oneOf(semanticRoles) }
+const fieldSnapshot = { ...fieldStructure, definitionId: nullable(uuid) }
+
+function roleMatches({ dataType, semanticRole }: Pick<PropertyInstance, 'dataType' | 'semanticRole'>) {
+  return (dataType === 'evidenceRef') === (semanticRole === 'evidence')
+    && (semanticRole !== 'observation' || dataType === 'text' || dataType === 'longText')
+}
+
+function isIp(value: string) {
+  if (/^(?:0|[1-9][0-9]{0,2})(?:\.(?:0|[1-9][0-9]{0,2})){3}$/.test(value)) {
+    return value.split('.').every(octet => Number(octet) <= 255)
+  }
+
+  return value.includes(':') && /^[a-f\d:.]+$/i.test(value) && URL.canParse(`http://[${value}]/`)
+}
+
+function isHostname(value: string) {
+  const name = value.replace(/\.$/, '')
+  return name.length <= 253 && name.split('.').every(
+    label => /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i.test(label),
+  )
+}
+
+export function validPropertyValue(type: DataType, value: unknown): value is PropertyValue {
+  if (value === null) return true
+
+  switch (type) {
+    case 'text':
+    case 'longText':
+    case 'username': return text(value)
+    case 'ip': return text(value) && isIp(value)
+    case 'hostname': return text(value) && isHostname(value)
+    case 'url': return text(value) && /^https?:\/\//i.test(value)
+      && !/[\s\\]/.test(value)
+      && Array.from(value).every(character => character >= ' ' && character.charCodeAt(0) !== 127)
+      && URL.canParse(value)
+    case 'hash': return text(value) && [32, 40, 64, 128].includes(value.length) && /^[a-f\d]+$/i.test(value)
+    case 'port': return finite(value) && Number.isInteger(value) && value >= 0 && value <= 65535
+    case 'number': return finite(value)
+    case 'boolean': return boolean(value)
+    case 'datetime': return timestamp(value)
+    case 'evidenceRef': return uuid(value)
+    default: return false
+  }
+}
+
+const iocTypes: readonly DataType[] = ['text', 'ip', 'hostname', 'username', 'url', 'hash']
+
+function isProperty(value: unknown) {
+  if (!shape(value, {
+    ...fieldSnapshot,
+    id: uuid,
+    value: () => true,
+    ioc: nullable(marker => shape(marker, { markedAt: timestamp })),
+  })) return false
+
+  const property = value as PropertyInstance
+  return roleMatches(property) && validPropertyValue(property.dataType, property.value)
+}
+
+function validIoc(property: PropertyInstance) {
+  return property.ioc === null || (
+      property.semanticRole !== 'observation' && property.semanticRole !== 'evidence'
+      && iocTypes.includes(property.dataType) && nonempty(property.value)
+    )
+}
+
+const timeSource = { originalText: text, sourceZone: text }
+
+function isEventTime(value: unknown) {
+  if (shape(value, { kind: oneOf(['unknown']) }, timeSource)) return true
+  const dated = { utcMs: timestamp }
+  if (shape(value, { kind: oneOf(['exact']), ...dated }, timeSource)) return true
+  if (!shape(value, { kind: oneOf(['approximate']), ...dated }, {
+    ...timeSource, earliestUtcMs: timestamp, latestUtcMs: timestamp,
+  })) return false
+
+  const { utcMs, earliestUtcMs = utcMs, latestUtcMs = utcMs } =
+    value as { utcMs: number; earliestUtcMs?: number; latestUtcMs?: number }
+  return earliestUtcMs <= utcMs && utcMs <= latestUtcMs
+}
+
+export function validateCase(value: unknown) {
+  requireValid(shape(value, caseRecord), 'Invalid case')
+}
+
+export function validateViewport(value: unknown) {
+  requireValid(shape(value, viewport), 'Invalid case viewport')
+}
+
+export function validateNode(value: unknown, previous?: InvestigationNode): InvestigationNode {
+  requireValid(shape(value, {
+    ...metadata,
+    caseId: uuid,
+    title: nonempty,
+    eventType: nullable(text),
+    properties: arrayOf(isProperty),
+    position: value => shape(value, position),
+    eventTime: isEventTime,
+    significant: boolean,
+    provenance: value => shape(value, { kind: oneOf(['manual', 'template', 'copy']) }, {
+      templateId: uuid, sourceNodeId: uuid,
+    }),
+  }), 'Invalid node')
+
+  const node = value as InvestigationNode
+  const validated = previous ? clearChangedIocMarkers(node, previous) : node
+  const { properties } = validated
+  requireValid(new Set(properties.map(property => property.id)).size === properties.length, 'Duplicate property ID')
+  requireValid(properties.every(validIoc), 'Invalid IOC marker')
+  return validated
+}
+
+export function validateRelationship(value: unknown) {
+  requireValid(shape(value, {
+    ...metadata, caseId: uuid, sourceNodeId: uuid, targetNodeId: uuid,
+    label: nullable(text), kind: oneOf(['association']),
+  }), 'Invalid relationship')
+  const endpoints = value as { sourceNodeId: string; targetNodeId: string }
+  requireValid(endpoints.sourceNodeId !== endpoints.targetNodeId, 'Self relationships are invalid')
+}
+
+export function validateEvidenceReference(value: unknown) {
+  requireValid(shape(value, {
+    ...metadata, caseId: uuid, label: nonempty, kind: oneOf(evidenceKinds),
+    locator: nonempty, description: text,
+  }), 'Invalid evidence reference')
+}
+
+export function validatePropertyDefinition(value: unknown) {
+  requireValid(shape(value, { ...metadata, ...fieldStructure }) &&
+    roleMatches(value as PropertyInstance), 'Invalid property definition')
+}
+
+export function validateNodeTemplate(value: unknown) {
+  requireValid(shape(value, {
+    ...metadata, name: nonempty, description: text, eventType: nullable(text),
+    fields: arrayOf(field => shape(field, fieldSnapshot) && roleMatches(field as PropertyInstance)),
+  }), 'Invalid node template')
+}
+
+function clearChangedIocMarkers(node: InvestigationNode, previous: InvestigationNode): InvestigationNode {
+  const oldProperties = new Map(previous.properties.map(property => [property.id, property]))
+  return {
+    ...node,
+    properties: node.properties.map(property => {
+      const old = oldProperties.get(property.id)
+      return old && (old.value !== property.value || old.dataType !== property.dataType
+        || old.semanticRole !== property.semanticRole) ? { ...property, ioc: null } : property
+    }),
+  }
+}
