@@ -1,5 +1,5 @@
 import type { Table } from 'dexie'
-import type { CaseRecordRepository, InvestigationRepositories, LibraryRepository } from '../application/ports'
+import type { Change, CaseRecordRepository, InvestigationRepositories, LibraryRepository } from '../application/ports'
 import type { InvestigationCase, RecordMetadata } from '../domain/model'
 import {
   requireValid, revision, timestamp, validateCase, validateEvidenceReference, validateNode,
@@ -9,7 +9,8 @@ import { withWorkspaceLock } from '../platform/workspaceLock'
 import type { WorkspaceLockManager, WorkspaceWrites } from '../platform/workspaceLock'
 import { InvestigationDatabase } from './db'
 
-export class RevisionConflictError extends Error {}
+import { RevisionConflictError } from '../application/ports'
+export { RevisionConflictError }
 
 interface PersistenceOptions {
   name?: string
@@ -94,10 +95,29 @@ function createRepositories(
 
   function scopedRepository<T extends CaseRecord>(
     table: Table<T, string>,
-    validate: (record: T, previous?: T) => Promise<T>,
+    validate: (record: T, previous?: T, history?: boolean) => Promise<T>,
     beforeDelete?: (record: T) => Promise<void>,
-  ): CaseRecordRepository<T> {
-    return {
+  ) {
+    async function apply(caseId: string, change: Change<T>, updatedAt: number, history = false) {
+      const { before, after } = change
+      if (before) {
+        requireValid(before.caseId === caseId, 'Record belongs to another case')
+        const previous = await requireOwned(table, caseId, before.id)
+        if (!after) {
+          await beforeDelete?.(previous)
+          await table.delete(previous.id)
+          return
+        }
+        requireValid(after.caseId === caseId && after.id === previous.id, 'Record identity changed during update')
+        const validated = await validate(after, previous, history)
+        await table.put({ ...validated, createdAt: previous.createdAt, updatedAt })
+      } else {
+        requireValid(after && after.caseId === caseId, 'Record belongs to another case')
+        await table.add(await validate(after))
+      }
+    }
+
+    const repository: CaseRecordRepository<T> = {
       async get(caseId, id) {
         const record = await table.get(id)
         return record?.caseId === caseId ? record : undefined
@@ -107,19 +127,13 @@ function createRepositories(
       },
       create(caseId, expectedRevision, record) {
         return editCase(caseId, expectedRevision, async current => {
-          requireValid(record?.caseId === caseId, 'Record belongs to another case')
-          const validated = await validate(record)
-          await table.add(validated)
+          await apply(caseId, { after: record }, record.createdAt)
           return current
         })
       },
       update(caseId, expectedRevision, record) {
         return editCase(caseId, expectedRevision, async (current, updatedAt) => {
-          requireValid(record?.caseId === caseId, 'Record belongs to another case')
-          const previous = await requireOwned(table, caseId, record.id)
-          requireValid(record.id === previous.id && record.caseId === caseId, 'Record identity changed during update')
-          const validated = await validate(record, previous)
-          await table.put({ ...validated, createdAt: previous.createdAt, updatedAt })
+          await apply(caseId, { before: record, after: record }, updatedAt)
           return current
         })
       },
@@ -132,6 +146,7 @@ function createRepositories(
         })
       },
     }
+    return { repository, apply }
   }
 
   function libraryRepository<T extends RecordMetadata>(
@@ -168,6 +183,52 @@ function createRepositories(
       },
     }
   }
+
+  const nodes = scopedRepository(db.nodes, async (record, previous, history) => {
+    const node = structuredClone(validateNode(record, history ? undefined : previous))
+    const evidenceIds = new Set<string>()
+    for (const property of node.properties) {
+      if (property.dataType === 'evidenceRef' && typeof property.value === 'string') {
+        evidenceIds.add(property.value)
+      }
+    }
+    const evidence = await db.evidenceReferences.bulkGet([...evidenceIds])
+    requireValid(evidence.every(reference => reference?.caseId === node.caseId),
+      'Evidence reference does not exist in this case')
+
+    // Embedded IDs have no index in schema v1. Check only IDs introduced by this edit.
+    const existingIds = new Set(previous?.properties.map(property => property.id))
+    const newIds = new Set(node.properties.map(property => property.id).filter(id => !existingIds.has(id)))
+    if (newIds.size > 0) {
+      const collision = await db.nodes.filter(other => other.id !== node.id &&
+        other.properties.some(property => newIds.has(property.id))).first()
+      requireValid(!collision, 'Duplicate property ID')
+    }
+    return node
+  }, async ({ caseId, id }) => {
+    await db.relationships.where('[caseId+sourceNodeId]').equals([caseId, id]).delete()
+    await db.relationships.where('[caseId+targetNodeId]').equals([caseId, id]).delete()
+  })
+  const relationships = scopedRepository(db.relationships, async record => {
+    validateRelationship(record)
+    const snapshot = { ...record }
+    const { id, caseId, sourceNodeId, targetNodeId } = snapshot
+    await requireOwned(db.nodes, caseId, sourceNodeId)
+    await requireOwned(db.nodes, caseId, targetNodeId)
+    const duplicate = await db.relationships.where('[caseId+sourceNodeId]').equals([caseId, sourceNodeId])
+      .filter(edge => edge.id !== id && edge.targetNodeId === targetNodeId).first()
+    requireValid(!duplicate, 'Duplicate directed relationship')
+    return snapshot
+  })
+  const evidenceReferences = scopedRepository(db.evidenceReferences, async record => {
+    validateEvidenceReference(record)
+    return { ...record }
+  }, async ({ caseId, id }) => {
+    const linked = await inCase(db.nodes, caseId).filter(node => node.properties.some(
+      property => property.dataType === 'evidenceRef' && property.value === id,
+    )).first()
+    requireValid(!linked, 'Evidence reference is still linked to a node')
+  })
 
   return {
     cases: {
@@ -226,51 +287,28 @@ function createRepositories(
         })
       },
     },
-    nodes: scopedRepository(db.nodes, async (record, previous) => {
-      const node = structuredClone(validateNode(record, previous))
-      const evidenceIds = new Set<string>()
-      for (const property of node.properties) {
-        if (property.dataType === 'evidenceRef' && typeof property.value === 'string') {
-          evidenceIds.add(property.value)
+    nodes: { ...nodes.repository, count: caseId => inCase(db.nodes, caseId).count() },
+    relationships: relationships.repository,
+    evidenceReferences: evidenceReferences.repository,
+    commitGraph(caseId, expectedRevision, patch, history) {
+      return editCase(caseId, expectedRevision, async (current, updatedAt) => {
+        // Resolve dependencies in both directions, including undo of a cascading deletion.
+        for (const change of patch.relationships ?? []) {
+          if (!change.after) await relationships.apply(caseId, change, updatedAt)
         }
-      }
-      const evidence = await db.evidenceReferences.bulkGet([...evidenceIds])
-      requireValid(evidence.every(reference => reference?.caseId === node.caseId),
-        'Evidence reference does not exist in this case')
-
-      // Embedded IDs have no index in schema v1. Check only IDs introduced by this edit.
-      const existingIds = new Set(previous?.properties.map(property => property.id))
-      const newIds = new Set(node.properties.map(property => property.id).filter(id => !existingIds.has(id)))
-      if (newIds.size > 0) {
-        const collision = await db.nodes.filter(other => other.id !== node.id &&
-          other.properties.some(property => newIds.has(property.id))).first()
-        requireValid(!collision, 'Duplicate property ID')
-      }
-      return node
-    }, async ({ caseId, id }) => {
-      await db.relationships.where('[caseId+sourceNodeId]').equals([caseId, id]).delete()
-      await db.relationships.where('[caseId+targetNodeId]').equals([caseId, id]).delete()
-    }),
-    relationships: scopedRepository(db.relationships, async record => {
-      validateRelationship(record)
-      const snapshot = { ...record }
-      const { id, caseId, sourceNodeId, targetNodeId } = snapshot
-      await requireOwned(db.nodes, caseId, sourceNodeId)
-      await requireOwned(db.nodes, caseId, targetNodeId)
-      const duplicate = await db.relationships.where('[caseId+sourceNodeId]').equals([caseId, sourceNodeId])
-        .filter(edge => edge.id !== id && edge.targetNodeId === targetNodeId).first()
-      requireValid(!duplicate, 'Duplicate directed relationship')
-      return snapshot
-    }),
-    evidenceReferences: scopedRepository(db.evidenceReferences, async record => {
-      validateEvidenceReference(record)
-      return { ...record }
-    }, async ({ caseId, id }) => {
-      const linked = await inCase(db.nodes, caseId).filter(node => node.properties.some(
-        property => property.dataType === 'evidenceRef' && property.value === id,
-      )).first()
-      requireValid(!linked, 'Evidence reference is still linked to a node')
-    }),
+        for (const change of patch.evidenceReferences ?? []) {
+          if (change.after) await evidenceReferences.apply(caseId, change, updatedAt)
+        }
+        for (const change of patch.nodes ?? []) await nodes.apply(caseId, change, updatedAt, history)
+        for (const change of patch.relationships ?? []) {
+          if (change.after) await relationships.apply(caseId, change, updatedAt)
+        }
+        for (const change of patch.evidenceReferences ?? []) {
+          if (!change.after) await evidenceReferences.apply(caseId, change, updatedAt)
+        }
+        return current
+      })
+    },
     propertyDefinitions: libraryRepository(db.propertyDefinitions, validatePropertyDefinition),
     nodeTemplates: libraryRepository(db.nodeTemplates, validateNodeTemplate),
   }

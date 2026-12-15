@@ -1,0 +1,293 @@
+import { createStore } from 'zustand/vanilla'
+import { createNode } from '../domain/nodeFactory'
+import type {
+  EvidenceReference, InvestigationNode, NodeTemplate, Position, PropertyInstance, Relationship, Viewport,
+} from '../domain/model'
+import {
+  requireValid, validateEvidenceReference, validateNode, validateRelationship, validateViewport, ValidationError,
+} from '../domain/validation'
+import { RevisionConflictError, type CaseSnapshot, type Change, type GraphPatch, type InvestigationRepositories } from './ports'
+
+interface Feedback {
+  pending: boolean
+  replaying: boolean
+  undo: boolean
+  redo: boolean
+  error?: string
+  conflict?: boolean
+  invalid: string[]
+}
+
+type Entry = { patch: GraphPatch; group?: string; history?: 'undo' | 'redo' }
+
+function apply<T extends { id: string }>(records: T[], changes?: Change<T>[]) {
+  if (!changes?.length) return records
+  const updated = new Map(records.map(record => [record.id, record]))
+  for (const { before, after } of changes) {
+    if (after) updated.set(after.id, after)
+    else if (before) updated.delete(before.id)
+  }
+  return [...updated.values()]
+}
+
+function project(snapshot: CaseSnapshot, patch: GraphPatch): CaseSnapshot {
+  return {
+    case: snapshot.case,
+    nodes: apply(snapshot.nodes, patch.nodes),
+    relationships: apply(snapshot.relationships, patch.relationships),
+    evidenceReferences: apply(snapshot.evidenceReferences, patch.evidenceReferences),
+  }
+}
+
+function reverse<T>(changes?: Change<T>[]) {
+  return changes?.map(({ before, after }) => ({ before: after, after: before }))
+}
+
+function inverse(patch: GraphPatch): GraphPatch {
+  return {
+    nodes: reverse(patch.nodes), relationships: reverse(patch.relationships),
+    evidenceReferences: reverse(patch.evidenceReferences),
+  }
+}
+
+export function createGraph(
+  repo: InvestigationRepositories,
+  initial: CaseSnapshot,
+  publish: (data: CaseSnapshot, status: 'saving' | 'saved' | 'failed' | 'draft') => void,
+) {
+  const feedback = createStore<Feedback>(() => ({ pending: false, replaying: false, undo: false, redo: false, invalid: [] }))
+  const caseId = initial.case.id
+  let working = initial
+  let revision = initial.case.revision
+  const undo: GraphPatch[] = []
+  const redo: GraphPatch[] = []
+  const queue: Entry[] = []
+  let viewport: Viewport | undefined
+  let writing = false
+  let disposed = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  function report() {
+    if (disposed) return
+    const pending = !!(queue.length || viewport)
+    const { error, invalid } = feedback.getState()
+    feedback.setState({ pending, replaying: !!queue[0]?.history, undo: !!undo.length, redo: !!redo.length })
+    publish(working, error ? 'failed' : invalid.length ? 'draft' : pending ? 'saving' : 'saved')
+  }
+
+  async function drain() {
+    if (writing || disposed || timer || feedback.getState().error) return
+    writing = true
+    try {
+      while (!disposed && !timer && (queue.length || viewport)) {
+        const entry = queue[0]
+        if (entry) {
+          const saved = await repo.commitGraph(caseId, revision, entry.patch, !!entry.history)
+          if (disposed) return
+          revision = saved.revision
+          if (entry.history === 'undo') redo.push(undo.pop()!)
+          else if (entry.history === 'redo') undo.push(redo.pop()!)
+          else {
+            undo.push(entry.patch)
+            if (undo.length > 50) undo.shift()
+            redo.length = 0
+          }
+          queue.shift()
+          if (entry.history) working = project(working, entry.patch)
+          working = { ...working, case: { ...saved, viewport: working.case.viewport } }
+        } else if (viewport) {
+          const target = viewport
+          await repo.cases.updateViewport(caseId, target)
+          if (viewport === target) viewport = undefined
+        }
+        report()
+      }
+    } catch (error) {
+      const conflict = error instanceof RevisionConflictError
+      feedback.setState({ conflict, error: conflict
+        ? 'This case changed. Copy your drafts, then reload to review the latest version.'
+        : 'Save failed. Your changes are still here. Check local storage and retry.' })
+      report()
+    } finally {
+      writing = false
+    }
+  }
+
+  function schedule(delay = false) {
+    clearTimeout(timer)
+    timer = delay ? setTimeout(() => {
+      timer = undefined
+      void drain()
+    }, 400) : undefined
+    report()
+    void drain()
+  }
+
+  function enqueue(patch: GraphPatch, group?: string) {
+    if (disposed || queue[0]?.history || feedback.getState().error) return false
+    const last = queue.at(-1)
+    // Only adjacent typing edits on the same node may share a history entry.
+    if (group && last?.group === group && (!writing || queue.length > 1)) {
+      last.patch.nodes![0].after = patch.nodes![0].after
+    } else {
+      queue.push({ patch, group })
+    }
+    working = project(working, patch)
+    schedule(!!group)
+    return true
+  }
+
+  function history(direction: 'undo' | 'redo') {
+    if (disposed || feedback.getState().invalid.length || queue.length || viewport) return
+    const patch = (direction === 'undo' ? undo : redo).at(-1)
+    if (!patch) return
+    queue.push({ patch: direction === 'undo' ? inverse(patch) : patch, history: direction })
+    schedule()
+  }
+
+  function node(id: string) {
+    const record = working.nodes.find(item => item.id === id)
+    requireValid(record, 'Event no longer exists')
+    return record
+  }
+
+  function edit(id: string, changes: Partial<Pick<InvestigationNode,
+    'title' | 'eventType' | 'eventTime' | 'significant' | 'properties' | 'position'>>) {
+    const before = node(id)
+    const after = validateNode({ ...before, ...changes, updatedAt: Date.now() }, before)
+    for (const property of after.properties) {
+      if (property.dataType === 'evidenceRef' && property.value !== null) {
+        requireValid(working.evidenceReferences.some(item => item.id === property.value), 'Unknown evidence')
+      }
+    }
+    return { before, after }
+  }
+
+  function update(id: string, changes: Parameters<typeof edit>[1], field?: string) {
+    return enqueue({ nodes: [edit(id, changes)] }, field && id + ':' + field)
+  }
+
+  function property(id: string, item: PropertyInstance, typing = false) {
+    const fields = node(id).properties
+    const properties = fields.some(field => field.id === item.id)
+      ? fields.map(field => field.id === item.id ? item : field) : [...fields, item]
+    return update(id, { properties }, typing ? item.id : undefined)
+  }
+
+  function relationship(sourceNodeId: string, targetNodeId: string): Relationship {
+    const now = Date.now()
+    const edge = {
+      id: crypto.randomUUID(), caseId, sourceNodeId, targetNodeId, kind: 'association' as const,
+      label: null, createdAt: now, updatedAt: now,
+    }
+    validateRelationship(edge)
+    requireValid(!working.relationships.some(item =>
+      item.sourceNodeId === sourceNodeId && item.targetNodeId === targetNodeId), 'These events are already connected in this direction')
+    return edge
+  }
+
+  function add(position: Position, parentId?: string, template?: NodeTemplate) {
+    const parent = parentId ? node(parentId) : undefined
+    const place = parent ? { x: parent.position.x, y: parent.position.y + 240 } : { ...position }
+    const row = working.nodes.filter(item => Math.abs(item.position.y - place.y) < 210)
+      .sort((a, b) => a.position.x - b.position.x)
+    for (const item of row) {
+      if (Math.abs(item.position.x - place.x) < 330) place.x = item.position.x + 350
+    }
+    const created = createNode(caseId, place, template
+      ? { kind: 'template', title: template.name, template }
+      : { kind: 'manual', title: 'Untitled event' }, Date.now(), () => crypto.randomUUID())
+    const accepted = enqueue({
+      nodes: [{ after: created }],
+      relationships: parent ? [{ after: relationship(parent.id, created.id) }] : [],
+    })
+    return accepted ? created : undefined
+  }
+
+  function remove(id: string) {
+    const incident = working.relationships.filter(item => item.sourceNodeId === id || item.targetNodeId === id)
+    return enqueue({ nodes: [{ before: node(id) }], relationships: incident.map(before => ({ before })) })
+  }
+
+  function evidence(id: string, details: Pick<EvidenceReference, 'kind' | 'locator' | 'label' | 'description'>, original?: EvidenceReference) {
+    const before = working.evidenceReferences.find(item => item.id === original?.id)
+    requireValid(!original || before === original, 'Reference changed')
+    const now = Date.now()
+    const after = { ...details, id: before?.id ?? crypto.randomUUID(), caseId, createdAt: before?.createdAt ?? now, updatedAt: now }
+    validateEvidenceReference(after)
+    const patch: GraphPatch = { evidenceReferences: [{ before, after }] }
+    if (!before) {
+      const current = node(id)
+      const link: PropertyInstance = {
+        id: crypto.randomUUID(), name: 'Evidence', dataType: 'evidenceRef', definitionId: null,
+        semanticRole: 'evidence', value: after.id, ioc: null,
+      }
+      patch.nodes = [{ before: current, after: validateNode({
+        ...current, updatedAt: now, properties: [...current.properties, link],
+      }) }]
+    }
+    return enqueue(patch)
+  }
+
+  return {
+    feedback, add, update, remove, property, evidence, history, node,
+    move(positions: { id: string; position: Position }[]) {
+      const moves = positions.filter(({ id, position }) => {
+        const old = node(id).position
+        return old.x !== position.x || old.y !== position.y
+      })
+      if (moves.length) enqueue({ nodes: moves.map(({ id, position }) => edit(id, { position })) })
+    },
+    connect(source: string, target: string) {
+      node(source)
+      node(target)
+      return enqueue({ relationships: [{ after: relationship(source, target) }] })
+    },
+    changeEdge(id: string, label?: string) {
+      const before = working.relationships.find(item => item.id === id)
+      requireValid(before, 'Unknown relationship')
+      const after = label === undefined ? undefined : { ...before, label: label.trim() || null, updatedAt: Date.now() }
+      if (after) validateRelationship(after)
+      return enqueue({ relationships: [{ before, after }] })
+    },
+    deleteEvidence(id: string) {
+      const before = working.evidenceReferences.find(item => item.id === id)
+      requireValid(before, 'Unknown evidence')
+      if (working.nodes.some(item => item.properties.some(field => field.dataType === 'evidenceRef' && field.value === id))) {
+        throw new ValidationError('Unlink this reference from every event before deleting it.')
+      }
+      return enqueue({ evidenceReferences: [{ before }] })
+    },
+    viewport(value: Viewport) {
+      if (disposed || feedback.getState().error) return
+      validateViewport(value)
+      viewport = value
+      working = { ...working, case: { ...working.case, viewport: value } }
+      schedule(true)
+    },
+    invalid(key: string, invalid: boolean) {
+      const fields = new Set(feedback.getState().invalid)
+      if (fields.has(key) === invalid) return
+      if (invalid) fields.add(key)
+      else fields.delete(key)
+      feedback.setState({ invalid: [...fields] })
+      report()
+    },
+    flush() {
+      clearTimeout(timer)
+      timer = undefined
+      void drain()
+    },
+    retry() {
+      if (feedback.getState().conflict) return
+      feedback.setState({ error: undefined })
+      schedule()
+    },
+    dispose() {
+      disposed = true
+      clearTimeout(timer)
+    },
+  }
+}
+
+export type Graph = ReturnType<typeof createGraph>

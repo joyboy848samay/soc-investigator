@@ -1,122 +1,86 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { lazy, Suspense, useState } from 'react'
+import { useStore } from 'zustand'
+import {
+  Bookmark, BookOpen, CircleAlert, CircleCheck, Crosshair, Database, Folder, LayoutTemplate,
+  LoaderCircle, LockKeyhole, Network, NotebookPen, PanelLeft, Paperclip, Settings, ShieldCheck,
+} from 'lucide-react'
+import { workspace } from './app/bootstrap'
+import { Button, Message } from './components/ui'
+import { Dashboard } from './features/cases/Dashboard'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const Canvas = lazy(() => import('./features/canvas/Canvas'))
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+const navigation = [
+  ['Cases', Folder], ['Investigation', Network], ['IOC collection', Crosshair],
+  ['Observations', NotebookPen], ['Significant events', Bookmark], ['Evidence', Paperclip],
+  ['Property library', BookOpen], ['Node templates', LayoutTemplate], ['Backup and settings', Settings],
+] as const
+
+function Sidebar({ enabled, canResume, dashboard }: { enabled: boolean; canResume: boolean; dashboard: boolean }) {
+  const [expanded, setExpanded] = useState(false)
+  const toggle = expanded ? 'Collapse navigation' : 'Expand navigation'
+  return <aside className={expanded ? 'expanded' : ''}>
+    <nav aria-label="Workspace">
+      {navigation.map(([label, Icon]) => {
+        const cases = label === 'Cases'
+        const investigation = label === 'Investigation'
+        const disabled = !enabled || (!cases && !(investigation && canResume))
+        const hint = cases ? label : investigation ? canResume ? label : 'Investigation · Open a case first'
+          : label + ' · Coming soon'
+        return <button key={label} aria-label={label} title={hint} disabled={disabled}
+          aria-current={(cases && dashboard) || (investigation && !dashboard) ? 'page' : undefined}
+          onClick={() => workspace.navigate(cases)}>
+          <Icon />{expanded && label}
         </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      })}
+    </nav>
+    <button aria-label={toggle} title={toggle} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      <PanelLeft />{expanded && toggle}
+    </button>
+  </aside>
 }
 
-export default App
+const status = {
+  draft: ['Unsaved draft', CircleAlert], initializing: ['Initializing…', LoaderCircle], loading: ['Loading cases…', LoaderCircle],
+  ready: ['Local storage', Database], opening: ['Loading case…', LoaderCircle],
+  saving: ['Saving…', LoaderCircle], saved: ['Saved locally', CircleCheck],
+  failed: ['Operation failed', CircleAlert], blocked: ['Unavailable', LockKeyhole],
+} as const
+
+export default function App() {
+  const { phase, active, dashboard, warning, error, conflict, graph, templates, definitions } = useStore(workspace.store)
+  const [label, Icon] = status[phase]
+  const loading = phase === 'initializing' || phase === 'loading'
+  const blocked = phase === 'blocked'
+  const enabled = !loading && !blocked && phase !== 'opening' && phase !== 'saving' && phase !== 'draft' && !graph?.feedback.getState().error && !conflict
+  const record = dashboard ? undefined : active?.case
+
+  return <>
+    <header className="topbar">
+      <button className="brand" disabled={!enabled} onClick={() => workspace.navigate(true)} aria-label="SOC Investigator cases">
+        <span><ShieldCheck /></span><strong>SOC Investigator</strong>
+      </button>
+      <div className="crumb">
+        {record ? <>
+          <span>Investigation</span><span>/</span>
+          <strong className="truncate" title={record.name}>{record.name}</strong>
+          {record.offenseReference && <span className="reference truncate" title={record.offenseReference}>{record.offenseReference}</span>}
+        </> : <strong>Cases</strong>}
+      </div>
+      <span className="status" role="status"><Icon />{label}</span>
+    </header>
+    <div className="shell">
+      <Sidebar enabled={enabled} canResume={!!active} dashboard={dashboard} />
+      <main>
+        {warning && <p className="warning" role="alert">{warning}</p>}
+        {blocked ? <Message icon={LockKeyhole} title="Workspace unavailable">
+          <p role="alert">{error}</p><Button primary onClick={workspace.start}>Retry</Button>
+        </Message> : loading ? <Message icon={LoaderCircle} title={label} />
+          : record && active && graph ? <Suspense fallback={<Message icon={LoaderCircle} title="Loading canvas…" />}>
+            <Canvas key={record.id} snapshot={active} graph={graph} definitions={definitions} templates={templates} />
+          </Suspense> : <Dashboard controller={workspace} />}
+      </main>
+    </div>
+  </>
+}

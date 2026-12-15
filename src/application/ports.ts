@@ -3,6 +3,8 @@ import type {
   PropertyDefinition, Relationship, Viewport,
 } from '../domain/model'
 
+export class RevisionConflictError extends Error {}
+
 export interface CaseSnapshot {
   case: InvestigationCase
   nodes: InvestigationNode[]
@@ -42,9 +44,17 @@ export interface LibraryRepository<T> {
   delete(id: string): Promise<void>
 }
 
+export type Change<T> = { before?: T; after?: T }
+export interface GraphPatch {
+  nodes?: Change<InvestigationNode>[]
+  relationships?: Change<Relationship>[]
+  evidenceReferences?: Change<EvidenceReference>[]
+}
+
 export interface InvestigationRepositories {
+  commitGraph(caseId: string, revision: number, patch: GraphPatch, history?: boolean): Promise<InvestigationCase>
   cases: CaseRepository
-  nodes: CaseRecordRepository<InvestigationNode>
+  nodes: CaseRecordRepository<InvestigationNode> & { count(caseId: string): Promise<number> }
   relationships: CaseRecordRepository<Relationship>
   evidenceReferences: CaseRecordRepository<EvidenceReference>
   propertyDefinitions: LibraryRepository<PropertyDefinition>

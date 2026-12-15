@@ -1,0 +1,313 @@
+import { memo, useCallback, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import {
+  Background, Controls, Handle, MarkerType, MiniMap, Position, ReactFlow, ReactFlowProvider, useReactFlow,
+  type Node, type NodeProps, type OnNodesChange, type OnEdgesChange, type XYPosition,
+} from '@xyflow/react'
+import '@xyflow/react/dist/style.css'
+import { useStore } from 'zustand'
+import {
+  Bookmark, Clock3, Crosshair, Ellipsis, FileText, Network, Paperclip, Plus, Redo2, Save, Undo2,
+} from 'lucide-react'
+import type { Graph } from '../../application/graph'
+import type { CaseSnapshot } from '../../application/ports'
+import type { InvestigationNode, NodeTemplate, PropertyDefinition } from '../../domain/model'
+import { FloatingWindow } from '../../components/FloatingWindow'
+import { Button, Dialog, IconButton, Message } from '../../components/ui'
+import { eventTimeLabel } from './fields'
+import { NodeEditor } from './NodeEditor'
+import './Canvas.css'
+
+interface Props {
+  graph: Graph
+  snapshot: CaseSnapshot
+  templates: NodeTemplate[]
+  definitions: PropertyDefinition[]
+}
+
+type Menu = { x: number; y: number; id?: string; point?: XYPosition }
+type Card = Node<{
+  event: InvestigationNode
+  menu: (menu: Menu) => void
+  child: (id: string) => void
+}, 'event'>
+
+const EventCard = memo(function EventCard({ data, selected }: NodeProps<Card>) {
+  const { event, menu, child } = data
+  const evidence = event.properties.filter(field => field.dataType === 'evidenceRef' && field.value).length
+  const indicators = event.properties.filter(field => field.ioc).length
+  return <article className="event-card">
+    <Handle type="target" position={Position.Top} />
+    <div className="event-meta">
+      <Network /><span className="truncate">{event.eventType || 'Investigation event'}</span>
+      {event.significant && <Bookmark aria-label="Significant" fill="currentColor" />}
+      <button type="button" className="nodrag nopan" aria-label="Event actions" onDoubleClick={e => e.stopPropagation()}
+        onClick={e => {
+          e.stopPropagation()
+          const rect = e.currentTarget.getBoundingClientRect()
+          menu({ id: event.id, x: rect.left, y: rect.bottom })
+        }}><Ellipsis /></button>
+    </div>
+    <strong>{event.title}</strong>
+    <div className="event-meta"><Clock3 />{eventTimeLabel(event)}</div>
+    <div className="event-meta">
+      <FileText />{event.properties.length} fields <Paperclip />{evidence} <Crosshair />{indicators}
+    </div>
+    <Handle type="source" position={Position.Bottom} />
+    {selected && <button className="quick-child nodrag nopan" aria-label="Create connected node"
+      title="Create connected node" onDoubleClick={e => e.stopPropagation()}
+      onClick={e => { e.stopPropagation(); child(event.id) }}><Plus /></button>}
+  </article>
+})
+
+const nodeTypes = { event: EventCard }
+type Transient = Pick<Card, 'selected' | 'measured' | 'dragging'> & { position?: XYPosition }
+type Editor = { id: string; minimized: boolean; layer: number }
+type Prompt = { kind: 'rename' | 'remove' | 'edge'; id: string }
+
+function Board({ graph, snapshot, templates, definitions }: Props) {
+  const flow = useReactFlow<Card>()
+  const [initialViewport] = useState(snapshot.case.viewport)
+  const host = useRef<HTMLDivElement>(null)
+  const [transient, setTransient] = useState<Record<string, Transient>>({})
+  const [selected, setSelected] = useState<Record<string, boolean>>({})
+  const [menu, setMenu] = useState<Menu>()
+  const [editors, setEditors] = useState<Editor[]>([])
+  const [prompt, setPrompt] = useState<Prompt>()
+  const [notice, setNotice] = useState('')
+  const feedback = useStore(graph.feedback)
+  const locked = !!feedback.error || feedback.replaying
+  const historyBlocked = feedback.pending || !!feedback.invalid.length
+  const byId = useMemo(() => new Map(snapshot.nodes.map(item => [item.id, item])), [snapshot.nodes])
+  if (editors.some(item => !byId.has(item.id))) {
+    const remaining = editors.filter(item => byId.has(item.id)).sort((a, b) => a.layer - b.layer)
+    setEditors(remaining.map((item, layer) => ({ ...item, layer })))
+  }
+  const target = byId.get(menu?.id ?? '')
+  const edge = snapshot.relationships.find(item => item.id === prompt?.id)
+  const event = byId.get(prompt?.id ?? '')
+
+  function open(id: string) {
+    setEditors(items => {
+      const current = items.find(item => item.id === id)
+      if (!current) return [...items, { id, minimized: false, layer: items.length }]
+      if (current.layer === items.length - 1 && !current.minimized) return items
+      return items.map(item => {
+        if (item.id === id) return { id, minimized: false, layer: items.length - 1 }
+        return item.layer > current.layer ? { ...item, layer: item.layer - 1 } : item
+      })
+    })
+  }
+
+  function close(id: string) {
+    if (feedback.invalid.some(key => key.startsWith(id + ':'))) {
+      setNotice('Finish or cancel pending edits before closing this editor.')
+      return
+    }
+    graph.flush()
+    setEditors(items => {
+      const removed = items.find(item => item.id === id)
+      if (!removed) return items
+      return items.filter(item => item.id !== id).map(item =>
+        item.layer > removed.layer ? { ...item, layer: item.layer - 1 } : item)
+    })
+  }
+
+  const add = useCallback((parent?: string, point?: XYPosition, template?: NodeTemplate) => {
+    const bounds = host.current!.getBoundingClientRect()
+    const center = flow.screenToFlowPosition({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 })
+    const created = graph.add(point ?? { x: center.x - 154, y: center.y - 80 }, parent, template)
+    if (!created) return
+    setTransient({ [created.id]: { selected: true } })
+    setMenu(undefined)
+    const { x, y } = created.position
+    const screen = flow.flowToScreenPosition({ x: x + 308, y: y + 180 })
+    if (screen.x > bounds.right || screen.y > bounds.bottom) {
+      void flow.setCenter(x + 154, y + 90, { zoom: flow.getZoom() })
+    }
+  }, [flow, graph])
+
+  const cards = useMemo<Card[]>(() => snapshot.nodes.map(item => ({
+    id: item.id, type: 'event', position: item.position,
+    data: { event: item, menu: setMenu, child: add },
+    ariaLabel: item.title,
+  })), [snapshot.nodes, add])
+  const nodes = useMemo(() => cards.map(card => ({ ...card, ...transient[card.id] })), [cards, transient])
+
+  const edges = useMemo(() => snapshot.relationships.map(item => ({
+    id: item.id, source: item.sourceNodeId, target: item.targetNodeId, label: item.label || undefined,
+    selected: !!selected[item.id], markerEnd: { type: MarkerType.ArrowClosed },
+    style: { stroke: selected[item.id] ? '#111' : '#888', strokeWidth: selected[item.id] ? 2.5 : 1.6 },
+  })), [snapshot.relationships, selected])
+
+  const onNodesChange = useCallback<OnNodesChange<Card>>(changes => {
+    const events = changes.toArray()
+    if (!events.length) return
+    setTransient(previous => {
+      const next = { ...previous }
+      for (const change of events) {
+        const item = { ...next[change.id] }
+        if (change.type === 'select') item.selected = change.selected
+        if (change.type === 'dimensions') item.measured = change.dimensions
+        if (change.type === 'position') {
+          item.dragging = change.dragging
+          if (change.dragging && change.position) item.position = change.position
+          else delete item.position
+        }
+        next[change.id] = item
+      }
+      return next
+    })
+    const final = changes.getByType('position').flatMap(change =>
+      change.position && !change.dragging ? [{ id: change.id, position: change.position }] : [])
+    if (final.length) graph.move(final)
+  }, [graph])
+
+  const onEdgesChange = useCallback<OnEdgesChange>(changes => {
+    const selection = changes.getByType('select')
+    setSelected(previous => {
+      const next = { ...previous }
+      for (const change of selection) next[change.id] = change.selected
+      return next
+    })
+  }, [])
+
+  function context(e: MouseEvent | ReactMouseEvent, id?: string) {
+    e.preventDefault()
+    const screen = { x: e.clientX, y: e.clientY }
+    setMenu({ ...screen, id, point: flow.screenToFlowPosition(screen) })
+  }
+
+  function ask(kind: Prompt['kind'], id: string) {
+    setPrompt({ kind, id })
+    setMenu(undefined)
+  }
+
+  return <div className="board" ref={host} tabIndex={-1} onKeyDown={e => {
+    if (e.key === 'Escape' && menu) {
+      setMenu(undefined)
+      return
+    }
+    if (prompt || (e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
+    if (e.key === 'Escape') {
+      setMenu(undefined)
+      setNotice('')
+      setSelected({})
+      setTransient(previous => Object.fromEntries(Object.entries(previous).map(([id, item]) => [id, { measured: item.measured }])))
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault()
+      graph.history(e.shiftKey ? 'redo' : 'undo')
+    }
+  }}>
+    <ReactFlow<Card> nodes={nodes} edges={edges} nodeTypes={nodeTypes}
+      onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
+      defaultViewport={initialViewport} minZoom={0.15} maxZoom={2.5}
+      onMoveEnd={(_, viewport) => graph.viewport(viewport)}
+      onNodeDoubleClick={(_, node) => open(node.id)}
+      onPaneContextMenu={e => context(e)} onNodeContextMenu={(e, node) => context(e, node.id)}
+      onEdgeDoubleClick={(_, item) => ask('edge', item.id)}
+      onEdgeContextMenu={(e, item) => { e.preventDefault(); ask('edge', item.id) }}
+      onConnect={({ source, target }) => {
+        try { graph.connect(source, target) }
+        catch (error) { setNotice((error as Error).message) }
+      }}
+      nodesDraggable={!locked} nodesConnectable={!locked} zoomOnDoubleClick={false}
+      deleteKeyCode={null} edgesReconnectable={false}>
+      <Background color="#cecece" gap={22} size={1} bgColor="#f5f5f5" />
+      <Controls showInteractive={false} />
+      <MiniMap pannable zoomable nodeColor="#ccc" nodeStrokeColor="#888" />
+    </ReactFlow>
+    <div className="graph-tools">
+      <Button primary disabled={locked} onClick={() => add()}><Plus />Add node</Button>
+      {!!templates.length && <select aria-label="Create from template" value="" disabled={locked}
+        onChange={e => add(undefined, undefined, templates.find(item => item.id === e.target.value))}>
+        <option disabled value="">Templates</option>
+        {templates.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
+      </select>}
+      <div className="tool-group">
+        <IconButton label="Undo" icon={Undo2} disabled={!feedback.undo || historyBlocked} onClick={() => graph.history('undo')} />
+        <IconButton label="Redo" icon={Redo2} disabled={!feedback.redo || historyBlocked} onClick={() => graph.history('redo')} />
+        <IconButton label="Save now" icon={Save} disabled={!feedback.pending || locked} onClick={graph.flush} />
+      </div>
+      {edges.filter(item => item.selected).map(item =>
+        <Button key={item.id} onClick={() => ask('edge', item.id)}>Edit relationship</Button>)}
+    </div>
+    {!nodes.length && <div className="onboard"><Message icon={Network} title="Start your investigation">
+      <p>Create your first node to begin connecting events.</p>
+      <Button primary disabled={locked} onClick={() => add()}><Plus />Create first node</Button>
+    </Message></div>}
+    {editors.map(({ id, minimized, layer }) => {
+      const node = byId.get(id)
+      if (!node) return null
+      return <FloatingWindow title={node.title} key={id} minimized={minimized} layer={layer}
+        focus={() => open(id)} close={() => close(id)}
+        minimize={() => setEditors(items => items.map(item => item.id === id ? { ...item, minimized: true } : item))}>
+        <fieldset disabled={locked}>
+          <NodeEditor {...{ graph, node, definitions, snapshot, open }} edge={key => ask('edge', key)} />
+        </fieldset>
+      </FloatingWindow>
+    })}
+    <div className="dock">
+      {editors.filter(item => item.minimized && byId.has(item.id)).map(({ id }) =>
+        <Button key={id} onClick={() => open(id)}><span className="truncate">{byId.get(id)?.title}</span></Button>)}
+    </div>
+    {menu && <div className="menu-layer" onPointerDown={e => {
+      if (e.target === e.currentTarget) setMenu(undefined)
+    }} onContextMenu={e => e.preventDefault()}>
+      <div className="actions" style={{ left: Math.max(4, Math.min(menu.x, innerWidth - 235)),
+        top: Math.max(4, Math.min(menu.y, innerHeight - 250)) }} onClick={() => setMenu(undefined)}>
+        {target ? <>
+          <button autoFocus onClick={() => open(target.id)}>Open node details</button>
+          <button onClick={() => ask('rename', target.id)}>Rename event</button>
+          <button onClick={() => add(target.id)}>Create connected node</button>
+          <button onClick={() => graph.update(target.id, { significant: !target.significant })}>
+            {target.significant ? 'Unmark significant' : 'Mark significant'}</button>
+          <button onClick={() => ask('remove', target.id)}>Delete node</button>
+        </> : <button autoFocus onClick={() => add(undefined, menu.point)}><Plus />Add node here</button>}
+      </div>
+    </div>}
+    {prompt && (event || edge) && <Dialog title={edge ? 'Relationship' : prompt.kind === 'remove' ? 'Delete node?' : 'Rename event'}
+      busy={false} cancel={() => setPrompt(undefined)}>
+      <form onSubmit={e => {
+        e.preventDefault()
+        const value = String(new FormData(e.currentTarget).get('value') ?? '')
+        if (edge) graph.changeEdge(edge.id, value)
+        else if (prompt.kind === 'remove') {
+          if (feedback.invalid.some(key => key.startsWith(prompt.id + ':'))) {
+            setNotice('Correct or revert invalid fields before deleting the event.')
+          } else {
+            graph.remove(prompt.id)
+            close(prompt.id)
+          }
+        } else if (value.trim()) graph.update(prompt.id, { title: value })
+        else return
+        setPrompt(undefined)
+      }}>
+        {edge && <p>{byId.get(edge.sourceNodeId)?.title} → {byId.get(edge.targetNodeId)?.title}</p>}
+        {prompt.kind === 'remove' ? <p>Remove “{event?.title}” and all its connections?</p> :
+          <label>{edge ? 'Relationship label' : 'Event title'}
+            <textarea data-focus name="value" defaultValue={edge ? edge.label ?? '' : event?.title} required={!edge} />
+          </label>}
+        <footer>
+          {edge && <Button onClick={() => {
+            if (window.confirm('Disconnect these events?')) {
+              graph.changeEdge(edge.id)
+              setPrompt(undefined)
+            }
+          }}>Disconnect</Button>}
+          <Button onClick={() => setPrompt(undefined)}>Cancel</Button>
+          <Button primary disabled={locked} type="submit">{prompt.kind === 'remove' ? 'Delete node' : 'Save'}</Button>
+        </footer>
+      </form>
+    </Dialog>}
+    {(feedback.error || notice || feedback.invalid.length > 0) && <div className="graph-alert" role="alert">
+      {feedback.error || notice || 'Finish or cancel pending edits before leaving this case.'}
+      {feedback.error && !feedback.conflict && <Button onClick={graph.retry}>Retry</Button>}
+      {!feedback.error && notice && <Button onClick={() => setNotice('')}>Dismiss</Button>}
+    </div>}
+  </div>
+}
+
+export default function Canvas(props: Props) {
+  return <ReactFlowProvider><Board {...props} /></ReactFlowProvider>
+}

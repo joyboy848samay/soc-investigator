@@ -1,0 +1,164 @@
+.board {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  background: var(--canvas);
+  --xy-selection-background-color: #00000008;
+  --xy-selection-border: 1px dashed #888;
+  --xy-background-color: var(--canvas);
+  --xy-connectionline-stroke: #444;
+}
+.board .react-flow__controls, .board .react-flow__minimap, .tool-group {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: 0 3px 14px #0001;
+  overflow: hidden;
+  padding: 4px;
+}
+.board .react-flow__controls-button { width: 32px; height: 32px; border: none; border-radius: 9px }
+.board .react-flow__minimap svg { width: 150px; height: 96px }
+.graph-tools, .tool-group, .event-meta, .floating header, .editor-row, .tabs, .dock, .graph-alert {
+  display: flex;
+  align-items: center;
+}
+.graph-tools {
+  position: absolute;
+  inset: 18px auto auto 20px;
+  gap: 10px;
+  z-index: 8;
+  max-width: calc(100% - 40px);
+  flex-wrap: wrap;
+}
+.graph-tools select { max-width: 200px; border-radius: 12px; padding: 10px; background: white; border: 1px solid var(--line) }
+.onboard {
+  pointer-events: none;
+  display: grid;
+  position: absolute;
+  inset: 0;
+  place-items: center;
+}
+.onboard button { pointer-events: auto }
+.event-card {
+  position: relative;
+  width: 308px;
+  min-height: 140px;
+  background: white;
+  padding: 13px 17px 15px;
+  border: 1px solid #dcdcdc;
+  border-radius: 15px;
+  box-shadow: 0 4px 12px #00000008;
+}
+.selected .event-card { outline: 2px solid var(--ink) }
+.event-meta { gap: 7px; font-size: 11px; color: var(--muted); min-height: 21px }
+.event-meta svg { width: 15px; height: 15px }
+.event-meta button { margin-left: auto; border-radius: 6px; padding: 4px }
+.event-meta button svg { width: 18px; height: 18px }
+.event-meta + .event-meta { margin-top: 4px }
+.event-card strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  margin: 7px 0 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.event-card .react-flow__handle { width: 12px; height: 12px; background: white; border: 2px solid #777 }
+.event-card .react-flow__handle:hover { background: var(--ink) }
+.quick-child {
+  position: absolute;
+  bottom: -15px;
+  right: 18px;
+  background: var(--ink);
+  color: white;
+  padding: 5px;
+  border-radius: 50%;
+}
+.quick-child:enabled:hover { background: #444 }
+.menu-layer { position: fixed; inset: 0; z-index: 2000 }
+.floating:not([hidden]) {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid #d6d6d6;
+  box-shadow: 0 16px 60px #0002;
+  border-radius: 18px;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.floating header {
+  padding: 7px 14px;
+  gap: 6px;
+  height: 49px;
+  border-bottom: 1px solid var(--line);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  flex: none;
+}
+.floating header strong { margin-right: auto; font-size: 13px }
+.floating header svg { width: 17px; height: 17px }
+.resize-corner {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  cursor: nwse-resize;
+  touch-action: none;
+  border-bottom: 3px double #888;
+  transform: rotate(-45deg) translateY(-6px);
+}
+.editor-body { padding: 22px 25px 30px; overflow: auto; flex: 1; font-size: 13px; overflow-wrap: anywhere }
+.editor-body fieldset { min-width: 0 }
+.editor-body label { display: grid; gap: 5px; font-size: 12px; color: #666 }
+.editor-body :is(input, select, textarea) {
+  padding: 9px 10px;
+  border: 1px solid #dedede;
+  border-radius: 9px;
+  background: white;
+  color: var(--ink);
+  font-size: 13px;
+  min-width: 0;
+  width: 100%;
+}
+.editor-body textarea { resize: vertical; min-height: 70px }
+.editor-body .event-title { margin: 14px 0; font-weight: 600; font-size: 17px; letter-spacing: -.3px }
+.editor-row { gap: 8px; flex-wrap: wrap; margin: 9px 0 }
+.editor-row > :is(select, label, .draft, .grow) { flex: 1 1 100px; min-width: 0 }
+.editor-body .draft [role=alert] { font-size: 12px; margin-top: 5px }
+.draft [role=alert] button { text-decoration: underline }
+.editor-body .button { font-size: 12px; padding: 9px 13px }
+.editor-body [aria-pressed=true]:not(.tabs button) { background: var(--ink); color: white }
+.tabs { flex-wrap: wrap; margin: 18px 0; gap: 4px; border-bottom: 1px solid var(--line) }
+.tabs button { color: #666; padding: 10px 7px; border-bottom: 2px solid transparent }
+.tabs button[aria-pressed=true] { border-bottom-color: var(--ink); font-weight: 600; color: var(--ink) }
+.tabs small { background: #eee; padding: 2px 6px; border-radius: 12px }
+.property { padding: 10px; background: #f6f6f6; border-radius: 10px; margin: 10px 0 }
+.property > :first-child { margin-top: 0 }
+.property > :last-child { margin-bottom: 0 }
+.property label { margin: 9px 0 }
+.editor-body h3 { margin: 20px 0 12px; font-weight: 600 }
+.related { display: grid; text-align: left; flex: 1; gap: 5px; padding: 8px; border-radius: 8px }
+.dock, .graph-alert {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 14px;
+  z-index: 1100;
+  gap: 6px;
+  max-width: 80%;
+  overflow: auto;
+}
+.dock button { max-width: 195px; box-shadow: var(--shadow) }
+.graph-alert { bottom: auto; top: 12px; padding: 10px 16px; border-radius: 14px; background: white; box-shadow: var(--shadow); font-size: 13px }
+@container (max-width: 485px) {
+  .editor-body { padding: 12px }
+  .property .editor-row:first-child .draft { flex-basis: 100% }
+}
