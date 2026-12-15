@@ -6,7 +6,7 @@ import type { Graph } from '../../application/graph'
 import type { CaseSnapshot } from '../../application/ports'
 import { dataTypes, evidenceKinds, semanticRoles, type DataType, type EvidenceKind, type EvidenceReference,
   type InvestigationNode, type PropertyDefinition, type PropertyInstance, type SemanticRole } from '../../domain/model'
-import { inputValue, parseValue, suggestions } from './fields'
+import { inputValue, parseValue, suggestionCounts } from './fields'
 
 interface Props {
   graph: Graph
@@ -98,12 +98,13 @@ function PropertyRow({ node, graph, snapshot, field }: Pick<Props, 'node' | 'gra
         {snapshot.evidenceReferences.map(ref => <option key={ref.id} value={ref.id}>{ref.label} · {ref.locator}</option>)}
       </select>
       if (type === 'longText') return <textarea aria-label={field.name} placeholder="Enter text" {...props} />
-      const options = suggestions(snapshot.nodes, field)
+      const options = suggestionCounts(snapshot.nodes, field, node.caseId)
       return <>
         <input aria-label={field.name} type={type === 'datetime' ? 'datetime-local' : 'text'}
           step={type === 'datetime' ? '0.001' : undefined} inputMode={type === 'port' ? 'numeric' : type === 'number' ? 'decimal' : undefined}
-          placeholder="Enter value" list={options.length ? list : undefined} {...props} />
-        {options.length > 0 && <datalist id={list}>{options.map(option => <option key={option} value={option} />)}</datalist>}
+          placeholder="Enter value" list={options.size ? list : undefined} {...props} />
+        {options.size > 0 && <datalist id={list}>{Array.from(options, ([option, count]) =>
+          <option key={option} value={option} label={count + (count === 1 ? ' occurrence' : ' occurrences')} />)}</datalist>}
       </>
     }}
   </Draft>

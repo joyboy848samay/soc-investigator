@@ -11,6 +11,7 @@ import {
 import type { Graph } from '../../application/graph'
 import type { CaseSnapshot } from '../../application/ports'
 import type { InvestigationNode, NodeTemplate, PropertyDefinition } from '../../domain/model'
+import { SaveTemplate } from '../Library'
 import { FloatingWindow } from '../../components/FloatingWindow'
 import { Button, Dialog, IconButton, Message } from '../../components/ui'
 import { eventTimeLabel } from './fields'
@@ -18,6 +19,7 @@ import { NodeEditor } from './NodeEditor'
 import './Canvas.css'
 
 interface Props {
+  focusId?: string
   graph: Graph
   snapshot: CaseSnapshot
   templates: NodeTemplate[]
@@ -64,14 +66,16 @@ type Transient = Pick<Card, 'selected' | 'measured' | 'dragging'> & { position?:
 type Editor = { id: string; minimized: boolean; layer: number }
 type Prompt = { kind: 'rename' | 'remove' | 'edge'; id: string }
 
-function Board({ graph, snapshot, templates, definitions }: Props) {
+function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
   const flow = useReactFlow<Card>()
   const [initialViewport] = useState(snapshot.case.viewport)
+  const focused = useRef(false)
   const host = useRef<HTMLDivElement>(null)
-  const [transient, setTransient] = useState<Record<string, Transient>>({})
+  const [transient, setTransient] = useState<Record<string, Transient>>(focusId ? { [focusId]: { selected: true } } : {})
   const [selected, setSelected] = useState<Record<string, boolean>>({})
   const [menu, setMenu] = useState<Menu>()
-  const [editors, setEditors] = useState<Editor[]>([])
+  const [editors, setEditors] = useState<Editor[]>(focusId ? [{ id: focusId, minimized: false, layer: 0 }] : [])
+  const [source, setSource] = useState<InvestigationNode>()
   const [prompt, setPrompt] = useState<Prompt>()
   const [notice, setNotice] = useState('')
   const feedback = useStore(graph.feedback)
@@ -171,6 +175,15 @@ function Board({ graph, snapshot, templates, definitions }: Props) {
     })
   }, [])
 
+  function copy(id: string, kind: 'duplicate' | 'copyStructure') {
+    if (kind === 'duplicate' && !window.confirm('Duplicate values and time? Evidence links point to the same references. IOC and significant marks will be cleared.')) return
+    const created = graph.copy(id, kind)
+    if (created) {
+      setTransient({ [created.id]: { selected: true } })
+      void flow.setCenter(created.position.x + 154, created.position.y + 80, { zoom: flow.getZoom() })
+    }
+  }
+
   function context(e: MouseEvent | ReactMouseEvent, id?: string) {
     e.preventDefault()
     const screen = { x: e.clientX, y: e.clientY }
@@ -187,7 +200,7 @@ function Board({ graph, snapshot, templates, definitions }: Props) {
       setMenu(undefined)
       return
     }
-    if (prompt || (e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
+    if (source || prompt || (e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
     if (e.key === 'Escape') {
       setMenu(undefined)
       setNotice('')
@@ -199,7 +212,14 @@ function Board({ graph, snapshot, templates, definitions }: Props) {
       graph.history(e.shiftKey ? 'redo' : 'undo')
     }
   }}>
-    <ReactFlow<Card> nodes={nodes} edges={edges} nodeTypes={nodeTypes}
+    <ReactFlow<Card> onInit={instance => {
+      const node = focusId && byId.get(focusId)
+      if (!node || focused.current) return
+      focused.current = true
+      const width = host.current!.clientWidth
+      const inset = Math.min(335, Math.max(0, (width - 350) / 2))
+      void instance.setCenter(node.position.x + 154 + inset, node.position.y + 80, { zoom: 1 })
+    }} nodes={nodes} edges={edges} nodeTypes={nodeTypes}
       onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
       defaultViewport={initialViewport} minZoom={0.15} maxZoom={2.5}
       onMoveEnd={(_, viewport) => graph.viewport(viewport)}
@@ -251,15 +271,26 @@ function Board({ graph, snapshot, templates, definitions }: Props) {
       {editors.filter(item => item.minimized && byId.has(item.id)).map(({ id }) =>
         <Button key={id} onClick={() => open(id)}><span className="truncate">{byId.get(id)?.title}</span></Button>)}
     </div>
+    {source && <SaveTemplate source={source} close={() => setSource(undefined)} />}
     {menu && <div className="menu-layer" onPointerDown={e => {
       if (e.target === e.currentTarget) setMenu(undefined)
+    }} onBlur={e => {
+      if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMenu(undefined)
     }} onContextMenu={e => e.preventDefault()}>
       <div className="actions" style={{ left: Math.max(4, Math.min(menu.x, innerWidth - 235)),
-        top: Math.max(4, Math.min(menu.y, innerHeight - 250)) }} onClick={() => setMenu(undefined)}>
+        top: Math.max(4, Math.min(menu.y, innerHeight - 425)) }} onClick={e => { if ((e.target as Element).closest('button')) setMenu(undefined) }}>
         {target ? <>
           <button autoFocus onClick={() => open(target.id)}>Open node details</button>
           <button onClick={() => ask('rename', target.id)}>Rename event</button>
           <button onClick={() => add(target.id)}>Create connected node</button>
+          {templates.length > 0 && <select aria-label="Connected child from template" value="" onChange={e =>
+            add(target.id, undefined, templates.find(item => item.id === e.target.value))}>
+            <option disabled value="">Child from template…</option>
+            {templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>}
+          <button disabled={locked || historyBlocked} onClick={() => setSource(target)}>Save structure as template</button>
+          <button onClick={() => copy(target.id, 'copyStructure')}>Copy structure</button>
+          <button onClick={() => copy(target.id, 'duplicate')}>Duplicate with values</button>
           <button onClick={() => graph.update(target.id, { significant: !target.significant })}>
             {target.significant ? 'Unmark significant' : 'Mark significant'}</button>
           <button onClick={() => ask('remove', target.id)}>Delete node</button>

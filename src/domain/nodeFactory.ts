@@ -39,3 +39,8 @@ export function createNode(
     updatedAt: now,
   })
 }
+
+export function templateFields(node: InvestigationNode): FieldSnapshot[] {
+  return node.properties.map(({ name, definitionId, dataType, semanticRole }) =>
+    ({ name, definitionId, dataType, semanticRole }))
+}

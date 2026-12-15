@@ -7,6 +7,9 @@ import {
 import { workspace } from './app/bootstrap'
 import { Button, Message } from './components/ui'
 import { Dashboard } from './features/cases/Dashboard'
+import { Library } from './features/Library'
+import { Outputs } from './features/Outputs'
+import { Backup } from './features/Backup'
 import './App.css'
 
 const Canvas = lazy(() => import('./features/canvas/Canvas'))
@@ -17,7 +20,7 @@ const navigation = [
   ['Property library', BookOpen], ['Node templates', LayoutTemplate], ['Backup and settings', Settings],
 ] as const
 
-function Sidebar({ enabled, canResume, dashboard }: { enabled: boolean; canResume: boolean; dashboard: boolean }) {
+function Sidebar({ enabled, canResume, current }: { enabled: boolean; canResume: boolean; current: string }) {
   const [expanded, setExpanded] = useState(false)
   const toggle = expanded ? 'Collapse navigation' : 'Expand navigation'
   return <aside className={expanded ? 'expanded' : ''}>
@@ -25,12 +28,11 @@ function Sidebar({ enabled, canResume, dashboard }: { enabled: boolean; canResum
       {navigation.map(([label, Icon]) => {
         const cases = label === 'Cases'
         const investigation = label === 'Investigation'
-        const disabled = !enabled || (!cases && !(investigation && canResume))
-        const hint = cases ? label : investigation ? canResume ? label : 'Investigation · Open a case first'
-          : label + ' · Coming soon'
-        return <button key={label} aria-label={label} title={hint} disabled={disabled}
-          aria-current={(cases && dashboard) || (investigation && !dashboard) ? 'page' : undefined}
-          onClick={() => workspace.navigate(cases)}>
+        const needsCase = !cases && label !== 'Property library' && label !== 'Node templates' && label !== 'Backup and settings'
+        const unavailable = needsCase && !canResume
+        return <button key={label} aria-label={label} title={unavailable ? label + ' · Open a case first' : label}
+          disabled={!enabled || unavailable} aria-current={current === label ? 'page' : undefined}
+          onClick={() => cases || investigation ? workspace.navigate(cases) : workspace.visit(label)}>
           <Icon />{expanded && label}
         </button>
       })}
@@ -42,19 +44,21 @@ function Sidebar({ enabled, canResume, dashboard }: { enabled: boolean; canResum
 }
 
 const status = {
-  draft: ['Unsaved draft', CircleAlert], initializing: ['Initializing…', LoaderCircle], loading: ['Loading cases…', LoaderCircle],
+  exporting: ['Exporting…', LoaderCircle], draft: ['Unsaved draft', CircleAlert], initializing: ['Initializing…', LoaderCircle], loading: ['Loading cases…', LoaderCircle],
   ready: ['Local storage', Database], opening: ['Loading case…', LoaderCircle],
   saving: ['Saving…', LoaderCircle], saved: ['Saved locally', CircleCheck],
   failed: ['Operation failed', CircleAlert], blocked: ['Unavailable', LockKeyhole],
 } as const
 
 export default function App() {
-  const { phase, active, dashboard, warning, error, conflict, graph, templates, definitions } = useStore(workspace.store)
+  const { phase, active, dashboard, page, focusId, warning, error, conflict, graph, templates, definitions } = useStore(workspace.store)
   const [label, Icon] = status[phase]
   const loading = phase === 'initializing' || phase === 'loading'
   const blocked = phase === 'blocked'
-  const enabled = !loading && !blocked && phase !== 'opening' && phase !== 'saving' && phase !== 'draft' && !graph?.feedback.getState().error && !conflict
-  const record = dashboard ? undefined : active?.case
+  const enabled = !loading && !blocked && phase !== 'exporting' && phase !== 'opening' && phase !== 'saving' && phase !== 'draft' && !graph?.feedback.getState().error && !conflict
+  const current = page ?? (dashboard ? 'Cases' : 'Investigation')
+  const library = page === 'Property library' || page === 'Node templates'
+  const record = library || current === 'Cases' || current === 'Backup and settings' ? undefined : active?.case
 
   return <>
     <header className="topbar">
@@ -63,22 +67,25 @@ export default function App() {
       </button>
       <div className="crumb">
         {record ? <>
-          <span>Investigation</span><span>/</span>
+          <span>{current}</span><span>/</span>
           <strong className="truncate" title={record.name}>{record.name}</strong>
           {record.offenseReference && <span className="reference truncate" title={record.offenseReference}>{record.offenseReference}</span>}
-        </> : <strong>Cases</strong>}
+        </> : <strong>{current}</strong>}
       </div>
       <span className="status" role="status"><Icon />{label}</span>
     </header>
     <div className="shell">
-      <Sidebar enabled={enabled} canResume={!!active} dashboard={dashboard} />
+      <Sidebar enabled={enabled} canResume={!!active} current={current} />
       <main>
         {warning && <p className="warning" role="alert">{warning}</p>}
         {blocked ? <Message icon={LockKeyhole} title="Workspace unavailable">
           <p role="alert">{error}</p><Button primary onClick={workspace.start}>Retry</Button>
         </Message> : loading ? <Message icon={LoaderCircle} title={label} />
+          : page === 'Backup and settings' ? <Backup />
+          : library ? <Library key={page} templates={page === 'Node templates'} />
+          : page && active ? <Outputs key={page} page={page} snapshot={active} />
           : record && active && graph ? <Suspense fallback={<Message icon={LoaderCircle} title="Loading canvas…" />}>
-            <Canvas key={record.id} snapshot={active} graph={graph} definitions={definitions} templates={templates} />
+            <Canvas focusId={focusId} key={record.id} snapshot={active} graph={graph} definitions={definitions} templates={templates} />
           </Suspense> : <Dashboard controller={workspace} />}
       </main>
     </div>

@@ -23,22 +23,27 @@ export function parseValue(type: DataType, raw: string): PropertyValue {
   return value
 }
 
-export function suggestions(nodes: InvestigationNode[], field: PropertyInstance) {
-  const result = new Set<string>()
-  if (field.semanticRole === 'observation' || ['longText', 'boolean', 'datetime', 'evidenceRef'].includes(field.dataType)) return []
+export function suggestionCounts(nodes: InvestigationNode[], field: PropertyInstance, caseId: string) {
+  const result = new Map<string, number>()
+  if (field.semanticRole === 'observation' || ['longText', 'boolean', 'datetime', 'evidenceRef'].includes(field.dataType)) return result
   const sensitive = /password|passphrase|secret|token|credential|api[ _-]?key|private[ _-]?key/i
-  if (sensitive.test(field.name)) return []
+  if (sensitive.test(field.name)) return result
   for (const node of nodes) {
+    if (node.caseId !== caseId) continue
     for (const source of node.properties) {
       if (source.id === field.id || source.dataType !== field.dataType || source.semanticRole !== field.semanticRole
         || source.value === null || sensitive.test(source.name)) continue
       const sameDefinition = field.definitionId && source.definitionId === field.definitionId
       if (!sameDefinition && source.name.trim().toLowerCase() !== field.name.trim().toLowerCase()) continue
       const value = String(source.value)
-      if (value.trim()) result.add(value)
+      if (value.trim() && !sensitive.test(value)) result.set(value, (result.get(value) ?? 0) + 1)
     }
   }
-  return [...result]
+  return result
+}
+
+export function suggestions(nodes: InvestigationNode[], field: PropertyInstance) {
+  return nodes.length ? [...suggestionCounts(nodes, field, nodes[0].caseId).keys()] : []
 }
 
 export function eventTimeLabel(node: InvestigationNode) {

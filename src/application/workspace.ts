@@ -4,9 +4,14 @@ import type { InvestigationCase, NodeTemplate, PropertyDefinition } from '../dom
 import { RevisionConflictError, type CaseDetails, type CaseSnapshot, type InvestigationRepositories } from './ports'
 
 type Session = (run: (repositories: InvestigationRepositories) => Promise<void>) => Promise<void>
-type Phase = 'draft' | 'initializing' | 'loading' | 'ready' | 'opening' | 'saving' | 'saved' | 'failed' | 'blocked'
+type Phase = 'exporting' | 'draft' | 'initializing' | 'loading' | 'ready' | 'opening' | 'saving' | 'saved' | 'failed' | 'blocked'
+
+export type OutputPage = 'IOC collection' | 'Observations' | 'Significant events' | 'Evidence'
+export type Page = OutputPage | 'Property library' | 'Node templates' | 'Backup and settings'
 
 interface Workspace {
+  page?: Page
+  focusId?: string
   phase: Phase
   cases: InvestigationCase[]
   counts: Record<string, number>
@@ -35,6 +40,8 @@ export function createWorkspace(session: Session, preference: Preference, startu
   let generation = 0
   let lifetime = Promise.resolve()
 
+  let commandRunning = false
+
   function attach(repo: InvestigationRepositories, data?: CaseSnapshot) {
     getState().graph?.dispose()
     if (!data) return undefined
@@ -50,7 +57,7 @@ export function createWorkspace(session: Session, preference: Preference, startu
         cases: cases.map(item => item.id === active.case.id ? active.case : item)
           .sort((a, b) => b.updatedAt - a.updatedAt),
       })
-    })
+    }, () => !commandRunning && !getState().dashboard && !getState().page)
   }
 
   function busy() {
@@ -68,6 +75,7 @@ export function createWorkspace(session: Session, preference: Preference, startu
 
   function stop() {
     getState().graph?.dispose()
+    commandRunning = false
     generation++
     repositories = undefined
     release?.()
@@ -118,23 +126,30 @@ export function createWorkspace(session: Session, preference: Preference, startu
   }
 
   function available() {
-    return repositories && !busy() && ['ready', 'saved', 'failed'].includes(getState().phase)
+    return !!repositories && !commandRunning && !busy() && ['ready', 'saved', 'failed'].includes(getState().phase)
   }
 
   async function command(phase: 'saving' | 'opening', action: (repo: InvestigationRepositories) => Promise<Partial<Workspace>>) {
     const repo = repositories
     if (!repo || !available() || getState().conflict) return false
     const current = generation
+    commandRunning = true
     setState({ phase, error: undefined })
     try {
       const changes = await action(repo)
       if (current !== generation || repo !== repositories) return false
-      if ('active' in changes) changes.graph = attach(repo, changes.active)
+      commandRunning = false
+      if ('active' in changes) {
+        changes.page = undefined
+        changes.focusId = undefined
+        changes.graph = attach(repo, changes.active)
+      }
       setState({ ...changes, phase: phase === 'saving' ? 'saved' : 'ready' })
       if ('active' in changes) remember(changes.active?.case.id)
       return true
     } catch (error) {
       if (current !== generation || repo !== repositories) return false
+      commandRunning = false
       const conflict = error instanceof RevisionConflictError
       const message = phase === 'saving' ? 'Could not save changes. Check local storage space and try again.'
         : 'Could not open this case. Retry or reload the workspace.'
@@ -168,7 +183,8 @@ export function createWorkspace(session: Session, preference: Preference, startu
           active: { case: saved, nodes: [], relationships: [], evidenceReferences: [] },
         }
       }
-      return { cases: updated, active: active?.case.id === saved.id ? { ...active, case: saved } : active }
+      if (active?.case.id !== saved.id) return { cases: updated }
+      return { cases: updated, active: { ...active, case: saved } }
     })
   }
 
@@ -180,7 +196,7 @@ export function createWorkspace(session: Session, preference: Preference, startu
       delete remaining[record.id]
       return {
         cases: cases.filter(item => item.id !== record.id), counts: remaining, dashboard: true,
-        active: active?.case.id === record.id ? undefined : active,
+        ...(active?.case.id === record.id ? { active: undefined } : {}),
       }
     })
   }
@@ -188,14 +204,85 @@ export function createWorkspace(session: Session, preference: Preference, startu
   function navigate(dashboard: boolean) {
     if (!available() || getState().conflict) return
     dismissError()
-    if (dashboard || getState().active) setState({ dashboard })
+    if (dashboard || getState().active) setState({ dashboard, page: undefined, focusId: undefined })
   }
 
   function dismissError() {
     if (getState().phase === 'failed' && !getState().conflict) setState({ phase: 'ready', error: undefined })
   }
 
-  return { store, start, stop, open, save, remove, navigate, dismissError }
+  function visit(page: Page) {
+    if (!available() || getState().conflict) return
+    dismissError()
+    setState({ page, focusId: undefined })
+  }
+
+  function focus(id: string) {
+    if (!available() || !getState().active?.nodes.some(node => node.id === id)) return
+    setState({ page: undefined, dashboard: false, focusId: id })
+  }
+
+  function definition(item: PropertyDefinition, action: 'create' | 'update' | 'delete') {
+    return command('saving', async repo => {
+      const remaining = getState().definitions.filter(field => field.id !== item.id)
+      if (action === 'delete') await repo.propertyDefinitions.delete(item.id)
+      else remaining.unshift(await repo.propertyDefinitions[action](item))
+      return { definitions: remaining }
+    })
+  }
+
+  function template(item: NodeTemplate, action: 'create' | 'update' | 'delete') {
+    return command('saving', async repo => {
+      const remaining = getState().templates.filter(template => template.id !== item.id)
+      if (action === 'delete') await repo.nodeTemplates.delete(item.id)
+      else remaining.unshift(await repo.nodeTemplates[action](item))
+      return { templates: remaining }
+    })
+  }
+
+  async function exportBackup() {
+    const repo = repositories
+    const { graph, conflict } = getState()
+    const pending = graph?.feedback.getState()
+    if (!repo || commandRunning || conflict || pending?.invalid.length || pending?.error) {
+      throw new Error('Resolve pending changes before exporting.')
+    }
+    const current = generation
+    commandRunning = true
+    try {
+      if (pending?.pending) await graph?.flush()
+      if (current !== generation || repo !== repositories) throw new Error('Workspace closed')
+      if (busy()) throw new Error('Resolve pending changes before exporting.')
+      const previous = getState().phase
+      setState({ phase: 'exporting' })
+      try {
+        const json = await repo.exportBackup()
+        if (current !== generation || repo !== repositories) throw new Error('Workspace closed')
+        return json
+      } finally {
+        if (current === generation && repo === repositories) setState({ phase: previous })
+      }
+    } finally {
+      if (current === generation) commandRunning = false
+    }
+  }
+
+  function restoreBackup(json: string) {
+    return command('saving', async repo => {
+      const data = await repo.restoreBackup(json)
+      const counts = Object.fromEntries(data.cases.map(item => [item.id, 0]))
+      for (const node of data.nodes) counts[node.caseId]++
+      return {
+        counts, cases: data.cases.sort((a, b) => b.updatedAt - a.updatedAt),
+        active: undefined, dashboard: true, definitions: data.propertyDefinitions, templates: data.nodeTemplates,
+      }
+    })
+  }
+
+  return {
+    store, start, stop, open, save, remove, navigate, dismissError, visit, focus,
+    definition, template, exportBackup, restoreBackup,
+  }
 }
 
 export type WorkspaceController = ReturnType<typeof createWorkspace>

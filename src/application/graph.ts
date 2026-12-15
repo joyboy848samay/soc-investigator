@@ -54,6 +54,7 @@ export function createGraph(
   repo: InvestigationRepositories,
   initial: CaseSnapshot,
   publish: (data: CaseSnapshot, status: 'saving' | 'saved' | 'failed' | 'draft') => void,
+  enabled: () => boolean = () => true,
 ) {
   const feedback = createStore<Feedback>(() => ({ pending: false, replaying: false, undo: false, redo: false, invalid: [] }))
   const caseId = initial.case.id
@@ -71,11 +72,17 @@ export function createGraph(
     if (disposed) return
     const pending = !!(queue.length || viewport)
     const { error, invalid } = feedback.getState()
-    feedback.setState({ pending, replaying: !!queue[0]?.history, undo: !!undo.length, redo: !!redo.length })
+    feedback.setState({ pending, replaying: !!queue[0]?.history, undo: !!undo.length, redo: !!redo.length && !queue.some(entry => !entry.history) })
     publish(working, error ? 'failed' : invalid.length ? 'draft' : pending ? 'saving' : 'saved')
   }
 
-  async function drain() {
+  let inFlight: Promise<void> | undefined
+  function drain() {
+    if (!writing) inFlight = persist()
+    return inFlight
+  }
+
+  async function persist() {
     if (writing || disposed || timer || feedback.getState().error) return
     writing = true
     try {
@@ -103,6 +110,7 @@ export function createGraph(
         report()
       }
     } catch (error) {
+      if (disposed) return
       const conflict = error instanceof RevisionConflictError
       feedback.setState({ conflict, error: conflict
         ? 'This case changed. Copy your drafts, then reload to review the latest version.'
@@ -124,7 +132,7 @@ export function createGraph(
   }
 
   function enqueue(patch: GraphPatch, group?: string) {
-    if (disposed || queue[0]?.history || feedback.getState().error) return false
+    if (disposed || !enabled() || queue[0]?.history || feedback.getState().error) return false
     const last = queue.at(-1)
     // Only adjacent typing edits on the same node may share a history entry.
     if (group && last?.group === group && (!writing || queue.length > 1)) {
@@ -138,7 +146,7 @@ export function createGraph(
   }
 
   function history(direction: 'undo' | 'redo') {
-    if (disposed || feedback.getState().invalid.length || queue.length || viewport) return
+    if (disposed || !enabled() || feedback.getState().invalid.length || queue.length || viewport) return
     const patch = (direction === 'undo' ? undo : redo).at(-1)
     if (!patch) return
     queue.push({ patch: direction === 'undo' ? inverse(patch) : patch, history: direction })
@@ -186,7 +194,8 @@ export function createGraph(
     return edge
   }
 
-  function add(position: Position, parentId?: string, template?: NodeTemplate) {
+  function add(position: Position, parentId?: string, template?: NodeTemplate,
+    copy?: { kind: 'duplicate' | 'copyStructure'; source: InvestigationNode }) {
     const parent = parentId ? node(parentId) : undefined
     const place = parent ? { x: parent.position.x, y: parent.position.y + 240 } : { ...position }
     const row = working.nodes.filter(item => Math.abs(item.position.y - place.y) < 210)
@@ -194,9 +203,9 @@ export function createGraph(
     for (const item of row) {
       if (Math.abs(item.position.x - place.x) < 330) place.x = item.position.x + 350
     }
-    const created = createNode(caseId, place, template
+    const created = createNode(caseId, place, copy ?? (template
       ? { kind: 'template', title: template.name, template }
-      : { kind: 'manual', title: 'Untitled event' }, Date.now(), () => crypto.randomUUID())
+      : { kind: 'manual', title: 'Untitled event' }), Date.now(), () => crypto.randomUUID())
     const accepted = enqueue({
       nodes: [{ after: created }],
       relationships: parent ? [{ after: relationship(parent.id, created.id) }] : [],
@@ -230,7 +239,14 @@ export function createGraph(
   }
 
   return {
-    feedback, add, update, remove, property, evidence, history, node,
+    feedback, update, remove, property, evidence, history, node,
+    add(position: Position, parentId?: string, template?: NodeTemplate) {
+      return add(position, parentId, template)
+    },
+    copy(id: string, kind: 'duplicate' | 'copyStructure') {
+      const source = node(id)
+      return add({ x: source.position.x + 350, y: source.position.y }, undefined, undefined, { kind, source })
+    },
     move(positions: { id: string; position: Position }[]) {
       const moves = positions.filter(({ id, position }) => {
         const old = node(id).position
@@ -259,13 +275,14 @@ export function createGraph(
       return enqueue({ evidenceReferences: [{ before }] })
     },
     viewport(value: Viewport) {
-      if (disposed || feedback.getState().error) return
+      if (disposed || !enabled() || feedback.getState().error) return
       validateViewport(value)
       viewport = value
       working = { ...working, case: { ...working.case, viewport: value } }
       schedule(true)
     },
     invalid(key: string, invalid: boolean) {
+      if (disposed || !enabled()) return
       const fields = new Set(feedback.getState().invalid)
       if (fields.has(key) === invalid) return
       if (invalid) fields.add(key)
@@ -276,9 +293,10 @@ export function createGraph(
     flush() {
       clearTimeout(timer)
       timer = undefined
-      void drain()
+      return drain()
     },
     retry() {
+      if (disposed || !enabled()) return
       if (feedback.getState().conflict) return
       feedback.setState({ error: undefined })
       schedule()

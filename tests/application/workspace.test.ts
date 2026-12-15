@@ -168,3 +168,152 @@ it('guards navigation with drafts, publishes counts and isolates expired editors
   await workspace.open(caseId)
   expect(state().active?.nodes[0]?.title).toBe('First event')
 })
+
+it('reconstructs a synthetic incident, preserves snapshots and replaces the workspace under lock', async () => {
+  await start()
+  const state = workspace.store.getState
+  const ip = state().definitions.find(item => item.name === 'Source IP')!
+  const template = {
+    id: crypto.randomUUID(), name: 'Authentication', eventType: 'Logon', description: '',
+    createdAt: 0, updatedAt: 0,
+    fields: [{ definitionId: ip.id, name: ip.name, dataType: ip.dataType, semanticRole: ip.semanticRole }],
+  }
+  await workspace.template(template, 'create')
+  await workspace.definition({ ...ip, name: 'Updated IP' }, 'update')
+  await workspace.definition(ip, 'delete')
+  await workspace.save(details)
+  const graph = state().graph!
+  const first = graph.add({ x: 0, y: 0 }, undefined, state().templates[0])!
+  expect(first.properties[0]?.name).toBe('Source IP')
+  graph.update(first.id, { title: 'Unusual sign-in', significant: true, eventTime: { kind: 'exact', utcMs: 123 } })
+  graph.property(first.id, { ...first.properties[0]!, value: '203.0.113.45', ioc: { markedAt: 123 } })
+  graph.evidence(first.id, { kind: 'siem-event', label: 'Logon', locator: 'SYN-1', description: '' })
+  const child = graph.add({ x: 0, y: 0 }, first.id, template)!
+  graph.update(child.id, { title: 'Repeated logon' })
+  const copy = graph.copy(first.id, 'copyStructure')!
+  const duplicate = graph.copy(first.id, 'duplicate')!
+  expect(copy.properties.every(field => field.value === null)).toBe(true)
+  expect(copy.eventTime.kind).toBe('unknown')
+  expect(duplicate.properties[0]).toMatchObject({ value: '203.0.113.45', ioc: null })
+  expect(duplicate.properties[1]?.value).toBe(graph.node(first.id).properties[1]?.value)
+  expect(duplicate.significant).toBe(false)
+  expect(duplicate.properties[0]?.id).not.toBe(first.properties[0]?.id)
+  expect(state().active?.relationships).toHaveLength(1)
+  await vi.waitFor(() => expect(state().phase).toBe('saved'))
+  graph.history('undo')
+  await vi.waitFor(() => expect(state().active?.nodes).toHaveLength(3))
+  graph.history('redo')
+  await vi.waitFor(() => expect(state().active?.nodes).toHaveLength(4))
+  const backup = await workspace.exportBackup()
+  await workspace.template(template, 'delete')
+  expect(state().templates).toEqual([])
+  const restoring = workspace.restoreBackup(backup)
+  expect(graph.remove(first.id)).toBe(false)
+  expect(await restoring).toBe(true)
+  expect(state().active).toBeUndefined()
+  expect(state().templates).toEqual([template])
+  expect(graph.remove(first.id)).toBe(false)
+  expect(remembered).toBeUndefined()
+  expect(JSON.parse(await workspace.exportBackup()).data).toEqual(JSON.parse(backup).data)
+  await workspace.open(first.caseId)
+  expect(state().graph?.feedback.getState().undo).toBe(false)
+  expect(state().active?.relationships).toHaveLength(1)
+})
+
+it('rolls back all six stores on a late replacement failure and preserves the usable editor', async () => {
+  await start()
+  const empty = await workspace.exportBackup()
+  await workspace.save(details)
+  const graph = workspace.store.getState().graph!
+  graph.add({ x: 0, y: 0 })
+  await vi.waitFor(() => expect(workspace.store.getState().phase).toBe('saved'))
+  const before = await workspace.exportBackup()
+  const original = IDBObjectStore.prototype.clear
+  const fault = vi.spyOn(IDBObjectStore.prototype, 'clear').mockImplementation(function (this: IDBObjectStore) {
+    if (this.name === 'nodeTemplates') throw new Error('Injected failure')
+    return original.call(this)
+  })
+  try {
+    expect(await workspace.restoreBackup(empty)).toBe(false)
+    expect(fault).toHaveBeenCalledTimes(6)
+  } finally {
+    fault.mockRestore()
+  }
+  expect(JSON.parse(await workspace.exportBackup()).data).toEqual(JSON.parse(before).data)
+  expect(workspace.store.getState().graph).toBe(graph)
+  graph.history('undo')
+  await vi.waitFor(() => expect(workspace.store.getState().active?.nodes).toHaveLength(0))
+})
+
+it('blocks export and replacement with dirty drafts, and rejects expired restore and library commands', async () => {
+  await start()
+  await workspace.save(details)
+  const backup = await workspace.exportBackup()
+  const graph = workspace.store.getState().graph!
+  graph.invalid('draft', true)
+  await expect(workspace.exportBackup()).rejects.toThrow('pending')
+  expect(await workspace.restoreBackup(backup)).toBe(false)
+  graph.invalid('draft', false)
+  const definition = workspace.store.getState().definitions[0]!
+  await workspace.stop()
+  await expect(repo.restoreBackup(backup)).rejects.toMatchObject({ reason: 'released' })
+  await expect(repo.propertyDefinitions.delete(definition.id)).rejects.toMatchObject({ reason: 'released' })
+})
+
+it('ignores an expired case load after a session restart', async () => {
+  await start()
+  await workspace.save(details)
+  const snapshot = workspace.store.getState().active!
+  let resolve!: (data: typeof snapshot) => void
+  vi.spyOn(repo.cases, 'load').mockReturnValueOnce(new Promise(done => { resolve = done }))
+  const opening = workspace.open(snapshot.case.id)
+  await workspace.stop()
+  remembered = undefined
+  await start()
+  resolve(snapshot)
+  expect(await opening).toBe(false)
+  expect(workspace.store.getState().active).toBeUndefined()
+})
+
+it('rejects invalid replacement before any mutation and keeps edited global snapshots isolated', async () => {
+  await start()
+  const state = workspace.store.getState
+  const original = state().definitions[0]!
+  const custom = { ...original, id: crypto.randomUUID(), name: 'Reusable' }
+  expect(await workspace.definition(custom, 'create')).toBe(true)
+  const template = {
+    id: crypto.randomUUID(), name: 'Custom', description: '', eventType: null, createdAt: 1, updatedAt: 1,
+    fields: [{ definitionId: custom.id, name: custom.name, semanticRole: custom.semanticRole, dataType: custom.dataType }],
+  }
+  await workspace.template(template, 'create')
+  await workspace.template({ ...template, name: 'Edited template' }, 'update')
+  await workspace.definition({ ...custom, name: 'Edited definition' }, 'update')
+  expect(state().templates[0]?.fields[0]?.name).toBe(custom.name)
+  const backup = await workspace.exportBackup()
+  const invalid = JSON.parse(backup)
+  invalid.data.nodeTemplates[0].fields[0].value = 'case-specific'
+  expect(await workspace.restoreBackup(JSON.stringify(invalid))).toBe(false)
+  expect(JSON.parse(await workspace.exportBackup()).data).toEqual(JSON.parse(backup).data)
+  expect(state().templates[0]?.name).toBe('Edited template')
+})
+
+it('flushes debounced changes and viewport before export and blocks navigation during the read', async () => {
+  await start()
+  await workspace.save(details)
+  const state = workspace.store.getState
+  const graph = state().graph!
+  const event = graph.add({ x: 10, y: 15 })!
+  graph.update(event.id, { title: 'Saved before export' }, 'title')
+  graph.viewport({ x: 123, y: 456, zoom: 1.25 })
+  const pending = workspace.exportBackup()
+  workspace.navigate(true)
+  expect(state().dashboard).toBe(false)
+  const { data } = JSON.parse(await pending)
+  expect(data.nodes[0].title).toBe('Saved before export')
+  expect(data.cases[0].viewport.zoom).toBe(1.25)
+  expect(state().phase).toBe('saved')
+  workspace.visit('Significant events')
+  expect(graph.remove(event.id)).toBe(false)
+  workspace.focus(event.id)
+  expect(state().focusId).toBe(event.id)
+})

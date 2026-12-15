@@ -162,3 +162,23 @@ it('limits suggestions to matching active fields and parses false, zero and UTC 
     expect(() => parseValue('port', '65536')).toThrow()
     await flush()
   }))
+
+it('advances history only after replay commits and clears redo after a new edit', () =>
+  investigation(async ({ graph, repo, state, flush }) => {
+    const event = graph.add(origin)!
+    graph.update(event.id, { significant: true })
+    await flush()
+    vi.spyOn(repo, 'commitGraph').mockRejectedValueOnce(new Error('Quota'))
+    graph.history('undo')
+    await vi.waitFor(() => expect(graph.feedback.getState().error).toBeTruthy())
+    expect(state().nodes[0]?.significant).toBe(true)
+    expect(graph.feedback.getState().redo).toBe(false)
+    graph.retry()
+    expect((await flush()).nodes[0]?.significant).toBe(false)
+    expect(graph.feedback.getState().redo).toBe(true)
+    graph.update(event.id, { title: 'New direction' })
+    expect(graph.feedback.getState().redo).toBe(false)
+    await flush()
+    graph.history('redo')
+    expect(graph.node(event.id).title).toBe('New direction')
+  }))

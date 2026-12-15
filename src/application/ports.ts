@@ -1,3 +1,4 @@
+import type { WorkspaceData } from '../domain/backup'
 import type {
   EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate,
   PropertyDefinition, Relationship, Viewport,
@@ -52,6 +53,8 @@ export interface GraphPatch {
 }
 
 export interface InvestigationRepositories {
+  exportBackup(): Promise<string>
+  restoreBackup(json: string): Promise<WorkspaceData>
   commitGraph(caseId: string, revision: number, patch: GraphPatch, history?: boolean): Promise<InvestigationCase>
   cases: CaseRepository
   nodes: CaseRecordRepository<InvestigationNode> & { count(caseId: string): Promise<number> }

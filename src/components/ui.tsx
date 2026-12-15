@@ -11,10 +11,10 @@ export function IconButton({ label, icon: Icon, ...props }: ButtonProps & { labe
   return <button type="button" className="icon-button" aria-label={label} title={label} {...props}><Icon /></button>
 }
 
-export function SearchField({ value, change }: { value: string; change: (value: string) => void }) {
+export function SearchField({ value, change, label = 'Search investigations' }: { label?: string; value: string; change: (value: string) => void }) {
   return <label className="search">
     <Search />
-    <input type="search" aria-label="Search investigations" placeholder="Search investigations…"
+    <input type="search" aria-label={label} placeholder={label + '…'}
       value={value} onChange={event => change(event.target.value)} />
   </label>
 }

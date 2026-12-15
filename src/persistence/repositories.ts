@@ -1,3 +1,4 @@
+import { encodeBackup, parseBackup, stores } from '../domain/backup'
 import type { Table } from 'dexie'
 import type { Change, CaseRecordRepository, InvestigationRepositories, LibraryRepository } from '../application/ports'
 import type { InvestigationCase, RecordMetadata } from '../domain/model'
@@ -231,6 +232,28 @@ function createRepositories(
   })
 
   return {
+    exportBackup() {
+      return db.transaction('r', stores, async () => {
+        const [cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates] = await Promise.all([
+          db.cases.toArray(), db.nodes.toArray(), db.relationships.toArray(),
+          db.evidenceReferences.toArray(), db.propertyDefinitions.toArray(), db.nodeTemplates.toArray(),
+        ])
+        return encodeBackup({ cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates })
+      })
+    },
+    restoreBackup(json) {
+      return writes.run(async () => {
+        const data = parseBackup(json)
+        return db.transaction('rw', stores, async () => {
+          for (const key of stores) {
+            const table = db.table(key)
+            await table.clear()
+            await table.bulkAdd(data[key])
+          }
+          return data
+        })
+      })
+    },
     cases: {
       create({ name, description = '', offenseReference = null }) {
         return writes.run(async () => {
