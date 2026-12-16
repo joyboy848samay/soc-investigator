@@ -48,6 +48,8 @@ These are approved requirements, not claims of implementation. Status remains re
 | F-001 | Presentation window | Expanded readable event view for properties, observations, IOCs and attachments; exact layout undecided. | Requested |
 | F-002 | Event count and occurrence time range | Represent repeated activity with occurrence count, first/last timestamps; manual entry and derived duration. Individual occurrence storage and automatic aggregation remain out of scope. | Implemented and verified. Manual Brave acceptance remains pending. |
 | F-004 | Timeline tab | Derived chronological and activity-range views over existing case nodes, including timezone grouping, incomplete timestamps and compact summary. | Implemented and verified. Manual Brave acceptance remains pending. |
+
+Developer Tools are development infrastructure, not an end-user feature. `npm run build:dev` produces `dist-dev/` with synthetic SSH brute-force, phishing and incomplete telemetry generators; `npm run build` produces production output without the Developer Tools UI or scenario bundle.
 | F-003 | Event tree collapse | Collapse/expand connected event groups without losing nodes or relationships. | Requested |
 | F-004 | Timeline tab | Dedicated chronological event view accounting for individual events and aggregated occurrences. | Requested |
 | F-005 | MITRE ATT&CK mapping | Manually associate events with techniques/sub-techniques; no automatic malicious classification. | Requested |
@@ -131,6 +133,14 @@ The occurrence count input competed horizontally with the event-time label and c
 ### Session: F-004 timeline (2026-12-16)
 
 Added `domain/timeline.ts`, `features/Timeline.tsx`, the case-dependent sidebar tab, and focused derivation tests. The timeline is read-only derived state over existing nodes with timezone grouping, deterministic ordering, incomplete timestamp handling and activity rows. Final verification: 9 test files, 52 tests; lint is clean and the build retains the existing non-blocking React compiler directive warning. Manual Brave acceptance remains pending.
+
+### Session: developer tools (2026-12-17)
+
+Added development-only scenario definitions/builders, generation UI, repository-mediated workspace generation with partial-failure cleanup, separate `build:dev`/`dist-dev` output and production-build exclusion. Added focused scenario validation tests. Production build and development build succeeded; lint/test/check passed before generated output inspection. `npm audit --audit-level=high` was blocked by registry DNS (`EAI_AGAIN`), not by a reported dependency vulnerability. Manual Brave acceptance remains pending.
+
+### Session: workspace flicker and scenario layout (2026-12-17)
+
+Root cause: `App` inserted and removed a normal-flow `.navigation-message` for transient `saving`, changing `<main>` content height and resizing the canvas. The canvas was not remounted because its case key remained stable. Saving feedback remains in the top-bar status indicator; the transient content-row saving message was removed. Synthetic scenario grid spacing increased from 260×180 to 360×260 so 308px event cards no longer overlap. Both fixes are shared by production and development builds.
 
 The current branch is `main` at commit `aca4c96`. The working tree contains uncommitted changes from the recorded network implementation session.
 

@@ -35,6 +35,7 @@ See [CODEBASE_MAP.md](CODEBASE_MAP.md) for source responsibilities and [FEATURE_
 - Location: `status` map and `App`.
 - Values: exporting, draft, initializing, loading, ready, opening, saving, saved, failed, blocked.
 - A graph error, conflict, draft, command, loading, or blocked state can disable navigation/actions.
+- Save status remains in the fixed top-bar status indicator; transient saving no longer inserts a content-row message, so workspace and canvas height stay stable.
 
 ## Sidebar navigation
 
@@ -150,6 +151,10 @@ The NodeEditor exposes occurrence count, first/last occurrence timestamp editors
 ### Timeline tab
 
 The sidebar exposes Timeline as an active-case tab. The page shows the case, display timezone, derived node/occurrence summary, Chronological and Activity ranges selectors, expandable event entries, canvas navigation actions, and a separate unknown-timestamps section. Activity rows allow horizontal scrolling for long spans.
+
+### Developer Tools
+
+Development builds add a sidebar entry with scenario cards, descriptions, approximate node counts, Generate actions, progress/status feedback and automatic opening of the generated case. It is absent from production builds.
 
 ### Editor tabs
 

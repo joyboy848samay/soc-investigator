@@ -2,12 +2,13 @@ import { createStore } from 'zustand/vanilla'
 import { createGraph, type Graph } from './graph'
 import type { InvestigationCase, NodeTemplate, PropertyDefinition } from '../domain/model'
 import { RevisionConflictError, type CaseDetails, type CaseSnapshot, type InvestigationRepositories } from './ports'
+type ScenarioId = 'ssh-bruteforce' | 'phishing' | 'incomplete-telemetry'
 
 type Session = (run: (repositories: InvestigationRepositories) => Promise<void>) => Promise<void>
 type Phase = 'exporting' | 'draft' | 'initializing' | 'loading' | 'ready' | 'opening' | 'saving' | 'saved' | 'failed' | 'blocked'
 
 export type OutputPage = 'IOC collection' | 'Observations' | 'Significant events' | 'Attachments' | 'Timeline'
-export type Page = OutputPage | 'Property library' | 'Node templates' | 'Backup and settings'
+export type Page = OutputPage | 'Property library' | 'Node templates' | 'Backup and settings' | 'Developer Tools'
 
 interface Workspace {
   page?: Page
@@ -303,10 +304,42 @@ export function createWorkspace(session: Session, preference: Preference, startu
     })
   }
 
+  async function generateScenario(id: ScenarioId) {
+    const repo = repositories
+    if (!repo || !available() || getState().conflict) throw new Error('Workspace is not ready for scenario generation.')
+    const { buildScenario, scenarios } = await import('../devtools/scenarios')
+    const definition = scenarios.find(item => item.id === id)
+    if (!definition) throw new Error('Unknown developer scenario.')
+    const current = generation
+    commandRunning = true
+    setState({ phase: 'saving', error: undefined })
+    let createdId: string | undefined
+    try {
+      const record = await repo.cases.create({ name: `[Synthetic] ${definition.name} ${new Date().toISOString()}`, description: definition.description, offenseReference: 'DEV-SYNTHETIC' })
+      createdId = record.id
+      const built = buildScenario(id, record.id)
+      let revision = record.revision
+      for (const node of built.nodes) revision = (await repo.nodes.create(record.id, revision, node)).revision
+      for (const relationship of built.relationships) revision = (await repo.relationships.create(record.id, revision, relationship)).revision
+      const active = await repo.cases.load(record.id)
+      if (!active || current !== generation || repo !== repositories) throw new Error('Workspace closed during scenario generation.')
+      commandRunning = false
+      setState({ active, graph: attach(repo, active), dashboard: false, page: undefined, focusId: undefined, phase: 'ready' })
+      return active.case.id
+    } catch (error) {
+      if (createdId) {
+        try { const created = await repo.cases.get(createdId); if (created) await repo.cases.delete(created.id, created.revision) } catch { /* Preserve the original generation error. */ }
+      }
+      commandRunning = false
+      setState({ phase: 'failed', error: (error as Error).message })
+      throw error
+    }
+  }
+
   return {
     store, start, stop, open, reloadActive, save, remove, navigate, dismissError, visit, focus,
     eventTypes: () => repositories?.eventTypes() ?? Promise.resolve([]),
-    definition, template, exportBackup, restoreBackup,
+    definition, template, exportBackup, restoreBackup, generateScenario,
   }
 }
 

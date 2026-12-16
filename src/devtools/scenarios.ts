@@ -1,0 +1,27 @@
+import { createNode } from '../domain/nodeFactory'
+import type { Relationship } from '../domain/model'
+
+export type ScenarioId = 'ssh-bruteforce' | 'phishing' | 'incomplete-telemetry'
+export interface ScenarioDefinition { id: ScenarioId; name: string; description: string; nodeCount: number }
+export const scenarios: ScenarioDefinition[] = [
+  { id: 'ssh-bruteforce', name: 'SSH brute-force investigation', description: 'Repeated failed SSH logins, IOC marking, observations and connected response activity.', nodeCount: 6 },
+  { id: 'phishing', name: 'Phishing investigation', description: 'Synthetic email, URL, credential access and response events.', nodeCount: 5 },
+  { id: 'incomplete-telemetry', name: 'Incomplete telemetry investigation', description: 'Events with unknown counts and incomplete timestamps for timeline testing.', nodeCount: 5 },
+]
+
+export function buildScenario(id: ScenarioId, caseId: string, now = Date.now()) {
+  const titles = id === 'ssh-bruteforce' ? ['SSH failures', 'Source identified', 'Account lockout', 'Firewall block', 'Analyst observation', 'Containment']
+    : id === 'phishing' ? ['Suspicious email', 'Link opened', 'Credential page', 'Password reset', 'Investigation note']
+      : ['Partial alert', 'Unknown activity', 'Last-seen endpoint', 'Telemetry gap', 'Analyst note']
+  const nodes = titles.map((title, index) => {
+    const node = createNode(caseId, { x: (index % 3) * 360, y: Math.floor(index / 3) * 260 }, { kind: 'manual', title }, now + index, () => crypto.randomUUID())
+    node.eventType = id === 'ssh-bruteforce' ? 'SSH authentication' : id === 'phishing' ? 'Email security' : 'Telemetry event'
+    node.eventTime = id === 'incomplete-telemetry' && index !== 0 ? { kind: 'unknown' } : { kind: 'exact', utcMs: now + index * 60_000 }
+    if (index === 0 && id !== 'incomplete-telemetry') { node.occurrenceCount = id === 'ssh-bruteforce' ? 150 : 1; node.lastOccurrenceTime = id === 'ssh-bruteforce' ? { kind: 'exact', utcMs: now + 330_000 } : null }
+    if (id === 'incomplete-telemetry' && index === 1) node.occurrenceCount = null
+    if (index === 2) node.significant = true
+    return node
+  })
+  const relationships: Relationship[] = nodes.slice(1).map((node, index) => ({ id: crypto.randomUUID(), caseId, sourceNodeId: nodes[index]!.id, targetNodeId: node.id, kind: 'association', label: 'related', createdAt: now, updatedAt: now }))
+  return { nodes, relationships }
+}

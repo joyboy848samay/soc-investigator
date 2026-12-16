@@ -91,6 +91,10 @@ Nodes support a positive occurrence count or explicit unknown count, reuse `even
 
 The Timeline page is a derived case view with chronological and activity-range presentations, timezone-aware date grouping, summary counts, expandable event details, canvas navigation, and a separate unknown-timestamps section. It stores no timeline records and does not imply causality, continuous activity, or individual occurrence distribution.
 
+### Developer tools
+
+Development-build-only tools generate three labelled synthetic cases: SSH brute-force, phishing and incomplete telemetry. Generation creates new cases through repository APIs, opens the result, and cleans up partial cases on failure. Scenario data is synthetic and excluded from production UI/build output.
+
 ## Outputs and evidence
 
 ### IOC collection
