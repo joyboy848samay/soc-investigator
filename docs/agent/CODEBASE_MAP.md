@@ -132,6 +132,10 @@ Derived Timeline page with chronological entries, expandable properties, activit
 
 Development-only synthetic scenario definitions/builders and their minimal generation UI. Workspace generation uses repository case/node/relationship commands, validation and cleanup on failure.
 
+### `src/domain/search.ts` and `src/features/canvas/SearchPanel.tsx`
+
+Pure case-scoped exact pivot and partial search derivation plus the shared canvas Search/Pivot side panel. NodeEditor supplies pivot values; Canvas owns panel state, keyboard shortcut and focus navigation.
+
 ### `src/features/Library.tsx`
 
 Property definition and node template screens. `Library` searches records and opens create/edit/delete `LibraryDialog`; `FieldInputs` edits field structure; `newTemplate`, `metadata`, and `SaveTemplate` create templates. Uses workspace `definition`, `template`, `eventTypes`, and library state.

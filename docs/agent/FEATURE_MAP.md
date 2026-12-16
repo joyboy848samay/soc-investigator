@@ -95,6 +95,10 @@ The Timeline page is a derived case view with chronological and activity-range p
 
 Development-build-only tools generate three labelled synthetic cases: SSH brute-force, phishing and incomplete telemetry. Generation creates new cases through repository APIs, opens the result, and cleans up partial cases on failure. Scenario data is synthetic and excluded from production UI/build output.
 
+### Entity pivoting and canvas search
+
+The canvas has a shared collapsible Search/Pivot panel. Pivoting uses exact nonempty value matching across properties in the active case, regardless of property name. Search uses case-insensitive partial matching across event name/type, property names/values and observations, returning one result per event with matching reasons. Results focus existing canvas editors without persistence or relationships; panel state is case-local and derived.
+
 ## Outputs and evidence
 
 ### IOC collection

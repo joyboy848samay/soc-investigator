@@ -156,6 +156,10 @@ The sidebar exposes Timeline as an active-case tab. The page shows the case, dis
 
 Development builds add a sidebar entry with scenario cards, descriptions, approximate node counts, Generate actions, progress/status feedback and automatic opening of the generated case. It is absent from production builds.
 
+### Canvas search and pivot
+
+The canvas toolbar has Search and supports Ctrl/Cmd+F outside text inputs. The shared side panel switches between Search and Pivot, updates as the query changes, shows one result per matching node, and focuses the selected node/editor. Right-clicking a nonempty property value opens Pivot on value and Copy value actions. The panel is non-modal and remains stable during canvas interaction.
+
 ### Editor tabs
 
 - Location: `NodeEditor` `tabs` array.

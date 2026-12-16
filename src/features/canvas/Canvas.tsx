@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import {
   Background, Controls, Handle, MarkerType, MiniMap, Position, ReactFlow, ReactFlowProvider, useReactFlow,
   type Node, type NodeProps, type OnNodesChange, type OnEdgesChange, type XYPosition,
@@ -16,6 +16,7 @@ import { SaveTemplate } from '../Library'
 import { FloatingWindow } from '../../components/FloatingWindow'
 import { Button, Dialog, IconButton, Message } from '../../components/ui'
 import { occurrenceRangeLabel } from './fields'
+import { SearchPanel } from './SearchPanel'
 import { NodeEditor } from './NodeEditor'
 import './Canvas.css'
 
@@ -79,6 +80,7 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
   const [source, setSource] = useState<InvestigationNode>()
   const [prompt, setPrompt] = useState<Prompt>()
   const [notice, setNotice] = useState('')
+  const [search, setSearch] = useState<{ value?: string }>()
   const feedback = useStore(graph.feedback)
   const locked = !!feedback.error || feedback.replaying
   const historyBlocked = feedback.pending || !!feedback.invalid.length
@@ -90,6 +92,11 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
   const target = byId.get(menu?.id ?? '')
   const edge = snapshot.relationships.find(item => item.id === prompt?.id)
   const event = byId.get(prompt?.id ?? '')
+
+  useEffect(() => {
+    function key(event: KeyboardEvent) { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) { event.preventDefault(); setSearch({}) } }
+    window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key)
+  }, [])
 
   function open(id: string) {
     setEditors(items => {
@@ -246,6 +253,7 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
       <MiniMap pannable zoomable nodeColor="#ccc" nodeStrokeColor="#888" />
     </ReactFlow>
     <div className="graph-tools">
+      <Button onClick={() => setSearch({})}>Search</Button>
       <Button primary disabled={locked} onClick={() => add()}><Plus />Add node</Button>
       {!!templates.length && <select aria-label="Create from template" value="" disabled={locked}
         onChange={e => add(undefined, undefined, templates.find(item => item.id === e.target.value))}>
@@ -260,6 +268,7 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
       {edges.filter(item => item.selected).map(item =>
         <Button key={item.id} onClick={() => ask('edge', item.id)}>Edit relationship</Button>)}
     </div>
+    {search && <SearchPanel nodes={snapshot.nodes} caseId={snapshot.case.id} pivot={search.value} close={() => setSearch(undefined)} focus={id => { open(id); setTransient(current => ({ ...current, [id]: { selected: true } })) }} />}
     {!nodes.length && <div className="onboard"><Message icon={Network} title="Start your investigation">
       <p>Create your first node to begin connecting events.</p>
       <Button primary disabled={locked} onClick={() => add()}><Plus />Create first node</Button>
@@ -271,7 +280,7 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
         focus={() => open(id)} close={() => close(id)}
         minimize={() => setEditors(items => items.map(item => item.id === id ? { ...item, minimized: true } : item))}>
         <fieldset disabled={locked}>
-          <NodeEditor {...{ graph, node, definitions, snapshot, open }} edge={key => ask('edge', key)} />
+        <NodeEditor {...{ graph, node, definitions, snapshot, open }} pivot={value => setSearch({ value })} edge={key => ask('edge', key)} />
         </fieldset>
       </FloatingWindow>
     })}

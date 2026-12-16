@@ -32,6 +32,17 @@
   flex-wrap: wrap;
 }
 .graph-tools select { max-width: 200px; border-radius: 12px; padding: 10px; background: white; border: 1px solid var(--line) }
+.canvas-search { position: absolute; z-index: 20; inset: 18px 18px 18px auto; width: min(340px, calc(100% - 36px)); padding: 16px; background: white; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: auto; }
+.canvas-search header, .search-switch { display: flex; align-items: center; gap: 8px; }
+.canvas-search header { justify-content: space-between; margin-bottom: 12px; }
+.canvas-search header button { padding: 4px; }
+.canvas-search input { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 9px; margin: 10px 0; }
+.search-switch button { padding: 7px 10px; border-radius: 8px; color: #666; }
+.search-switch button[aria-pressed=true] { background: var(--ink); color: white; }
+.search-result { display: grid; gap: 4px; width: 100%; padding: 10px 0; text-align: left; border-top: 1px solid #eee; overflow-wrap: anywhere; }
+.search-result small, .search-result span { color: #666; font-size: 11px; }
+.value-menu { position: fixed; z-index: 3000; display: grid; min-width: 140px; padding: 5px; background: white; border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 8px; }
+.value-menu button { padding: 8px; text-align: left; font-size: 12px; }
 .onboard {
   pointer-events: none;
   display: grid;

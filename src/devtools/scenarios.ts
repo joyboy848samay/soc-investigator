@@ -20,6 +20,17 @@ export function buildScenario(id: ScenarioId, caseId: string, now = Date.now()) 
     if (index === 0 && id !== 'incomplete-telemetry') { node.occurrenceCount = id === 'ssh-bruteforce' ? 150 : 1; node.lastOccurrenceTime = id === 'ssh-bruteforce' ? { kind: 'exact', utcMs: now + 330_000 } : null }
     if (id === 'incomplete-telemetry' && index === 1) node.occurrenceCount = null
     if (index === 2) node.significant = true
+    const field = (name: string, dataType: 'ip' | 'username' | 'url' | 'text', value: string, semanticRole: 'attribute' | 'entity' | 'observation' = 'attribute') => ({ id: crypto.randomUUID(), definitionId: null, name, dataType, semanticRole, value, ioc: null })
+    if (id === 'ssh-bruteforce') {
+      if (index < 4) node.properties.push(field(index === 1 ? 'Destination IP' : 'Source IP', 'ip', '192.0.2.15'))
+      if (index < 3) node.properties.push(field('Username', 'username', 'analyst'))
+      if (index === 4) node.properties.push(field('Observation', 'text', 'Repeated failed attempts from an unknown IP address.', 'observation'))
+      if (index === 3) node.properties.push(field('Source IP', 'ip', '192.0.2.150'))
+    } else if (id === 'phishing') {
+      node.properties.push(field('Username', 'username', 'analyst'))
+      if (index < 3) node.properties.push(field('URL', 'url', 'https://example.test/login'))
+      if (index === 4) node.properties.push(field('Observation', 'text', 'User reported a suspicious credential page.', 'observation'))
+    } else if (index === 0) node.properties.push(field('Source IP', 'ip', '192.0.2.44'))
     return node
   })
   const relationships: Relationship[] = nodes.slice(1).map((node, index) => ({ id: crypto.randomUUID(), caseId, sourceNodeId: nodes[index]!.id, targetNodeId: node.id, kind: 'association', label: 'related', createdAt: now, updatedAt: now }))

@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { Bookmark, Crosshair, Copy, Plus, Trash2, Unlink } from 'lucide-react'
 import { Button, IconButton } from '../../components/ui'
@@ -19,6 +19,7 @@ interface Props {
   node: InvestigationNode
   open: (id: string) => void
   edge: (id: string) => void
+  pivot: (value: string) => void
 }
 
 const tabs = ['Properties', 'Observations', 'Attachments', 'Relationships'] as const
@@ -73,10 +74,12 @@ function Draft({ graph, field, value, accept, children }: {
   </div>
 }
 
-function PropertyRow({ node, graph, snapshot, field, newlyAdded }: Pick<Props, 'node' | 'graph' | 'snapshot'> & { field: PropertyInstance; newlyAdded: boolean }) {
+function PropertyRow({ node, graph, snapshot, field, newlyAdded, pivot }: Pick<Props, 'node' | 'graph' | 'snapshot' | 'pivot'> & { field: PropertyInstance; newlyAdded: boolean }) {
   const [editing, setEditing] = useState(newlyAdded)
   const list = useId()
   const [error, setError] = useState('')
+  const [menu, setMenu] = useState<{ x: number; y: number }>()
+  useEffect(() => { if (!menu) return; const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenu(undefined) }; const outside = () => setMenu(undefined); window.addEventListener('keydown', escape); window.addEventListener('click', outside); return () => { window.removeEventListener('keydown', escape); window.removeEventListener('click', outside) } }, [menu])
   const type = field.dataType
   const invalid = useStore(graph.feedback, state => state.invalid.some(key => key.startsWith(node.id + ':' + field.id + ':')))
   function edit(patch: Partial<PropertyInstance>, typing = false) {
@@ -92,7 +95,7 @@ function PropertyRow({ node, graph, snapshot, field, newlyAdded }: Pick<Props, '
     }
   }
 
-  const display = type === 'evidenceRef' ? snapshot.evidenceReferences.find(r => r.id === field.value)?.label
+  const display = type === 'evidenceRef' ? snapshot.evidenceReferences.find(r => r.id === field.value)?.label ?? ''
     : type === 'datetime' && typeof field.value === 'number' ? new Date(field.value).toISOString() : String(field.value ?? '')
   const mark = ['text', 'ip', 'hostname', 'url', 'username', 'hash'].includes(type) && !!field.value && field.semanticRole !== 'observation'
     && <IconButton icon={Crosshair} label={field.ioc ? 'Unmark IOC' : 'Mark as IOC'} aria-pressed={!!field.ioc}
@@ -103,7 +106,7 @@ function PropertyRow({ node, graph, snapshot, field, newlyAdded }: Pick<Props, '
         void navigator.clipboard.writeText(display ?? '').catch(() => setError('Clipboard unavailable. Select the value to copy it.'))
       }}/><Button onClick={() => setEditing(true)}>Edit</Button></div>
     {type === 'longText' && display ? <details><summary>{display.slice(0, 90)}</summary><pre>{display}</pre></details>
-      : <div className="original">{display || 'Unset'}</div>}
+    : <div className="original" onContextMenu={event => { if (!display) return; event.preventDefault(); setMenu({ x: Math.min(event.clientX, window.innerWidth - 170), y: Math.min(event.clientY, window.innerHeight - 90) }) }}>{display || 'Unset'}{menu && <div className="value-menu" style={{ left: menu.x, top: menu.y }} onMouseLeave={() => setMenu(undefined)}><button onClick={() => { pivot(display); setMenu(undefined) }}>Pivot on value</button><button onClick={() => { void navigator.clipboard.writeText(display); setMenu(undefined) }}>Copy value</button></div>}</div>}
     {error && <p role="alert">{error}</p>}
   </article>
   const value = type === 'datetime' ? <Timestamp time={typeof field.value === 'number'
@@ -183,7 +186,7 @@ function EventType({ node, graph }: Pick<Props, 'node' | 'graph'>) {
 
 }
 
-export function NodeEditor({ node, graph, definitions, snapshot, open, edge }: Props) {
+export function NodeEditor({ node, graph, definitions, snapshot, open, edge, pivot }: Props) {
   const [tab, select] = useState<Tab>('Properties')
   const [newId, setNewId] = useState('')
   const [extracting, setExtracting] = useState(false)
@@ -245,7 +248,7 @@ export function NodeEditor({ node, graph, definitions, snapshot, open, edge }: P
     {tab === 'Attachments' && <Attachments graph={graph} files={snapshot.attachments} nodeId={id} pending={pending}/>}
     {error && <p role="alert">{error}</p>}
     {node.properties.map(field => <div key={field.id} hidden={section(field.semanticRole) !== tab}>
-      <PropertyRow newlyAdded={field.id === newId} {...{ graph, node, snapshot, field }} />
+      <PropertyRow newlyAdded={field.id === newId} {...{ graph, node, snapshot, field, pivot }} />
     </div>)}
     {tab === 'Relationships' && <>
       {!relationships.length && <p>No connected events.</p>}

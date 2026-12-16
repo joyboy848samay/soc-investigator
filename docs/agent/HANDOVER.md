@@ -60,8 +60,8 @@ Developer Tools are development infrastructure, not an end-user feature. `npm ru
 | F-010 | Log import and processing | Upload supported logs, convert records to nodes, extract properties/timestamps and preserve originals; not a general-purpose log engine. Formats/rules undecided. | Requested |
 | F-011 | Automatic timeline generation | Create an editable initial chronology from imported timestamps; proximity must not imply causality. | Requested |
 | F-012 | Event aggregation | Analyst-controlled consolidation of repeated activity with count/range; automated proposals preserve occurrences; criteria/review undecided. | Requested |
-| F-013 | Entity pivoting | Find nodes containing matching IPs, usernames, hostnames or hashes; operates on nodes, not raw-log search. | Requested |
-| F-014 | Canvas search | Search for and locate existing investigation nodes. | Requested |
+| F-013 | Entity pivoting | Find nodes containing matching IPs, usernames, hostnames or hashes; operates on nodes, not raw-log search. | Implemented and verified by focused tests; manual Brave acceptance pending. |
+| F-014 | Canvas search | Search for and locate existing investigation nodes. | Implemented and verified by focused tests; manual Brave acceptance pending. |
 | F-015 | Relationship confidence | Add confidence distinguishing confirmed, suspected or uncertain relationships; exact states/visuals undecided. | Requested |
 | F-016 | Case-level investigation notebook | Independent case notes for hypotheses, leads and thoughts; optional event references/structure undecided. | Requested |
 | F-017 | Investigation activity statistics | Time-based activity visualization from nodes, distinguishing node count from occurrence count; not a SIEM dashboard and must not invent distributions. | Requested |
@@ -141,6 +141,12 @@ Added development-only scenario definitions/builders, generation UI, repository-
 ### Session: workspace flicker and scenario layout (2026-12-17)
 
 Root cause: `App` inserted and removed a normal-flow `.navigation-message` for transient `saving`, changing `<main>` content height and resizing the canvas. The canvas was not remounted because its case key remained stable. Saving feedback remains in the top-bar status indicator; the transient content-row saving message was removed. Synthetic scenario grid spacing increased from 260×180 to 360×260 so 308px event cards no longer overlap. Both fixes are shared by production and development builds.
+
+### Session: F-013/F-014 search and pivot (2026-12-17)
+
+Added case-scoped exact pivoting and case-insensitive partial canvas search through shared derived utilities and a non-modal side panel. Property values expose Pivot/Copy actions; results focus existing canvas editors. Added focused domain tests. Production behavior remains persistence-free and developer scenarios remain build-isolated. Manual Brave acceptance remains pending.
+
+Focused acceptance review: existing scenarios initially lacked searchable properties, so `src/devtools/scenarios.ts` was extended with synthetic shared IPs, usernames, near-match IPs and observations. Tests cover exact cross-property matching, near-match rejection, observation search, duplicate event results, empty queries and case isolation. Browser interaction verification was unavailable in this environment; context-menu placement/dismissal, live result updates, focus behavior and autosave stability remain manual checks.
 
 The current branch is `main` at commit `aca4c96`. The working tree contains uncommitted changes from the recorded network implementation session.
 
