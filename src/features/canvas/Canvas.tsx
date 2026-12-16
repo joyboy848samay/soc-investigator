@@ -15,7 +15,7 @@ import type { InvestigationNode, NodeTemplate, PropertyDefinition } from '../../
 import { SaveTemplate } from '../Library'
 import { FloatingWindow } from '../../components/FloatingWindow'
 import { Button, Dialog, IconButton, Message } from '../../components/ui'
-import { eventTimeLabel } from './fields'
+import { occurrenceRangeLabel } from './fields'
 import { NodeEditor } from './NodeEditor'
 import './Canvas.css'
 
@@ -51,7 +51,7 @@ const EventCard = memo(function EventCard({ data, selected }: NodeProps<Card>) {
         }}><Ellipsis /></button>
     </div>
     <strong>{event.title}</strong>
-    <div className="event-meta"><Clock3 />{eventTimeLabel(event)}</div>
+    <div className="event-meta"><Clock3 />{event.occurrenceCount !== 1 && <span aria-label="Occurrence count">×{event.occurrenceCount ?? '?'}</span>}{occurrenceRangeLabel(event)}</div>
     <div className="event-meta">
       <FileText />{event.properties.length} fields <Paperclip aria-label="Attachments" />{data.attachments} <Crosshair />{indicators}
     </div>

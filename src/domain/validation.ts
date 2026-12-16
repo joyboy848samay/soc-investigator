@@ -136,6 +136,9 @@ function isEventTime(value: unknown) {
   return earliestUtcMs <= utcMs && utcMs <= latestUtcMs
 }
 
+const isOccurrenceCount = (value: unknown) => value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value > 0)
+const isOccurrenceEnd = (value: unknown) => value === null || isEventTime(value)
+
 export function validateCase(value: unknown) {
   requireValid(shape(value, caseRecord), 'Invalid case')
 }
@@ -145,7 +148,11 @@ export function validateViewport(value: unknown) {
 }
 
 export function validateNode(value: unknown, previous?: InvestigationNode): InvestigationNode {
-  requireValid(shape(value, {
+  const compatible = value && typeof value === 'object' ? { ...(value as Record<string, unknown>),
+    occurrenceCount: Object.hasOwn(value, 'occurrenceCount') ? (value as Record<string, unknown>).occurrenceCount : 1,
+    lastOccurrenceTime: Object.hasOwn(value, 'lastOccurrenceTime') ? (value as Record<string, unknown>).lastOccurrenceTime : null,
+  } : value
+  requireValid(shape(compatible, {
     ...metadata,
     caseId: uuid,
     title: nonempty,
@@ -153,13 +160,18 @@ export function validateNode(value: unknown, previous?: InvestigationNode): Inve
     properties: arrayOf(isProperty),
     position: value => shape(value, position),
     eventTime: isEventTime,
+    occurrenceCount: isOccurrenceCount,
+    lastOccurrenceTime: isOccurrenceEnd,
     significant: boolean,
     provenance: value => shape(value, { kind: oneOf(['manual', 'template', 'copy']) }, {
       templateId: uuid, sourceNodeId: uuid,
     }),
   }), 'Invalid node')
 
-  const node = value as InvestigationNode
+  const node = compatible as InvestigationNode
+  if (node.lastOccurrenceTime && node.eventTime.kind !== 'unknown' && node.lastOccurrenceTime.kind !== 'unknown') {
+    requireValid(node.lastOccurrenceTime.utcMs >= node.eventTime.utcMs, 'Last occurrence cannot precede first occurrence')
+  }
   const validated = previous ? clearChangedIocMarkers(node, previous) : node
   const { properties } = validated
   requireValid(new Set(properties.map(property => property.id)).size === properties.length, 'Duplicate property ID')

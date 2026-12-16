@@ -169,9 +169,11 @@ export function createGraph(
   }
 
   function edit(id: string, changes: Partial<Pick<InvestigationNode,
-    'title' | 'eventType' | 'eventTime' | 'significant' | 'properties' | 'position'>>) {
+    'title' | 'eventType' | 'eventTime' | 'occurrenceCount' | 'lastOccurrenceTime' | 'significant' | 'properties' | 'position'>>) {
     const before = node(id)
-    const after = validateNode({ ...before, ...changes, updatedAt: Date.now() }, before)
+    const after = validateNode({ ...before, ...changes,
+      ...(changes.occurrenceCount === 1 ? { lastOccurrenceTime: null } : {}), updatedAt: Date.now(),
+    }, before)
     for (const property of after.properties) {
       if (property.dataType === 'evidenceRef' && property.value !== null) {
         requireValid(working.evidenceReferences.some(item => item.id === property.value), 'Unknown evidence')

@@ -118,5 +118,7 @@ export function parseBackup(json: string): WorkspaceData {
   requireValid(document.format === 'soc-investigator-backup' && (document.formatVersion === 1 || document.formatVersion === 2)
     && document.databaseSchemaVersion === document.formatVersion && timestamp(document.exportedAt), 'Unsupported backup format or version')
   validateData(document.data, document.formatVersion === 2)
-  return document.data
+  const data = document.data
+  data.nodes = data.nodes.map(node => validateNode(node))
+  return data
 }

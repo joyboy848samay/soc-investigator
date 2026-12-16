@@ -52,7 +52,7 @@ Runtime validation and limits. `requireValid` throws `ValidationError`; shape he
 
 ### `src/domain/nodeFactory.ts`
 
-Creates validated nodes from manual, template, copy-structure, or duplicate inputs through `createNode`; copies fields and selectively retains duplicate values. `templateFields` converts a node’s properties into reusable field snapshots.
+Creates validated nodes from manual, template, copy-structure, or duplicate inputs through `createNode`; copies fields and selectively retains duplicate values. New and duplicated nodes reset occurrence history. `templateFields` converts a node’s properties into reusable field snapshots.
 
 ### `src/domain/time.ts`
 
@@ -66,9 +66,17 @@ Payload extraction. `extractFields` parses bounded JSON, XML, `name: value`, or 
 
 Derives read-only case output sets with `outputs`: normalized IOC groups, observations, significant nodes, and evidence references linked to nodes. Filters by case ID.
 
+### `src/domain/timeline.ts`
+
+Pure derived timeline helpers for known endpoints, deterministic ordering, timezone date grouping and compact occurrence summaries.
+
 ### `src/domain/backup.ts`
 
 Backup schema and validation. `WorkspaceData`, `maxBytes`, and `stores` describe the serialized workspace. `encodeBackup` validates and serializes version 1/2 backups; `parseBackup` validates size, envelope, version, record limits, ownership, IDs, attachment base64, and event types.
+
+### `src/domain/networkBuiltins.ts`
+
+Defines `networkProperties` and `networkTemplates`, the canonical built-in network investigation property definitions and eight template field-name sets. Persistence uses these definitions to seed missing library rows and construct templates with references to actual stored property IDs.
 
 ## UI and features
 
@@ -116,6 +124,10 @@ Attachment list/dropzone. `Attachments` accepts file selection/drop and calls `g
 
 Case output tabs. `Outputs` renders IOC collection, observations, significant events, or attachments using `outputs`; supports search/type filtering and source-node focus. Attachments additionally provide undo/redo, upload/drop, per-node files, legacy evidence references, and graph feedback.
 
+### `src/features/Timeline.tsx`
+
+Derived Timeline page with chronological entries, expandable properties, activity rows, summary, timezone label, unknown timestamp section and canvas navigation.
+
 ### `src/features/Library.tsx`
 
 Property definition and node template screens. `Library` searches records and opens create/edit/delete `LibraryDialog`; `FieldInputs` edits field structure; `newTemplate`, `metadata`, and `SaveTemplate` create templates. Uses workspace `definition`, `template`, `eventTypes`, and library state.
@@ -132,11 +144,11 @@ Backup/settings screen. `Backup` exports through `workspace.exportBackup` and `d
 
 ### `src/persistence/db.ts`
 
-Dexie durable schema. `InvestigationDatabase` declares cases, attachments, blobs, event types, nodes, relationships, evidence, definitions, and templates; defines schema versions 1/2 and migration-derived event types; seeds default property definitions on population.
+Dexie durable schema. `InvestigationDatabase` declares cases, attachments, blobs, event types, nodes, relationships, evidence, definitions, and templates; defines schema versions 1/2 and migration-derived event types; seeds the default and network property definitions on first population.
 
 ### `src/persistence/repositories.ts`
 
-Repository implementation over Dexie and the workspace lock. `withInvestigationPersistence` opens/closes the database inside `withWorkspaceLock`. `createRepositories` builds case-scoped repositories, library repositories, attachment/blob handling, graph commits, backup export/restore, counts and event types; validates ownership and revisions and throws `RevisionConflictError` on stale cases.
+Repository implementation over Dexie and the workspace lock. `withInvestigationPersistence` opens the database, runs locked built-in reconciliation, then exposes repositories to the application. `ensureBuiltins` idempotently reuses/adds network properties and adds missing built-in templates, preserving same-name existing templates and user data. It validates generated records, resolves template fields by compatible name and data type, repairs malformed IDs for known built-in definitions while updating node/template references in the same transaction, and registers built-in event types. `createRepositories` also builds case-scoped repositories, library repositories, attachment/blob handling, graph commits, backup export/restore, counts and event types.
 
 ### `src/platform/workspaceLock.ts`
 

@@ -143,6 +143,14 @@ See [CODEBASE_MAP.md](CODEBASE_MAP.md) for source responsibilities and [FEATURE_
 - Controls: text date/time, native datetime picker, timezone input/datalist, Apply time, Set unknown, Cancel.
 - State: local editing/raw/zone; graph eventTime and invalid dirty key; preferred zone in local storage.
 
+### Occurrence controls
+
+The NodeEditor exposes occurrence count, first/last occurrence timestamp editors for repeated or unknown activity, and derived duration. Labels sit above controls in a balanced responsive grid; narrow floating editors stack the fields and long timestamp labels ellipsize without overflow. Canvas cards show a compact count and range only for repeated/unknown events; single events retain the existing compact display.
+
+### Timeline tab
+
+The sidebar exposes Timeline as an active-case tab. The page shows the case, display timezone, derived node/occurrence summary, Chronological and Activity ranges selectors, expandable event entries, canvas navigation actions, and a separate unknown-timestamps section. Activity rows allow horizontal scrolling for long spans.
+
 ### Editor tabs
 
 - Location: `NodeEditor` `tabs` array.
@@ -216,6 +224,7 @@ See [CODEBASE_MAP.md](CODEBASE_MAP.md) for source responsibilities and [FEATURE_
 - Elements: heading, New button, search, empty state, template cards or definition table, edit/delete icon buttons.
 - State: records read from workspace store; query/form are local.
 - Handlers: New/edit/delete set `FormState`; dialog calls workspace `definition`/`template`.
+- Built-ins: locked persistence initialization runs `ensureBuiltins` before workspace data is loaded. Network properties and eight network templates appear in the same searchable/editable list and their properties can be selected in existing template and event forms. Known malformed built-in IDs are repaired with dependent references updated transactionally.
 
 ### Library dialog
 

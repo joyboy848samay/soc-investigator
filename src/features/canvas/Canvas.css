@@ -132,6 +132,10 @@
 .editor-body .event-title { margin: 14px 0; font-weight: 600; font-size: 17px; letter-spacing: -.3px }
 .editor-row { gap: 8px; flex-wrap: wrap; margin: 9px 0 }
 .editor-row > :is(select, label, .draft, .grow) { flex: 1 1 100px; min-width: 0 }
+.occurrence-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(150px, 1.4fr); gap: 12px; margin: 9px 0; align-items: start; }
+.occurrence-field { display: grid; gap: 5px; min-width: 0; color: #666; font-size: 12px; }
+.occurrence-field > .button { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.occurrence-field small { overflow-wrap: anywhere; }
 .editor-body .draft [role=alert] { font-size: 12px; margin-top: 5px }
 .draft [role=alert] button { text-decoration: underline }
 .editor-body .button { font-size: 12px; padding: 9px 13px }
@@ -160,9 +164,33 @@
 .graph-alert { bottom: auto; top: 12px; padding: 10px 16px; border-radius: 14px; background: white; box-shadow: var(--shadow); font-size: 13px }
 @container (max-width: 485px) {
   .editor-body { padding: 12px }
+  .occurrence-row { grid-template-columns: 1fr; }
   .property .editor-row:first-child .draft { flex-basis: 100% }
 }
 .editor-body input[type=checkbox] { width: auto; }
 .editor-body article.property { background: transparent; border-radius: 0; border-bottom: 1px solid var(--line); }
 .editor-body article.property details summary { cursor: pointer; }
 .editor-body article.property pre { max-height: 21rem; overflow: auto; }
+.timeline-summary { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
+.timeline-summary span { padding: 10px 13px; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; color: #666; }
+.timeline-summary strong { color: var(--ink); font-size: 16px; margin-right: 4px; }
+.timeline-tabs { display: flex; gap: 6px; }
+.timeline-tabs [aria-pressed=true] { background: var(--ink); color: white; }
+.timeline-list section { position: relative; border-left: 1px solid #ccc; padding-left: 24px; }
+.timeline-list h2, .unknown-timeline h2 { font-size: 14px; margin: 24px 0 12px; }
+.timeline-entry { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 12px 0; }
+.timeline-entry > svg { color: #666; margin-top: 3px; }
+.timeline-title { display: grid; gap: 4px; text-align: left; min-width: 0; }
+.timeline-title small { color: #666; overflow-wrap: anywhere; }
+.timeline-title b { font-size: 11px; font-weight: 500; }
+.timeline-actions { margin-top: 6px; }
+.timeline-actions button, .timeline-detail button, .unknown-timeline button { display: inline-flex; align-items: center; gap: 5px; color: #555; font-size: 12px; }
+.timeline-actions svg, .unknown-timeline svg { width: 14px; height: 14px; }
+.timeline-detail { margin-top: 8px; padding: 10px; background: #f6f6f6; border-radius: 9px; overflow-wrap: anywhere; }
+.timeline-detail p { margin: 5px 0; }
+.unknown-timeline { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 8px; }
+.unknown-timeline { display: grid; gap: 10px; }
+.activity-chart { min-width: 620px; overflow: auto; padding: 18px 0; }
+.activity-row { position: relative; min-height: 42px; border-top: 1px solid #eee; }
+.activity-row button { position: absolute; left: 0; z-index: 1; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-size: 12px; }
+.activity-row span { position: absolute; top: 22px; height: 10px; min-width: 3px; background: var(--ink); border-radius: 5px; }

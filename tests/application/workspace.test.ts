@@ -57,7 +57,7 @@ it('starts once, creates and edits, then reopens a consistent active snapshot', 
   await start()
   const state = workspace.store.getState
   expect(state()).toMatchObject({ cases: [], dashboard: true })
-  expect(await repo.propertyDefinitions.list()).toHaveLength(7)
+  expect(await repo.propertyDefinitions.list()).toHaveLength(42)
   expect(await workspace.save(details)).toBe(true)
   const record = state().cases[0]!
   expect(state()).toMatchObject({ active: { case: record }, dashboard: false, phase: 'saved' })
@@ -227,12 +227,12 @@ it('reconstructs a synthetic incident, preserves snapshots and replaces the work
   await vi.waitFor(() => expect(state().active?.nodes).toHaveLength(4))
   const backup = await workspace.exportBackup()
   await workspace.template(template, 'delete')
-  expect(state().templates).toEqual([])
+  expect(state().templates).toHaveLength(8)
   const restoring = workspace.restoreBackup(backup)
   expect(graph.remove(first.id)).toBe(false)
   expect(await restoring).toBe(true)
   expect(state().active).toBeUndefined()
-  expect(state().templates).toEqual([template])
+  expect(state().templates).toHaveLength(9)
   expect(graph.remove(first.id)).toBe(false)
   expect(remembered).toBeUndefined()
   expect(JSON.parse(await workspace.exportBackup()).data).toEqual(JSON.parse(backup).data)

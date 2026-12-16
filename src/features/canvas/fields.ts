@@ -52,3 +52,22 @@ export function eventTimeLabel(node: InvestigationNode) {
     : (time.kind === 'approximate' ? '≈ ' : '') + new Date(time.utcMs).toISOString().replace('T', ' ').replace(/\.000Z$/, ' UTC')
 }
 
+export function occurrenceDuration(node: InvestigationNode) {
+  if (node.eventTime.kind === 'unknown' || !node.lastOccurrenceTime || node.lastOccurrenceTime.kind === 'unknown') return null
+  return node.lastOccurrenceTime.utcMs - node.eventTime.utcMs
+}
+
+export function occurrenceDurationLabel(node: InvestigationNode) {
+  const duration = occurrenceDuration(node)
+  if (duration === null) return null
+  const seconds = Math.floor(duration / 1000)
+  return `${Math.floor(seconds / 3600)}h ${Math.floor(seconds / 60) % 60}m ${seconds % 60}s`
+}
+
+export function occurrenceRangeLabel(node: InvestigationNode) {
+  if (node.occurrenceCount === 1) return eventTimeLabel(node)
+  const end = node.lastOccurrenceTime && node.lastOccurrenceTime.kind !== 'unknown'
+    ? eventTimeLabel({ ...node, eventTime: node.lastOccurrenceTime }) : 'Last occurrence unknown'
+  return `${eventTimeLabel(node)} – ${end}`
+}
+

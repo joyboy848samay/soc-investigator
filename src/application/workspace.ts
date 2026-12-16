@@ -6,7 +6,7 @@ import { RevisionConflictError, type CaseDetails, type CaseSnapshot, type Invest
 type Session = (run: (repositories: InvestigationRepositories) => Promise<void>) => Promise<void>
 type Phase = 'exporting' | 'draft' | 'initializing' | 'loading' | 'ready' | 'opening' | 'saving' | 'saved' | 'failed' | 'blocked'
 
-export type OutputPage = 'IOC collection' | 'Observations' | 'Significant events' | 'Attachments'
+export type OutputPage = 'IOC collection' | 'Observations' | 'Significant events' | 'Attachments' | 'Timeline'
 export type Page = OutputPage | 'Property library' | 'Node templates' | 'Backup and settings'
 
 interface Workspace {

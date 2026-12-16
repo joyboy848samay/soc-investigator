@@ -37,6 +37,19 @@ it('requires the exact versioned envelope and rejects malformed input and unexpe
   expect(() => parseBackup(text.replace('"revision":0', '"revision":1e999'))).toThrow()
 })
 
+it('round-trips occurrence ranges and accepts older nodes without occurrence fields', () => {
+  const data = fixture()
+  data.nodes[0] = { ...data.nodes[0]!, occurrenceCount: 150,
+    eventTime: { kind: 'exact', utcMs: 100 }, lastOccurrenceTime: { kind: 'exact', utcMs: 4300 } }
+  expect(parseBackup(encodeBackup(data)).nodes[0]).toMatchObject({ occurrenceCount: 150, lastOccurrenceTime: { utcMs: 4300 } })
+  const legacy = structuredClone(data)
+  for (const node of legacy.nodes) {
+    delete (node as Partial<typeof node>).occurrenceCount
+    delete (node as Partial<typeof node>).lastOccurrenceTime
+  }
+  expect(parseBackup(encodeBackup(legacy)).nodes.every(node => node.occurrenceCount === 1 && node.lastOccurrenceTime === null)).toBe(true)
+})
+
 it('rejects invalid ownership, duplicates, invalid markers, unsafe structures and oversized strings', () => {
   const mutations: ((data: WorkspaceData) => void)[] = [
     data => { data.cases.push(data.cases[0]!) },

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { NodeTemplate, PropertyInstance } from '../../src/domain/model'
 import { createNode } from '../../src/domain/nodeFactory'
 import { validPropertyValue, validateNode } from '../../src/domain/validation'
+import { occurrenceDuration, occurrenceDurationLabel } from '../../src/features/canvas/fields'
 
 describe('Investigation domain', () => {
   const id = () => crypto.randomUUID()
@@ -79,5 +80,33 @@ describe('Investigation domain', () => {
     expect(new Set([source, copy, duplicate].map(record => record.id)).size).toBe(3)
     expect(new Set([source, copy, duplicate].map(record => record.properties[0]?.id)).size).toBe(3)
     expect(() => createNode(id(), position, { kind: 'duplicate', source }, now, id)).toThrow('another case')
+  })
+
+  it('supports occurrence counts, ranges, unknown values and derived duration', () => {
+    const node = createNode(caseId, position, { kind: 'manual', title: 'Repeated' }, now, id)
+    const repeated = validateNode({ ...node, occurrenceCount: 150,
+      eventTime: { kind: 'exact', utcMs: now }, lastOccurrenceTime: { kind: 'exact', utcMs: now + 330_000 } })
+    expect(repeated.occurrenceCount).toBe(150)
+    expect(occurrenceDuration(repeated)).toBe(330_000)
+    expect(occurrenceDurationLabel(repeated)).toBe('0h 5m 30s')
+    expect(validateNode({ ...node, occurrenceCount: null }).occurrenceCount).toBeNull()
+    expect(occurrenceDuration(validateNode({ ...repeated, lastOccurrenceTime: { kind: 'unknown' } }))).toBeNull()
+    expect(occurrenceDuration(validateNode({ ...repeated, eventTime: { kind: 'unknown' } }))).toBeNull()
+    for (const count of [0, -1, 1.5, Infinity, Number.MAX_SAFE_INTEGER + 1, '2']) {
+      expect(() => validateNode({ ...node, occurrenceCount: count })).toThrow('Invalid node')
+    }
+    expect(() => validateNode({ ...repeated, lastOccurrenceTime: { kind: 'exact', utcMs: now - 1 } }))
+      .toThrow('Last occurrence cannot precede first occurrence')
+    expect(validateNode({ ...repeated, lastOccurrenceTime: { kind: 'exact', utcMs: now } })).toBeTruthy()
+  })
+
+  it('normalizes older nodes without occurrence fields and resets duplicated history', () => {
+    const node = createNode(caseId, position, { kind: 'manual', title: 'Legacy' }, now, id)
+    const { occurrenceCount: _count, lastOccurrenceTime: _last, ...legacy } = node
+    expect(validateNode(legacy).occurrenceCount).toBe(1)
+    expect(validateNode(legacy).lastOccurrenceTime).toBeNull()
+    const source = { ...node, occurrenceCount: 5, eventTime: { kind: 'exact' as const, utcMs: now }, lastOccurrenceTime: { kind: 'exact' as const, utcMs: now + 10 } }
+    const duplicate = createNode(caseId, position, { kind: 'duplicate', source }, now, id)
+    expect(duplicate).toMatchObject({ occurrenceCount: 1, eventTime: { kind: 'unknown' }, lastOccurrenceTime: null })
   })
 })

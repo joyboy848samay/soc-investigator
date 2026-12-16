@@ -64,6 +64,8 @@ export interface InvestigationNode extends RecordMetadata {
   properties: PropertyInstance[]
   position: Position
   eventTime: EventTime
+  occurrenceCount: number | null
+  lastOccurrenceTime: EventTime | null
   significant: boolean
   provenance: { kind: 'manual' | 'template' | 'copy'; templateId?: string; sourceNodeId?: string }
 }

@@ -3,12 +3,13 @@ import type { Table } from 'dexie'
 import type { Change, CaseRecordRepository, InvestigationRepositories, LibraryRepository } from '../application/ports'
 import type { InvestigationCase, RecordMetadata } from '../domain/model'
 import {
-  requireValid, revision, timestamp, validateAttachment, validateCase, validateEvidenceReference, validateNode,
+  requireValid, revision, timestamp, uuid, validateAttachment, validateCase, validateEvidenceReference, validateNode,
   validateNodeTemplate, validatePropertyDefinition, validateRelationship, validateViewport,
 } from '../domain/validation'
 import { withWorkspaceLock } from '../platform/workspaceLock'
 import type { WorkspaceLockManager, WorkspaceWrites } from '../platform/workspaceLock'
 import { InvestigationDatabase } from './db'
+import { networkProperties, networkTemplates } from '../domain/networkBuiltins'
 
 import { RevisionConflictError } from '../application/ports'
 export { RevisionConflictError }
@@ -28,11 +29,78 @@ export async function withInvestigationPersistence<T>(
   try {
     return await withWorkspaceLock(async writes => {
       await writes.run(() => db.open())
-      return runSession(createRepositories(db, writes, clock, newId))
+      const repositories = createRepositories(db, writes, clock, newId)
+      await ensureBuiltins(db, writes, clock, newId)
+      return runSession(repositories)
     }, locks)
   } finally {
     db.close()
   }
+}
+
+async function ensureBuiltins(
+  db: InvestigationDatabase,
+  writes: WorkspaceWrites,
+  clock: () => number,
+  newId: () => string,
+) {
+  await writes.run(() => db.transaction('rw', db.propertyDefinitions, db.nodeTemplates, db.nodes, db.eventTypes, async () => {
+    const definitions = await db.propertyDefinitions.toArray()
+    const byKey = new Map(definitions.map(item => [`${item.name.trim().toLowerCase()}|${item.dataType}`, item]))
+    const now = clock()
+    for (const property of networkProperties) {
+      const key = `${property.name.trim().toLowerCase()}|${property.dataType}`
+      const existing = byKey.get(key)
+      if (existing) {
+        if (uuid(existing.id)) continue
+        const repaired = { ...existing, id: newId() }
+        validatePropertyDefinition(repaired)
+        await db.propertyDefinitions.delete(existing.id)
+        await db.propertyDefinitions.add(repaired)
+        const nodes = await db.nodes.toArray()
+        for (const node of nodes) {
+          if (!node.properties.some(field => field.definitionId === existing.id)) continue
+          const updated = { ...node, properties: node.properties.map(field =>
+            field.definitionId === existing.id ? { ...field, definitionId: repaired.id } : field) }
+          validateNode(updated)
+          await db.nodes.put(updated)
+        }
+        const templates = await db.nodeTemplates.toArray()
+        for (const template of templates) {
+          if (!template.fields.some(field => field.definitionId === existing.id)) continue
+          const updated = { ...template, fields: template.fields.map(field =>
+            field.definitionId === existing.id ? { ...field, definitionId: repaired.id } : field) }
+          validateNodeTemplate(updated)
+          await db.nodeTemplates.put(updated)
+        }
+        byKey.set(key, repaired)
+        continue
+      }
+      const record = { ...property, id: newId(), createdAt: now, updatedAt: now }
+      validatePropertyDefinition(record)
+      await db.propertyDefinitions.add(record)
+      byKey.set(key, record)
+    }
+    const existing = await db.nodeTemplates.toArray()
+    const names = new Set(existing.map(item => item.name.trim().toLowerCase()))
+    for (const template of networkTemplates) {
+      const key = template.name.trim().toLowerCase()
+      if (names.has(key)) continue
+      const fields = template.properties.map(name => {
+        const expected = networkProperties.find(item => item.name.trim().toLowerCase() === name.trim().toLowerCase())
+        requireValid(expected, `Missing built-in property definition: ${name}`)
+        const definition = byKey.get(`${expected.name.trim().toLowerCase()}|${expected.dataType}`)
+        requireValid(definition, `Missing built-in property definition: ${name}`)
+        return { definitionId: definition.id, name: definition.name, dataType: definition.dataType, semanticRole: definition.semanticRole }
+      })
+      const record = { id: newId(), name: template.name, description: template.description, eventType: template.eventType,
+        fields, createdAt: now, updatedAt: now }
+      validateNodeTemplate(record)
+      await db.nodeTemplates.add(record)
+      await db.eventTypes.put({ name: template.eventType })
+      names.add(key)
+    }
+  }))
 }
 
 type CaseRecord = RecordMetadata & { caseId: string }

@@ -83,6 +83,14 @@ Fields are added manually or from definitions. Observation fields are restricted
 
 `Extract` plus `domain/extraction.ts` supports bounded JSON, XML, colon lines, and key/value payloads. It previews candidates, allows selection/name/type edits, maps matching definitions, adds parsed fields, and preserves pasted payload as a raw long-text field. Unsupported/invalid formats produce panel errors.
 
+### Event occurrence count and range
+
+Nodes support a positive occurrence count or explicit unknown count, reuse `eventTime` as first occurrence, and optionally store a last occurrence time. Validation checks counts and ordering; duration is derived only from known timestamps. Older data defaults to one occurrence. Automatic aggregation and individual occurrence storage remain out of scope.
+
+### Timeline
+
+The Timeline page is a derived case view with chronological and activity-range presentations, timezone-aware date grouping, summary counts, expandable event details, canvas navigation, and a separate unknown-timestamps section. It stores no timeline records and does not imply causality, continuous activity, or individual occurrence distribution.
+
 ## Outputs and evidence
 
 ### IOC collection
@@ -114,6 +122,10 @@ The current UI names the fourth output page `Attachments`; legacy evidence refer
 ### Node templates
 
 `Library` with `templates=true` lists/searches/creates/edits/deletes `NodeTemplate` records. Templates contain description, optional event type, and reusable field snapshots. Canvas `SaveTemplate` creates a template from an event; template selection creates nodes.
+
+Eight built-in network templates are ensured at workspace startup: Network Connection, Network Flow, DNS Query, HTTP Request, TLS Connection, Firewall Event, Packet Observation, and IDS/IPS Alert. They reference property definitions by stored ID and remain editable through the existing library UI. Startup skips a template whose normalized name already exists, preserving user-customized versions.
+
+The built-in property library includes network addressing, transport, traffic, connection, HTTP, DNS, TLS, packet-capture, firewall, IDS/IPS, and severity fields. It reuses compatible existing definitions such as Source IP, Destination IP, Destination Port, and URL. Missing definitions are added by locked persistence initialization after domain validation. Known malformed IDs from the earlier built-in seed are repaired with references updated transactionally. Values are not automatically marked as IOCs.
 
 ### Event-type suggestions
 

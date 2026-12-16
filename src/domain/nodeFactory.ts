@@ -37,6 +37,8 @@ export function createNode(
     }),
     position: { ...position },
     eventTime: { kind: 'unknown' },
+    occurrenceCount: 1,
+    lastOccurrenceTime: null,
     significant: false,
     provenance: source ? { kind: 'copy', sourceNodeId: source.id }
       : template ? { kind: 'template', templateId: template.id } : { kind: 'manual' },

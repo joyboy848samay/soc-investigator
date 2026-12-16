@@ -16,6 +16,7 @@ const titles = {
   Observations: ['Investigation observations', 'Analyst notes in their original event context.'],
   'Significant events': ['Significant events', 'Events explicitly bookmarked during this investigation.'],
   Attachments: ['Attachments', 'Case files and attachments from individual events.'],
+  Timeline: ['Timeline', 'Chronological view of investigation activity.'],
 }
 
 function Source({ node }: { node: InvestigationNode }) {

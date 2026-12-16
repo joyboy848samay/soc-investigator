@@ -10,7 +10,7 @@ import { EventTypeInput } from '../EventTypeInput'
 import { Timestamp } from './Timestamp'
 import { Extract } from './Extract'
 import { Attachments } from '../Attachments'
-import { inputValue, parseValue, suggestionCounts } from './fields'
+import { inputValue, occurrenceDurationLabel, parseValue, suggestionCounts } from './fields'
 
 interface Props {
   graph: Graph
@@ -214,9 +214,15 @@ export function NodeEditor({ node, graph, definitions, snapshot, open, edge }: P
     <Draft field={id + ':title'} graph={graph} value={node.title} accept={title => graph.update(id, { title }, 'title')}>
       {props => <textarea autoFocus onFocus={e => { if (node.title === 'Untitled event') e.target.select() }} className="event-title" rows={2} aria-label="Event title" {...props} />}
     </Draft>
-    <div className="editor-row">
-      <div>Event time<Timestamp time={time} save={eventTime => graph.update(id, { eventTime })}
+    <div className="occurrence-row">
+      <label className="occurrence-field">Occurrence count<input type="number" min="1" step="1" value={node.occurrenceCount ?? ''} placeholder="Unknown" onChange={e => {
+        const value = e.target.value === '' ? null : Number(e.target.value)
+        if (value === null || (Number.isSafeInteger(value) && value > 0)) graph.update(id, { occurrenceCount: value })
+      }} /></label>
+      <div className="occurrence-field"><span>{node.occurrenceCount === 1 ? 'Event time' : 'First occurrence'}</span><Timestamp time={time} save={eventTime => graph.update(id, { eventTime })}
         dirty={pending => graph.invalid(id + ':time', pending)}/></div>
+      {node.occurrenceCount !== 1 && <div className="occurrence-field"><span>Last occurrence</span><Timestamp time={node.lastOccurrenceTime ?? { kind: 'unknown' }} save={lastOccurrenceTime => graph.update(id, { lastOccurrenceTime })}
+        dirty={pending => graph.invalid(id + ':last-time', pending)}/>{occurrenceDurationLabel(node) && <small>Duration: {occurrenceDurationLabel(node)}</small>}</div>}
     </div>
     <div className="tabs">{tabs.map(name =>
       <button key={name} aria-pressed={tab === name} onClick={() => select(name)}>

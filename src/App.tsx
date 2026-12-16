@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { useStore } from 'zustand'
 import {
   Bookmark, BookOpen, CircleAlert, CircleCheck, Crosshair, Database, Folder, LayoutTemplate,
-  LoaderCircle, LockKeyhole, Network, NotebookPen, PanelLeft, Paperclip, Settings, ShieldCheck,
+  LoaderCircle, LockKeyhole, Network, NotebookPen, PanelLeft, Paperclip, Settings, ShieldCheck, Clock3,
 } from 'lucide-react'
 import { workspace } from './app/bootstrap'
 import { Button, Message } from './components/ui'
@@ -10,13 +10,14 @@ import { Dashboard } from './features/cases/Dashboard'
 import { Library } from './features/Library'
 import { Outputs } from './features/Outputs'
 import { Backup } from './features/Backup'
+import { Timeline } from './features/Timeline'
 import './App.css'
 
 const Canvas = lazy(() => import('./features/canvas/Canvas'))
 
 const navigation = [
   ['Cases', Folder], ['Investigation', Network], ['IOC collection', Crosshair],
-  ['Observations', NotebookPen], ['Significant events', Bookmark], ['Attachments', Paperclip],
+  ['Observations', NotebookPen], ['Significant events', Bookmark], ['Attachments', Paperclip], ['Timeline', Clock3],
   ['Property library', BookOpen], ['Node templates', LayoutTemplate], ['Backup and settings', Settings],
 ] as const
 
@@ -89,6 +90,7 @@ export default function App() {
         </Message> : loading ? <Message icon={LoaderCircle} title={label} />
           : page === 'Backup and settings' ? <Backup />
           : library ? <Library key={page} templates={page === 'Node templates'} />
+          : page === 'Timeline' && active && graph ? <Timeline snapshot={active} />
           : page && active && graph ? <Outputs graph={graph} key={page} page={page} snapshot={active} />
           : record && active && graph ? <Suspense fallback={<Message icon={LoaderCircle} title="Loading canvas…" />}>
             <Canvas focusId={focusId} key={record.id} snapshot={active} graph={graph} definitions={definitions} templates={templates} />

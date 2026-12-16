@@ -68,6 +68,22 @@ describe('Investigation persistence', () => {
     return withInvestigationPersistence(use, { name, locks, clock: () => clock })
   }
 
+  it('initializes network built-ins once with valid IDs and compatible template fields', async () => {
+    const first = await workspace(async ({ propertyDefinitions, nodeTemplates }) => ({
+      definitions: await propertyDefinitions.list(), templates: await nodeTemplates.list(),
+    }))
+    const second = await workspace(async ({ propertyDefinitions, nodeTemplates }) => ({
+      definitions: await propertyDefinitions.list(), templates: await nodeTemplates.list(),
+    }))
+    expect(first.definitions).toHaveLength(42)
+    expect(first.templates).toHaveLength(8)
+    expect(first.definitions.every(item => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(item.id))).toBe(true)
+    expect(second.definitions).toHaveLength(first.definitions.length)
+    expect(second.templates).toHaveLength(first.templates.length)
+    const http = first.templates.find(item => item.name === 'HTTP Request')!
+    expect(http.fields.find(field => field.name === 'URL')).toMatchObject({ dataType: 'url' })
+  })
+
   it('upgrades the original database under lock and preserves linked legacy records', async () => {
     const old = new Dexie(name)
     old.version(1).stores({
@@ -124,6 +140,20 @@ describe('Investigation persistence', () => {
       })
       await cases.delete(initial.id, 1)
       expect(await cases.load(initial.id)).toBeUndefined()
+    })
+  })
+
+  it('persists and reloads occurrence ranges through graph commits', async () => {
+    await workspace(async repo => {
+      const record = await repo.cases.create({ name: 'Occurrence', description: '', offenseReference: null })
+      const original = node(record.id)
+      const afterCreate = await repo.nodes.create(record.id, record.revision, original)
+      await repo.commitGraph(record.id, afterCreate.revision, { nodes: [{ before: original, after: {
+        ...original, occurrenceCount: 3, eventTime: { kind: 'exact', utcMs: time },
+        lastOccurrenceTime: { kind: 'exact', utcMs: time + 2000 },
+      } }] })
+      const reloaded = await repo.nodes.list(record.id)
+      expect(reloaded[0]).toMatchObject({ occurrenceCount: 3, lastOccurrenceTime: { utcMs: time + 2000 } })
     })
   })
 
@@ -239,7 +269,7 @@ describe('Investigation persistence', () => {
       expect(await evidenceReferences.list(record.id)).toEqual([])
       expect(await nodes.list(otherCase.id)).toEqual([otherCaseNode])
       expect(await nodeTemplates.get(template.id)).toEqual(template)
-      expect(await propertyDefinitions.list()).toHaveLength(7)
+      expect(await propertyDefinitions.list()).toHaveLength(42)
     })
   })
 
@@ -267,10 +297,11 @@ describe('Investigation persistence', () => {
   it('seeds the library once and keeps snapshots independent of edited or deleted globals', async () => {
     const saved = await workspace(async ({ cases, nodes, propertyDefinitions, nodeTemplates }) => {
       const fields = await propertyDefinitions.list()
-      expect(fields.map(field => field.name).sort()).toEqual([
-        'Destination IP', 'Destination Port', 'File Hash',
-        'Hostname', 'Observation', 'Source IP', 'Username',
-      ])
+      expect(fields).toHaveLength(42)
+      expect(fields.map(field => field.name)).toEqual(expect.arrayContaining([
+        'Destination IP', 'Destination Port', 'File Hash', 'Hostname', 'Observation',
+        'Source IP', 'Username', 'Source MAC', 'HTTP method', 'JA3', 'Severity',
+      ]))
       const definition = fields.find(field => field.name === 'Source IP')!
       const template: NodeTemplate = {
         ...metadata(), name: 'Alert', description: '', eventType: null,
@@ -283,7 +314,7 @@ describe('Investigation persistence', () => {
       const fromTemplate = createNode(record.id, { x: 0, y: 0 }, { kind: 'template', title: 'Event', template }, time, id)
       await nodes.create(record.id, 0, fromTemplate)
       await nodeTemplates.update({ ...template, name: 'Edited template' })
-      expect(await nodeTemplates.list()).toMatchObject([{ name: 'Edited template' }])
+      expect(await nodeTemplates.list()).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Edited template' })]))
 
       const custom = { ...definition, ...metadata(), name: 'Custom IP' }
       await expect(propertyDefinitions.create({ ...custom, dataType: 'evidenceRef' })).rejects.toThrow('Invalid property definition')
@@ -297,7 +328,7 @@ describe('Investigation persistence', () => {
 
     await workspace(async ({ nodes, propertyDefinitions, nodeTemplates }) => {
       expect(await propertyDefinitions.get(saved.definition.id)).toBeUndefined()
-      expect(await propertyDefinitions.list()).toHaveLength(7)
+      expect(await propertyDefinitions.list()).toHaveLength(43)
       expect(await propertyDefinitions.get(saved.custom.id)).toEqual(saved.custom)
       expect(await nodeTemplates.get(saved.template.id)).toBeUndefined()
       expect(await nodes.get(saved.fromTemplate.caseId, saved.fromTemplate.id)).toEqual(saved.fromTemplate)

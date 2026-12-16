@@ -1,0 +1,151 @@
+# SOC Investigator handover
+
+## Product overview
+
+SOC Investigator is a local-first cybersecurity investigation workbench designed to help analysts reconstruct, understand, organize and document security incidents.
+
+The product supports two investigation workflows in the same workspace:
+
+- Manual investigation: analysts create investigation events, enter properties, record observations, mark IOCs and establish relationships. Events can also be captured from supported SIEM interfaces.
+- Automated investigation: analysts upload supported log files; records are processed into editable investigation nodes and an initial timestamp-based timeline. Analysts can review, correct, rearrange, aggregate and connect generated events.
+
+Automation assists with repetitive organization. Interpretation, relationships, hypotheses, IOC decisions and final conclusions remain under analyst control.
+
+The target user is an analyst who needs controlled, auditable investigation notes and relationships while keeping investigation data in the local browser workspace. The product principles are local only operation, analyst controlled data entry, case isolation, durable local persistence, validation at boundaries, revision conflict protection and explicit handling of unsaved changes.
+
+The product is not intended to become a SIEM. It is not a general-purpose log index/search engine, query-language system, raw-log filtering system, dedicated time-range filtering system, real-time collector, continuous monitoring platform, automated detection-rule engine, automatic malicious-event classifier, automatic incident-conclusion system or complete automated report writer. Log processing exists to generate editable investigation events and assist timeline reconstruction. It does not send investigation data to external services.
+
+The implementation uses React 19, TypeScript, Vite, native MV3 packaging, Zustand, Dexie, React Flow, Tailwind CSS, Lucide icons, Vitest and Oxlint. The main persistence path is IndexedDB through Dexie with an exclusive Web Lock around the writable workspace.
+
+## How to navigate the code
+
+Start with [CODEBASE_MAP.md](CODEBASE_MAP.md), [FEATURE_MAP.md](FEATURE_MAP.md), and [UI_MAP.md](UI_MAP.md) before opening source files. Use the maps to select only the relevant source area. `src/main.tsx` starts the application, `src/app/bootstrap.ts` wires the workspace, `src/application/workspace.ts` owns session and page state, `src/application/graph.ts` mediates case mutations, and `src/persistence/repositories.ts` is the durable repository boundary.
+
+The application shell and sidebar are in `src/App.tsx`. Domain structures and validation are in `src/domain/`. Case and canvas features are in `src/features/`. IndexedDB schema and repositories are in `src/persistence/`. Browser file and lock adapters are in `src/platform/`.
+
+## Feature tracking
+
+| ID | Feature | Requirements and current state | Status |
+| --- | --- | --- | --- |
+| NAV-001 | Navigation investigation | Trace startup, tab switching, disabled conditions, active-case state, IndexedDB, Web Locks, recovery and source/build differences. Make ordinary disabled states visible and recoverable. | Implemented and verified. The shell explains temporary gates. Graph conflicts have confirmed reload recovery. Brave manual verification remains pending. |
+| NAV-002 | Graph conflict recovery | Offer a simple action that explicitly confirms discarding unsaved conflicted edits, reloads the active case from durable storage, and restores navigation without bypassing locking or revision checks. | Implemented and verified by focused tests. UI confirmation and manual Brave flow remain to be checked. |
+| DOC-001 | Source navigation maps | Create comprehensive codebase, feature and UI maps for future coding agents using current `src/` behavior. | Implemented. The three maps are modified in the working tree. |
+| NET-001 | Network property library | Add the requested addressing, transport, traffic, connection, HTTP, DNS, TLS, packet capture, firewall and IDS/IPS properties. Reuse compatible definitions, validate generated records and leave IOC marking to analysts. | Implemented and verified. Forty two definitions are present after initialization. |
+| NET-002 | Built-in network templates | Add Network Connection, Network Flow, DNS Query, HTTP Request, TLS Connection, Firewall Event, Packet Observation and IDS/IPS Alert with relevant reusable fields. Avoid duplicate names and preserve customized templates. | Implemented and verified. Eight templates are reconciled idempotently. |
+| NET-003 | Existing-installation compatibility | Reconcile missing network records inside the locked persistence bootstrap. Reuse compatible name and type definitions, validate generated records, preserve user records, register built-in event types, and repair malformed IDs from the earlier failed seed while updating references transactionally. | Implemented and verified by persistence tests. Behavior on unusual manually corrupted records outside known built-ins is not covered. |
+| BACK-001 | Local backup and restore | Export and restore validated workspace data, including attachments, event types and legacy evidence references, with size and ownership limits. | Implemented. Existing automated coverage passes. |
+| CASE-001 | Case and canvas workflow | Create, edit, delete, resume and open cases. Add, edit, connect, copy, duplicate and remove visual investigation events with queued durable graph writes and undo/redo. | Implemented. Existing automated coverage passes. |
+| LIB-001 | Property and template editing | Search, create, edit and delete property definitions and node templates through the existing library UI. | Implemented. Built-in network records use this existing UI and remain editable when their names do not collide with an existing template. |
+| ATT-001 | Local attachments | Add, preview, download, describe and remove case or node attachments, including graph history and backup content. | Implemented. Browser behavior still needs manual acceptance in the extension. |
+| EXT-001 | Payload extraction and timestamps | Parse supported JSON, XML and text payload forms into validated fields. Edit event timestamps with timezone handling. | Implemented. Runtime and browser compatibility are covered only by existing automated checks and need normal UI acceptance. |
+
+### Requested future features
+
+These are approved requirements, not claims of implementation. Status remains requested unless the implemented feature records above establish otherwise.
+
+| ID | Feature | Requested capability and known boundary | Status |
+| --- | --- | --- | --- |
+| F-001 | Presentation window | Expanded readable event view for properties, observations, IOCs and attachments; exact layout undecided. | Requested |
+| F-002 | Event count and occurrence time range | Represent repeated activity with occurrence count, first/last timestamps; manual entry and derived duration. Individual occurrence storage and automatic aggregation remain out of scope. | Implemented and verified. Manual Brave acceptance remains pending. |
+| F-004 | Timeline tab | Derived chronological and activity-range views over existing case nodes, including timezone grouping, incomplete timestamps and compact summary. | Implemented and verified. Manual Brave acceptance remains pending. |
+| F-003 | Event tree collapse | Collapse/expand connected event groups without losing nodes or relationships. | Requested |
+| F-004 | Timeline tab | Dedicated chronological event view accounting for individual events and aggregated occurrences. | Requested |
+| F-005 | MITRE ATT&CK mapping | Manually associate events with techniques/sub-techniques; no automatic malicious classification. | Requested |
+| F-006 | IOC report section generation | Generate, copy and export formatted IOC sections from marked properties. | Requested |
+| F-007 | Observation report section generation | Generate, copy and export formatted observation sections. | Requested |
+| F-008 | Timeline report section generation | Generate, copy and export timeline sections with relevant event data; sections are not complete automatic reports and formats remain undecided. | Requested |
+| F-009 | QRadar event capture | Capture supported QRadar event information into editable nodes with populated properties; integration design undecided. | Requested |
+| F-010 | Log import and processing | Upload supported logs, convert records to nodes, extract properties/timestamps and preserve originals; not a general-purpose log engine. Formats/rules undecided. | Requested |
+| F-011 | Automatic timeline generation | Create an editable initial chronology from imported timestamps; proximity must not imply causality. | Requested |
+| F-012 | Event aggregation | Analyst-controlled consolidation of repeated activity with count/range; automated proposals preserve occurrences; criteria/review undecided. | Requested |
+| F-013 | Entity pivoting | Find nodes containing matching IPs, usernames, hostnames or hashes; operates on nodes, not raw-log search. | Requested |
+| F-014 | Canvas search | Search for and locate existing investigation nodes. | Requested |
+| F-015 | Relationship confidence | Add confidence distinguishing confirmed, suspected or uncertain relationships; exact states/visuals undecided. | Requested |
+| F-016 | Case-level investigation notebook | Independent case notes for hypotheses, leads and thoughts; optional event references/structure undecided. | Requested |
+| F-017 | Investigation activity statistics | Time-based activity visualization from nodes, distinguishing node count from occurrence count; not a SIEM dashboard and must not invent distributions. | Requested |
+| F-018 | Raw event preservation | Preserve original imported or captured records for parsed-property verification. | Requested |
+| F-019 | Event provenance | Record manual, log-import or QRadar origin and relevant source information. | Requested |
+| F-020 | Case conclusion | Case-level verdict, reasoning and summary under analyst control. | Requested |
+| F-021 | Automatic duplicate detection | Detect potential duplicate imported records using relevant fields and timestamps; preserve originals, do not equate different timestamps automatically, and do not silently discard records. | Requested |
+
+No fixed roadmap was approved. Future priorities are decided by the user when new work is requested.
+
+## Development rules
+
+- Read this handover and the three navigation maps at the start of a new session.
+- Use the maps to locate relevant source files and understand responsibilities before reading code.
+- Inspect relevant source files before changing them and avoid repository wide exploration.
+- Reuse existing architecture, functionality and components.
+- Preserve existing user data and functionality.
+- Validate generated definitions, templates, backup records and other persisted data with the existing domain validators.
+- Add or update focused tests when functionality changes. Do not weaken tests to hide defects.
+- Avoid new dependencies, unrelated refactoring and unrequested features.
+- Follow applicable repository instructions.
+- Do not stage or commit changes without user approval.
+- When application behavior changes, update the affected sections of the three navigation maps.
+- Documentation maintenance is part of completing every development task: read this handover and all three maps at session start, document explicitly requested work even before implementation, preserve approved decisions, update statuses, distinguish requested from implemented behavior, record unresolved decisions without inventing requirements, and update each affected map when source, functionality or UI changes.
+- Agent suggestions are not approved requirements without user acceptance. There is no fixed roadmap, version assignment, deadline or implementation order; the user sets priorities.
+
+## Documentation maintenance
+
+`CODEBASE_MAP.md` records every source path, responsibility, exported symbol and important relationship. Add entries for new files and update entries when responsibilities change.
+
+`FEATURE_MAP.md` records current capabilities, responsible symbols, dependencies, limitations and feature status. Record user requested features even before implementation begins.
+
+`UI_MAP.md` records screens, tabs, panels, dialogs, controls, event handlers, state changes and availability conditions.
+
+This document records product context, user requested features, important session history, issues and the current checkpoint. Keep it compact and cross reference the maps instead of copying their source descriptions.
+
+## Session development history
+
+Each session entry records its identifier/date, changes, architectural decisions, issues, confirmed causes, corrections, verification and pending work. Future agents should append or update a session entry without rewriting historical entries unnecessarily.
+
+### Session: navigation reliability investigation and recovery (date not recorded)
+
+The navigation path was traced through `main.tsx`, `App.tsx`, `workspace.ts`, `graph.ts`, Dexie repositories and the Web Lock adapter. Navigation calls `workspace.navigate` or `workspace.visit`, and both are gated by repository readiness, command state, graph feedback and conflicts. Case output tabs also require an active case.
+
+The confirmed weakness was that graph revision conflicts disabled navigation and had no recovery action because graph retry deliberately refuses conflicts. The correction added `workspace.reloadActive`, which reloads the active case under the current locked repository session. The canvas asks for confirmation before discarding conflicted in memory edits. The shell also displays simple reasons for temporary navigation gates. Startup lock guidance was made clearer.
+
+The change preserved the existing lock, revision checks, queued graph writes and before unload protections. Tests cover conflict reload and restored navigation. The application was built successfully after the change.
+
+### Session: network properties and templates regression (date not recorded)
+
+The first network implementation added `src/domain/networkBuiltins.ts`, but initially expanded the fresh Dexie seed and also called a new required `ensureBuiltins()` method from `workspace.start()`.
+
+The malformed seed changed the original seven property IDs from valid UUIDs to 38 character strings. Backup export then failed in `validatePropertyDefinition`. The startup call also coupled application initialization to the new repository method and caused workspace startup failures in the existing test path. Tests still expecting seven definitions or no templates produced additional failures after the feature itself was corrected.
+
+The final architecture keeps the original seven IDs in `src/persistence/db.ts` and performs one locked reconciliation in `withInvestigationPersistence` inside `src/persistence/repositories.ts`. It adds missing network definitions and templates transactionally, validates each generated definition and template, resolves template fields using the expected built-in name and data type, registers their event types, skips an existing normalized template name, and preserves user records. Known malformed IDs from the earlier failed seed are replaced and references in nodes and templates are updated in the same transaction.
+
+The affected persistence and workspace tests were updated to assert the expanded library and built-ins while preserving deletion, snapshot isolation and persistence behavior. A focused persistence test covers valid IDs, repeated initialization, template count and URL type compatibility.
+
+## Current checkpoint
+
+### Session: F-002 regression coverage (2026-12-16)
+
+Added focused domain, backup and persistence regressions for occurrence defaults, repeated/unknown counts, invalid counts, timestamp ordering, incomplete timestamps, duration, legacy backup normalization, persistence reload and duplicate reset behavior. Corrected backup parsing to return normalized single-occurrence defaults for older nodes, and made graph edits to count 1 clear last-occurrence data. `git diff --check`, `npm run lint`, and `npm run check` pass: 8 files and 50 tests. The existing non-blocking Vite React compiler directive warning remains. Undo/redo and workspace backup flows retain coverage through existing application tests; manual Brave acceptance remains pending.
+
+### Session: F-002 occurrence editor layout (2026-12-16)
+
+The occurrence count input competed horizontally with the event-time label and control. `NodeEditor.tsx` now groups occurrence fields with labels above controls; `Canvas.css` provides a balanced responsive grid, consistent spacing, overflow-safe timestamp buttons and narrow-editor stacking. `UI_MAP.md` records the layout behavior. `git diff --check`, `npm run lint`, and `npm run check` pass: 8 files and 50 tests; the existing non-blocking Vite React compiler directive warning remains. Manual Brave visual acceptance is pending.
+
+### Session: F-004 timeline (2026-12-16)
+
+Added `domain/timeline.ts`, `features/Timeline.tsx`, the case-dependent sidebar tab, and focused derivation tests. The timeline is read-only derived state over existing nodes with timezone grouping, deterministic ordering, incomplete timestamp handling and activity rows. Final verification: 9 test files, 52 tests; lint is clean and the build retains the existing non-blocking React compiler directive warning. Manual Brave acceptance remains pending.
+
+The current branch is `main` at commit `aca4c96`. The working tree contains uncommitted changes from the recorded network implementation session.
+
+Current uncommitted paths are the three navigation maps, `src/domain/networkBuiltins.ts`, `src/persistence/repositories.ts`, `tests/application/workspace.test.ts`, and `tests/persistence/repositories.test.ts`. No changes were staged or committed. The `dist/` output was rebuilt by the verification command and may be ignored by Git.
+
+Latest verification completed successfully.
+
+- `npm run lint` passed with zero warnings and errors.
+- `npm run check` passed.
+- Eight test files passed with 46 tests.
+- TypeScript compilation and Vite production build passed.
+- Vite emitted a non blocking module directive warning from `react-compiler-runtime`.
+
+Pending manual acceptance is loading the rebuilt extension in Brave, confirming all navigation tabs, checking the Property library and Node templates screens, reloading repeatedly to confirm no duplicates, creating an event from a network template, and confirming an existing user template or property remains intact.
+
+Known limitations include the lack of browser automation in this workspace, no runtime verification of the extension page in Brave, and no broad repair mechanism for arbitrary user-created malformed records. The network repair handles the known malformed built-in definitions introduced by the earlier implementation.
+
+The implementation status above is preserved. Pending work from the recorded session is limited to manual Brave acceptance. The approved future feature inventory above remains requested and unimplemented unless separately marked otherwise; no implementation order or roadmap is approved.
