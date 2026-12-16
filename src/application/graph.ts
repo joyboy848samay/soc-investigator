@@ -4,7 +4,7 @@ import type {
   EvidenceReference, InvestigationNode, NodeTemplate, Position, PropertyInstance, Relationship, Viewport,
 } from '../domain/model'
 import {
-  requireValid, validateEvidenceReference, validateNode, validateRelationship, validateViewport, ValidationError,
+  requireValid, validateAttachment, validateEvidenceReference, validateNode, validateRelationship, validateViewport, ValidationError,
 } from '../domain/validation'
 import { RevisionConflictError, type CaseSnapshot, type Change, type GraphPatch, type InvestigationRepositories } from './ports'
 
@@ -33,6 +33,7 @@ function apply<T extends { id: string }>(records: T[], changes?: Change<T>[]) {
 function project(snapshot: CaseSnapshot, patch: GraphPatch): CaseSnapshot {
   return {
     case: snapshot.case,
+    attachments: apply(snapshot.attachments, patch.attachments),
     nodes: apply(snapshot.nodes, patch.nodes),
     relationships: apply(snapshot.relationships, patch.relationships),
     evidenceReferences: apply(snapshot.evidenceReferences, patch.evidenceReferences),
@@ -45,6 +46,7 @@ function reverse<T>(changes?: Change<T>[]) {
 
 function inverse(patch: GraphPatch): GraphPatch {
   return {
+    attachments: reverse(patch.attachments), contents: patch.contents,
     nodes: reverse(patch.nodes), relationships: reverse(patch.relationships),
     evidenceReferences: reverse(patch.evidenceReferences),
   }
@@ -54,7 +56,7 @@ export function createGraph(
   repo: InvestigationRepositories,
   initial: CaseSnapshot,
   publish: (data: CaseSnapshot, status: 'saving' | 'saved' | 'failed' | 'draft') => void,
-  enabled: () => boolean = () => true,
+  enabled: (attachmentsPage?: boolean) => boolean = () => true,
 ) {
   const feedback = createStore<Feedback>(() => ({ pending: false, replaying: false, undo: false, redo: false, invalid: [] }))
   const caseId = initial.case.id
@@ -89,6 +91,13 @@ export function createGraph(
       while (!disposed && !timer && (queue.length || viewport)) {
         const entry = queue[0]
         if (entry) {
+          // Capture deleted bytes before committing so replay can restore the exact file.
+          for (const { before, after } of entry.patch.attachments ?? []) {
+            if (before && !after) {
+              const contents = entry.patch.contents ??= {}
+              contents[before.id] ??= await repo.readAttachment(caseId, before.id)
+            }
+          }
           const saved = await repo.commitGraph(caseId, revision, entry.patch, !!entry.history)
           if (disposed) return
           revision = saved.revision
@@ -132,7 +141,7 @@ export function createGraph(
   }
 
   function enqueue(patch: GraphPatch, group?: string) {
-    if (disposed || !enabled() || queue[0]?.history || feedback.getState().error) return false
+    if (disposed || !enabled(!!patch.attachments && !patch.nodes) || queue[0]?.history || feedback.getState().error) return false
     const last = queue.at(-1)
     // Only adjacent typing edits on the same node may share a history entry.
     if (group && last?.group === group && (!writing || queue.length > 1)) {
@@ -146,7 +155,7 @@ export function createGraph(
   }
 
   function history(direction: 'undo' | 'redo') {
-    if (disposed || !enabled() || feedback.getState().invalid.length || queue.length || viewport) return
+    if (disposed || !enabled(true) || feedback.getState().invalid.length || queue.length || viewport) return
     const patch = (direction === 'undo' ? undo : redo).at(-1)
     if (!patch) return
     queue.push({ patch: direction === 'undo' ? inverse(patch) : patch, history: direction })
@@ -215,7 +224,7 @@ export function createGraph(
 
   function remove(id: string) {
     const incident = working.relationships.filter(item => item.sourceNodeId === id || item.targetNodeId === id)
-    return enqueue({ nodes: [{ before: node(id) }], relationships: incident.map(before => ({ before })) })
+    return enqueue({ nodes: [{ before: node(id) }], attachments: working.attachments.filter(a => a.nodeId === id).map(before => ({ before })), relationships: incident.map(before => ({ before })) })
   }
 
   function evidence(id: string, details: Pick<EvidenceReference, 'kind' | 'locator' | 'label' | 'description'>, original?: EvidenceReference) {
@@ -239,6 +248,22 @@ export function createGraph(
   }
 
   return {
+    readAttachment: (id: string) => repo.readAttachment(caseId, id),
+    eventTypes: repo.eventTypes,
+    attach(nodeId: string | null, file: File) {
+      if (nodeId) node(nodeId)
+      const now = Date.now()
+      const after = { id: crypto.randomUUID(), caseId, nodeId, filename: file.name || 'Screenshot', description: '',
+        mediaType: file.type, size: file.size, createdAt: now, updatedAt: now }
+      validateAttachment(after)
+      return enqueue({ attachments: [{ after }], contents: { [after.id]: file } })
+    },
+    changeAttachment(id: string, description?: string) {
+      const before = working.attachments.find(a => a.id === id)
+      requireValid(before, 'Attachment no longer exists')
+      const after = description === undefined ? undefined : { ...before, description, updatedAt: Date.now() }
+      return enqueue({ attachments: [{ before, after }] })
+    },
     feedback, update, remove, property, evidence, history, node,
     add(position: Position, parentId?: string, template?: NodeTemplate) {
       return add(position, parentId, template)
@@ -296,7 +321,7 @@ export function createGraph(
       return drain()
     },
     retry() {
-      if (disposed || !enabled()) return
+      if (disposed || !enabled(true)) return
       if (feedback.getState().conflict) return
       feedback.setState({ error: undefined })
       schedule()

@@ -35,6 +35,7 @@ export interface InvestigationCase extends RecordMetadata {
 }
 
 export interface FieldSnapshot {
+  rawPayload?: boolean
   definitionId: string | null
   name: string
   dataType: DataType
@@ -43,6 +44,7 @@ export interface FieldSnapshot {
 
 export interface PropertyInstance extends FieldSnapshot {
   id: string
+  timeSource?: { originalText: string; sourceZone: string }
   value: PropertyValue
   ioc: { markedAt: number } | null
 }
@@ -93,4 +95,13 @@ export interface NodeTemplate extends RecordMetadata {
   description: string
   eventType: string | null
   fields: FieldSnapshot[]
+}
+
+export interface Attachment extends RecordMetadata {
+  caseId: string
+  nodeId: string | null
+  filename: string
+  mediaType: string
+  size: number
+  description: string
 }

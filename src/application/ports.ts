@@ -1,12 +1,13 @@
 import type { WorkspaceData } from '../domain/backup'
 import type {
-  EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate,
+  Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate,
   PropertyDefinition, Relationship, Viewport,
 } from '../domain/model'
 
 export class RevisionConflictError extends Error {}
 
 export interface CaseSnapshot {
+  attachments: Attachment[]
   case: InvestigationCase
   nodes: InvestigationNode[]
   relationships: Relationship[]
@@ -47,12 +48,16 @@ export interface LibraryRepository<T> {
 
 export type Change<T> = { before?: T; after?: T }
 export interface GraphPatch {
+  attachments?: Change<Attachment>[]
+  contents?: Record<string, Blob>
   nodes?: Change<InvestigationNode>[]
   relationships?: Change<Relationship>[]
   evidenceReferences?: Change<EvidenceReference>[]
 }
 
 export interface InvestigationRepositories {
+  readAttachment(caseId: string, id: string): Promise<Blob>
+  eventTypes(): Promise<string[]>
   exportBackup(): Promise<string>
   restoreBackup(json: string): Promise<WorkspaceData>
   commitGraph(caseId: string, revision: number, patch: GraphPatch, history?: boolean): Promise<InvestigationCase>

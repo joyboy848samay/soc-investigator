@@ -23,15 +23,20 @@ export function createNode(
   return validateNode({
     id: newId(),
     caseId,
-    title: 'title' in creation ? creation.title : `${creation.source.title} (copy)`,
+    title: 'title' in creation ? creation.title : duplicate ? creation.source.title : `${creation.source.title} (copy)`,
     eventType: source?.eventType ?? template?.eventType ?? null,
-    properties: fields.map(({ definitionId, name, dataType, semanticRole }, index) => ({
-      id: newId(), definitionId, name, dataType, semanticRole,
-      value: duplicate ? creation.source.properties[index].value : null,
-      ioc: null,
-    })),
+    properties: fields.map(({ definitionId, name, dataType, semanticRole, rawPayload }, index) => {
+      const original = source?.properties[index]
+      const retain = duplicate && original && semanticRole !== 'observation' && semanticRole !== 'evidence'
+        && dataType !== 'datetime' && !original.rawPayload
+      return {
+        id: newId(), definitionId, name, dataType, semanticRole,
+        ...(rawPayload ? { rawPayload: true } : {}),
+        value: retain ? original.value : null, ioc: retain && original.ioc ? { ...original.ioc } : null,
+      }
+    }),
     position: { ...position },
-    eventTime: creation.kind === 'duplicate' ? { ...creation.source.eventTime } : { kind: 'unknown' },
+    eventTime: { kind: 'unknown' },
     significant: false,
     provenance: source ? { kind: 'copy', sourceNodeId: source.id }
       : template ? { kind: 'template', templateId: template.id } : { kind: 'manual' },
@@ -41,6 +46,6 @@ export function createNode(
 }
 
 export function templateFields(node: InvestigationNode): FieldSnapshot[] {
-  return node.properties.map(({ name, definitionId, dataType, semanticRole }) =>
-    ({ name, definitionId, dataType, semanticRole }))
+  return node.properties.map(({ name, definitionId, dataType, semanticRole, rawPayload }) =>
+    ({ name, definitionId, dataType, semanticRole, ...(rawPayload ? { rawPayload } : {}) }))
 }

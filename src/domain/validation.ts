@@ -108,10 +108,10 @@ function isProperty(value: unknown) {
     id: uuid,
     value: () => true,
     ioc: nullable(marker => shape(marker, { markedAt: timestamp })),
-  })) return false
+  }, { rawPayload: boolean, timeSource: v => shape(v, { originalText: text, sourceZone: text }) })) return false
 
   const property = value as PropertyInstance
-  return roleMatches(property) && validPropertyValue(property.dataType, property.value)
+  return (!property.timeSource || (property.dataType === 'datetime' && property.value !== null)) && (!property.rawPayload || property.dataType === 'longText') && roleMatches(property) && validPropertyValue(property.dataType, property.value)
 }
 
 function validIoc(property: PropertyInstance) {
@@ -191,7 +191,8 @@ export function validatePropertyDefinition(value: unknown) {
 export function validateNodeTemplate(value: unknown) {
   requireValid(shape(value, {
     ...metadata, name: nonempty, description: text, eventType: nullable(text),
-    fields: arrayOf(field => shape(field, fieldSnapshot) && roleMatches(field as PropertyInstance)),
+    fields: arrayOf(field => shape(field, fieldSnapshot, { rawPayload: boolean }) && roleMatches(field as PropertyInstance)
+      && (!(field as PropertyInstance).rawPayload || (field as PropertyInstance).dataType === 'longText')),
   }), 'Invalid node template')
 }
 
@@ -205,4 +206,12 @@ function clearChangedIocMarkers(node: InvestigationNode, previous: Investigation
         || old.semanticRole !== property.semanticRole) ? { ...property, ioc: null } : property
     }),
   }
+}
+
+export const attachmentLimit = 8 * 1024 * 1024
+export function validateAttachment(value: unknown) {
+  requireValid(shape(value, {
+    ...metadata, caseId: uuid, nodeId: nullable(uuid), filename: nonempty, mediaType: text, description: text,
+    size: size => typeof size === 'number' && Number.isSafeInteger(size) && size >= 0 && size <= attachmentLimit,
+  }), 'Invalid attachment or file exceeds 8 MiB')
 }

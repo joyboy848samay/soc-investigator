@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore } from 'zustand'
 import { LayoutTemplate, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { EventTypeInput } from './EventTypeInput'
 import { workspace } from '../app/bootstrap'
 import { Button, Dialog, IconButton, Message, SearchField } from '../components/ui'
 import {
@@ -26,18 +27,18 @@ function newTemplate(source?: InvestigationNode): NodeTemplate {
 
 type Field = Pick<FieldSnapshot, 'name' | 'dataType' | 'semanticRole'>
 
-function FieldInputs({ field, update }: { field: Field; update: (value: Field) => void }) {
+function FieldInputs({ field, update, focus }: { field: Field; focus?: boolean; update: (value: Field) => void }) {
   const { name, dataType, semanticRole } = field
   return <div className="field-inputs">
-    <label>Field name<input required value={name} onChange={e => update({ name: e.target.value, dataType, semanticRole })} /></label>
+    <label>Field name<input data-focus={focus ? '' : undefined} autoFocus={focus} placeholder="Field name" required value={name} onChange={e => update({ name: e.target.value, dataType, semanticRole })} /></label>
     <label>Data type<select value={dataType} onChange={e => {
       const type = e.target.value as Field['dataType']
       const role = type === 'evidenceRef' ? 'evidence' : semanticRole === 'evidence' ? 'attribute' : semanticRole
       update({ name, dataType: type, semanticRole: role })
-    }}>{dataTypes.map(type => <option key={type}>{type}</option>)}</select></label>
+    }}>{dataTypes.filter(t => t !== 'evidenceRef' || dataType === 'evidenceRef').map(type => <option key={type}>{type}</option>)}</select></label>
     <label>Role<select value={semanticRole} onChange={e =>
       update({ name, dataType, semanticRole: e.target.value as Field['semanticRole'] })}>
-      {semanticRoles.map(role => <option key={role}>{role}</option>)}
+      {semanticRoles.filter(r => r !== 'evidence' || semanticRole === 'evidence').map(role => <option key={role}>{role}</option>)}
     </select></label>
   </div>
 }
@@ -45,6 +46,7 @@ function FieldInputs({ field, update }: { field: Field; update: (value: Field) =
 function LibraryDialog({ initial, close }: { initial: FormState; close: () => void }) {
   const { definitions, phase, error } = useStore(workspace.store)
   const [item, set] = useState(initial.item)
+  const [newField, setNewField] = useState<number>()
   const [validation, warn] = useState('')
   const { action } = initial
   const removing = action === 'delete'
@@ -73,7 +75,7 @@ function LibraryDialog({ initial, close }: { initial: FormState; close: () => vo
         : <fieldset disabled={busy}>
           {'fields' in item ? <>
             <label>Template name<input data-focus required value={item.name} onChange={e => set({ ...item, name: e.target.value })} /></label>
-            <label>Event type<input value={item.eventType ?? ''} onChange={e => set({ ...item, eventType: e.target.value || null })} /></label>
+            <EventTypeInput value={item.eventType ?? ''} load={workspace.eventTypes} change={text => set({ ...item, eventType: text || null })}/>
             <label>Description<textarea value={item.description} onChange={e => set({ ...item, description: e.target.value })} /></label>
             <div className="library-row">
               <select aria-label="Add a library field" value="" onChange={e => {
@@ -83,19 +85,21 @@ function LibraryDialog({ initial, close }: { initial: FormState; close: () => vo
                 set({ ...item, fields: [...item.fields, { definitionId: id, name, dataType, semanticRole }] })
               }}>
                 <option value="" disabled>Library field…</option>
-                {definitions.map(def => <option key={def.id} value={def.id}>{def.name}</option>)}
+                {definitions.filter(d => d.dataType !== 'evidenceRef').map(def => <option key={def.id} value={def.id}>{def.name}</option>)}
               </select>
-              <Button onClick={() => set({ ...item, fields: [...item.fields,
-                { definitionId: null, name: '', dataType: 'text', semanticRole: 'attribute' }] })}><Plus />Custom field</Button>
+              <Button onClick={() => {
+                setNewField(item.fields.length)
+                set({ ...item, fields: [...item.fields, { definitionId: null, name: '', dataType: 'text', semanticRole: 'attribute' }] })
+              }}><Plus />Custom field</Button>
             </div>
             {item.fields.map((field, index) => <div key={index} className="library-row">
-              <FieldInputs field={field} update={value => set({
+              <FieldInputs focus={newField === index} field={field} update={value => set({
                 ...item, fields: item.fields.with(index, { ...field, ...value }),
               })} />
               <IconButton label="Remove field" icon={X} onClick={() =>
                 set({ ...item, fields: item.fields.filter((_, i) => index !== i) })} />
             </div>)}
-          </> : <FieldInputs field={item} update={value => set({ ...item, ...value })} />}
+          </> : <FieldInputs focus field={item} update={value => set({ ...item, ...value })} />}
         </fieldset>}
       {(validation || error) && <p role="alert">{validation || error}</p>}
       <footer>

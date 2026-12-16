@@ -37,6 +37,7 @@ aside nav button:is(:nth-child(7), :nth-child(9))::before, aside > button::befor
 }
 main { flex: 1; min-width: 0 }
 .warning, .page > [role=alert] { text-align: center; padding: 10px }
+.navigation-message { margin: 0; padding: 8px 14px; text-align: center; background: var(--canvas); border-bottom: 1px solid var(--line) }
 .page > [role=alert] { position: sticky; top: 0; z-index: 1; background: var(--surface) }
 .page { flex: 1; overflow: auto; padding: 44px clamp(25px,5vw,78px); container-type: inline-size }
 .page-inner { max-width: 1160px; margin: auto }
@@ -147,3 +148,8 @@ dialog select, .search-row select, .menu-layer select {
   .definitions :is(th, td) { padding: 7px 3px }
   .definitions :is(th, td):last-child { width: 74px }
 }
+.attachment-preview { display: block; margin-block: .5rem; }
+.attachment-preview img { max-height: 8rem; max-width: 100%; object-fit: contain; }
+.attachment-full { max-height: 70vh; max-width: 100%; object-fit: contain; }
+.attachment-drop { display: grid; gap: .5rem; padding: 1rem; border: 1px dashed currentColor; }
+.property pre, .property summary { white-space: pre-wrap; overflow-wrap: anywhere; }

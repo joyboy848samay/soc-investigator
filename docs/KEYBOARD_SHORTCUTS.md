@@ -8,6 +8,7 @@ This reference follows the application handlers and the installed React Flow 13.
 
 | Keys | Where | Effect |
 | --- | --- | --- |
+| Ctrl+V or ⌘V | Node editor | Paste a clipboard screenshot as an attachment. Text paste keeps the normal editing behavior. |
 | Ctrl+Z or ⌘Z | Focus inside the investigation board | Undo the last committed graph action. |
 | Ctrl+Shift+Z or ⌘Shift+Z | Same scope | Redo an undone action. A new graph change clears the forward path. |
 | Escape | Board context menu open | Dismiss the menu first. |

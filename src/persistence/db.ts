@@ -1,7 +1,7 @@
 import Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type {
-  EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate,
+  Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate,
   PropertyDefinition, Relationship,
 } from '../domain/model'
 import { requireValid, timestamp } from '../domain/validation'
@@ -14,11 +14,13 @@ const defaultFields: Pick<PropertyDefinition, 'name' | 'dataType' | 'semanticRol
   { name: 'Destination Port', dataType: 'port', semanticRole: 'attribute' },
   { name: 'File Hash', dataType: 'hash', semanticRole: 'entity' },
   { name: 'Observation', dataType: 'longText', semanticRole: 'observation' },
-  { name: 'Evidence', dataType: 'evidenceRef', semanticRole: 'evidence' },
 ]
 
 export class InvestigationDatabase extends Dexie {
   declare cases: Table<InvestigationCase, string>
+  declare attachments: Table<Attachment, string>
+  declare contents: Table<{ id: string; blob: Blob }, string>
+  declare eventTypes: Table<{ name: string }, string>
   declare nodes: Table<InvestigationNode, string>
   declare relationships: Table<Relationship, string>
   declare evidenceReferences: Table<EvidenceReference, string>
@@ -35,6 +37,15 @@ export class InvestigationDatabase extends Dexie {
       propertyDefinitions: 'id, updatedAt',
       nodeTemplates: 'id, updatedAt',
     })
+
+    this.version(2).stores({ attachments: 'id, caseId, [caseId+nodeId]', contents: 'id', eventTypes: 'name' })
+      .upgrade(async tx => {
+        const types = new Set<string>()
+        for (const store of ['nodes', 'nodeTemplates']) {
+          await tx.table(store).toCollection().each(row => { if (row.eventType?.trim()) types.add(row.eventType) })
+        }
+        await tx.table('eventTypes').bulkPut([...types].map(name => ({ name })))
+      })
 
     // Populate runs once in the schema creation transaction. Reopening preserves deletions.
     this.on('populate', transaction => {

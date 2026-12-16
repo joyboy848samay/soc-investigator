@@ -16,7 +16,7 @@ const Canvas = lazy(() => import('./features/canvas/Canvas'))
 
 const navigation = [
   ['Cases', Folder], ['Investigation', Network], ['IOC collection', Crosshair],
-  ['Observations', NotebookPen], ['Significant events', Bookmark], ['Evidence', Paperclip],
+  ['Observations', NotebookPen], ['Significant events', Bookmark], ['Attachments', Paperclip],
   ['Property library', BookOpen], ['Node templates', LayoutTemplate], ['Backup and settings', Settings],
 ] as const
 
@@ -56,6 +56,11 @@ export default function App() {
   const loading = phase === 'initializing' || phase === 'loading'
   const blocked = phase === 'blocked'
   const enabled = !loading && !blocked && phase !== 'exporting' && phase !== 'opening' && phase !== 'saving' && phase !== 'draft' && !graph?.feedback.getState().error && !conflict
+  const navigationReason = blocked ? error : conflict ? 'This case changed elsewhere. Reload it to continue.'
+    : graph?.feedback.getState().error ? 'A save failed. Retry or reload the case to continue.'
+      : phase === 'draft' ? 'Finish or cancel unsaved edits to continue.'
+        : loading ? label : phase === 'opening' ? 'Opening case…' : phase === 'saving' ? 'Saving changes…'
+          : phase === 'exporting' ? 'Preparing backup…' : undefined
   const current = page ?? (dashboard ? 'Cases' : 'Investigation')
   const library = page === 'Property library' || page === 'Node templates'
   const record = library || current === 'Cases' || current === 'Backup and settings' ? undefined : active?.case
@@ -77,13 +82,14 @@ export default function App() {
     <div className="shell">
       <Sidebar enabled={enabled} canResume={!!active} current={current} />
       <main>
+        {navigationReason && !blocked && <p className="navigation-message" role="status">{navigationReason}</p>}
         {warning && <p className="warning" role="alert">{warning}</p>}
         {blocked ? <Message icon={LockKeyhole} title="Workspace unavailable">
           <p role="alert">{error}</p><Button primary onClick={workspace.start}>Retry</Button>
         </Message> : loading ? <Message icon={LoaderCircle} title={label} />
           : page === 'Backup and settings' ? <Backup />
           : library ? <Library key={page} templates={page === 'Node templates'} />
-          : page && active ? <Outputs key={page} page={page} snapshot={active} />
+          : page && active && graph ? <Outputs graph={graph} key={page} page={page} snapshot={active} />
           : record && active && graph ? <Suspense fallback={<Message icon={LoaderCircle} title="Loading canvas…" />}>
             <Canvas focusId={focusId} key={record.id} snapshot={active} graph={graph} definitions={definitions} templates={templates} />
           </Suspense> : <Dashboard controller={workspace} />}

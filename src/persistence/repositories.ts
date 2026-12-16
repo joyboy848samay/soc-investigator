@@ -1,9 +1,9 @@
-import { encodeBackup, parseBackup, stores } from '../domain/backup'
+import { encodeBackup, parseBackup, maxBytes, stores } from '../domain/backup'
 import type { Table } from 'dexie'
 import type { Change, CaseRecordRepository, InvestigationRepositories, LibraryRepository } from '../application/ports'
 import type { InvestigationCase, RecordMetadata } from '../domain/model'
 import {
-  requireValid, revision, timestamp, validateCase, validateEvidenceReference, validateNode,
+  requireValid, revision, timestamp, validateAttachment, validateCase, validateEvidenceReference, validateNode,
   validateNodeTemplate, validatePropertyDefinition, validateRelationship, validateViewport,
 } from '../domain/validation'
 import { withWorkspaceLock } from '../platform/workspaceLock'
@@ -43,7 +43,7 @@ function createRepositories(
   clock: () => number,
   newId: () => string,
 ): InvestigationRepositories {
-  const caseTables = [db.cases, db.nodes, db.relationships, db.evidenceReferences]
+  const caseTables = [db.cases, db.nodes, db.relationships, db.evidenceReferences, db.attachments, db.contents, db.eventTypes]
   const inCase = <T extends CaseRecord>(table: Table<T, string>, caseId: string) =>
     table.where('caseId').equals(caseId)
 
@@ -153,7 +153,13 @@ function createRepositories(
   function libraryRepository<T extends RecordMetadata>(
     table: Table<T, string>,
     validate: (value: unknown) => void,
+    rememberType?: (item: T) => string | null,
   ): LibraryRepository<T> {
+    const tables = rememberType ? [table, db.eventTypes] : [table]
+    async function register(record: T) {
+      const name = rememberType?.(record)
+      if (name?.trim()) await db.eventTypes.put({ name })
+    }
     return {
       async get(id) {
         return table.get(id)
@@ -162,19 +168,22 @@ function createRepositories(
         return table.orderBy('updatedAt').reverse().toArray()
       },
       create(record) {
-        return writes.run(async () => {
+        return writes.run(() => db.transaction('rw', tables, async () => {
           validate(record)
-          await table.add(record)
-          return record
-        })
+          const snapshot = structuredClone(record)
+          await register(snapshot)
+          await table.add(snapshot)
+          return snapshot
+        }))
       },
       update(record) {
-        return writes.run(() => db.transaction('rw', table, async () => {
+        return writes.run(() => db.transaction('rw', tables, async () => {
           validate(record)
           const snapshot = structuredClone(record)
           const previous = await table.get(snapshot.id)
           requireValid(previous, 'Library record does not exist')
           const updated = { ...snapshot, createdAt: previous.createdAt, updatedAt: now() }
+          await register(updated)
           await table.put(updated)
           return updated
         }))
@@ -184,6 +193,17 @@ function createRepositories(
       },
     }
   }
+
+  async function deleteFiles(ids: string[]) {
+    await db.contents.bulkDelete(ids)
+    await db.attachments.bulkDelete(ids)
+  }
+
+  const attachments = scopedRepository(db.attachments, async file => {
+    validateAttachment(file)
+    if (file.nodeId) await requireOwned(db.nodes, file.caseId, file.nodeId)
+    return file
+  }, async file => { await db.contents.delete(file.id) })
 
   const nodes = scopedRepository(db.nodes, async (record, previous, history) => {
     const node = structuredClone(validateNode(record, history ? undefined : previous))
@@ -205,8 +225,10 @@ function createRepositories(
         other.properties.some(property => newIds.has(property.id))).first()
       requireValid(!collision, 'Duplicate property ID')
     }
+    if (node.eventType?.trim()) await db.eventTypes.put({ name: node.eventType })
     return node
   }, async ({ caseId, id }) => {
+    await deleteFiles(await db.attachments.where('[caseId+nodeId]').equals([caseId, id]).primaryKeys())
     await db.relationships.where('[caseId+sourceNodeId]').equals([caseId, id]).delete()
     await db.relationships.where('[caseId+targetNodeId]').equals([caseId, id]).delete()
   })
@@ -232,23 +254,58 @@ function createRepositories(
   })
 
   return {
-    exportBackup() {
-      return db.transaction('r', stores, async () => {
-        const [cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates] = await Promise.all([
+    eventTypes: () => db.eventTypes.toCollection().primaryKeys(),
+    async readAttachment(caseId, id) {
+      return db.transaction('r', db.attachments, db.contents, async () => {
+        await requireOwned(db.attachments, caseId, id)
+        const row = await db.contents.get(id)
+        requireValid(row, 'Missing attachment contents')
+        return row.blob
+      })
+    },
+    async exportBackup() {
+      const snapshot = await db.transaction('r', db.tables, async () => {
+        const [cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates,
+          attachments, contents, eventTypes] = await Promise.all([
           db.cases.toArray(), db.nodes.toArray(), db.relationships.toArray(),
           db.evidenceReferences.toArray(), db.propertyDefinitions.toArray(), db.nodeTemplates.toArray(),
+          db.attachments.toArray(), db.contents.toArray(), db.eventTypes.toCollection().primaryKeys(),
         ])
-        return encodeBackup({ cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates })
+        return { cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates, attachments, contents, eventTypes }
       })
+      const { attachments: files, contents, ...records } = snapshot
+      const blobs = new Map(contents.map(row => [row.id, row.blob]))
+      const attachments = []
+      let encodedSize = 0
+      for (const file of files) {
+        encodedSize += Math.ceil(file.size / 3) * 4
+        requireValid(encodedSize <= maxBytes, 'Backup exceeds 25 MiB')
+        const bytes = new Uint8Array(await blobs.get(file.id)!.arrayBuffer())
+        const chunks = []
+        for (let i = 0; i < bytes.length; i += 8192) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)))
+        attachments.push({ ...file, base64: btoa(chunks.join('')) })
+      }
+      return encodeBackup({ ...records, attachments })
     },
     restoreBackup(json) {
       return writes.run(async () => {
         const data = parseBackup(json)
-        return db.transaction('rw', stores, async () => {
+        return db.transaction('rw', db.tables, async () => {
           for (const key of stores) {
             const table = db.table(key)
             await table.clear()
             await table.bulkAdd(data[key])
+          }
+          await db.attachments.clear()
+          await db.contents.clear()
+          await db.eventTypes.clear()
+          const names = new Set(data.eventTypes ?? [])
+          for (const row of [...data.nodes, ...data.nodeTemplates]) if (row.eventType?.trim()) names.add(row.eventType)
+          await db.eventTypes.bulkAdd([...names].map(name => ({ name })))
+          for (const { base64, ...file } of data.attachments ?? []) {
+            const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
+            await db.attachments.add(file)
+            await db.contents.add({ id: file.id, blob: new Blob([bytes], { type: file.mediaType }) })
           }
           return data
         })
@@ -282,7 +339,7 @@ function createRepositories(
             inCase(db.relationships, id).toArray(),
             inCase(db.evidenceReferences, id).toArray(),
           ])
-          return { case: record, nodes, relationships, evidenceReferences }
+          return { case: record, nodes, relationships, evidenceReferences, attachments: await inCase(db.attachments, id).toArray() }
         })
       },
       update(id, expectedRevision, details) {
@@ -306,6 +363,7 @@ function createRepositories(
           await inCase(db.relationships, id).delete()
           await inCase(db.nodes, id).delete()
           await inCase(db.evidenceReferences, id).delete()
+          await deleteFiles(await inCase(db.attachments, id).primaryKeys())
           await db.cases.delete(id)
         })
       },
@@ -315,6 +373,9 @@ function createRepositories(
     evidenceReferences: evidenceReferences.repository,
     commitGraph(caseId, expectedRevision, patch, history) {
       return editCase(caseId, expectedRevision, async (current, updatedAt) => {
+        for (const change of patch.attachments ?? []) {
+          if (!change.after) await attachments.apply(caseId, change, updatedAt)
+        }
         // Resolve dependencies in both directions, including undo of a cascading deletion.
         for (const change of patch.relationships ?? []) {
           if (!change.after) await relationships.apply(caseId, change, updatedAt)
@@ -329,10 +390,23 @@ function createRepositories(
         for (const change of patch.evidenceReferences ?? []) {
           if (!change.after) await evidenceReferences.apply(caseId, change, updatedAt)
         }
+        for (const change of patch.attachments ?? []) {
+          const file = change.after
+          if (!file) continue
+          await attachments.apply(caseId, change, updatedAt)
+          if (!change.before) {
+            const blob = patch.contents?.[file.id]
+            requireValid(blob instanceof Blob && blob.size === file.size, 'Invalid file contents')
+            await db.contents.add({ id: file.id, blob })
+          } else {
+            const row = await db.contents.get(file.id)
+            requireValid(row && row.blob.size === file.size, 'Attachment size changed')
+          }
+        }
         return current
       })
     },
     propertyDefinitions: libraryRepository(db.propertyDefinitions, validatePropertyDefinition),
-    nodeTemplates: libraryRepository(db.nodeTemplates, validateNodeTemplate),
+    nodeTemplates: libraryRepository(db.nodeTemplates, validateNodeTemplate, item => item.eventType),
   }
 }

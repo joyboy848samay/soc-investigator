@@ -9,7 +9,7 @@ SOC Investigator is a local-first, full-page Manifest V3 extension for analysts 
 - Organize investigations by name, offense reference and description. Search and switch between cases.
 - Map events on a zoomable graph. Compare floating editors, label directed links, move groups and undo investigation edits.
 - Reuse field definitions and node templates. Copy a structure or duplicate values within a case.
-- Review explicit indicators of compromise (IOCs), observations, significant events and evidence citations. Return to the source event from each view.
+- Review explicit indicators of compromise (IOCs), observations, significant events, local attachments and legacy citations. Return to the source event from each view.
 - Save locally and export or restore a full-workspace JSON backup.
 
 ## Install from source in Brave
@@ -32,7 +32,7 @@ For updates, export first, close the workspace after edits finish saving, rebuil
 
 ## Storage and privacy
 
-Dexie stores six collections in IndexedDB under the extension origin. A local preference remembers the last case ID. A Web Lock allows one writable workspace across the origin. The application has no backend, telemetry, host access or automatic evidence fetching. The manifest declares no extra permissions. Installing dependencies and running the npm audit can contact the package registry.
+Dexie stores the workspace in IndexedDB under the extension origin. Attachment bytes load separately from the graph. Local preferences remember the last case and input timezone. A Web Lock allows one writable workspace across the origin. The application has no backend, telemetry, host access or automatic evidence fetching. The manifest declares no extra permissions. Installing dependencies and running the npm audit can contact the package registry.
 
 Use **Backup and settings → Export workspace** to keep a separate copy. Exports contain **all cases** and shared structures in plaintext. Protect downloads and copied clipboard values. Restore replaces the entire workspace. Browser profile loss, extension removal and interrupted writes can cause data loss. A citation is a pointer to material held elsewhere.
 

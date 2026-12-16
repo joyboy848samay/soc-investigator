@@ -35,7 +35,7 @@ The top bar shows the shield and product name, the current page or investigation
 | Crosshair · **IOC collection** | Review explicitly marked values and copy an original string. |
 | Notebook · **Observations** | Compare notes and competing hypotheses across events. |
 | Bookmark · **Significant events** | Review the events you chose for a handoff. |
-| Paperclip · **Evidence** | Trace citations across nodes and find unlinked records. |
+| Paperclip · **Attachments** | Add case files, inspect node attachments and review legacy references. |
 | Book · **Property library** | Define reusable fields such as Session ID. |
 | Layout · **Node templates** | Assemble reusable event forms such as Authentication. |
 | Gear · **Backup and settings** | Export or replace the local workspace. This page provides backup controls only. |
@@ -77,7 +77,7 @@ Drag empty canvas to pan. Scroll over the graph to zoom toward the pointer, or p
 3. Drag the card body to reposition it. Release to commit the move. To move a cluster, Ctrl-click several cards (⌘-click on macOS) or Shift-drag a box fully around them, then drag the selection. A selection box can also select incident lines.
 4. Click blank space to clear selection. Double-click a card or use **Open node details** for its editor.
 
-A card shows its event type or a generic label, title, time or unknown time, field count, linked evidence field count and marked IOC count. A filled bookmark means the event is significant. Long titles are clipped on cards. Open the editor to read them in full. Counts include fields that may appear under other tabs. Two links to the same citation can count twice.
+A card shows its event type or a generic label, title, time or unknown time, field count, attachment count and marked IOC count. A filled bookmark means the event is significant. Long titles are clipped on cards. Open the editor to read them in full. Counts include fields that may appear under other tabs.
 
 ### Branch and connect
 
@@ -85,7 +85,7 @@ A card shows its event type or a generic label, title, time or unknown time, fie
 - **Connect existing nodes.** Drag from the source card's bottom circle to the target's top circle. Alternatively click the two handles in sequence. Click empty canvas to abandon a pending click connection. Connect a separate authentication cluster this way if later evidence supports a link.
 - **Explain a link.** Double-click or right-click the line, or select it and choose **Edit relationship**. Check the endpoint names. Enter a label such as “same host and logon ID” and **Save**. Clear the label and save to retain an unlabeled link.
 - **Remove a line.** Open its dialog, choose **Disconnect** and confirm. Both nodes remain. To change endpoints, disconnect and draw the intended link.
-- **Delete an event.** Open its menu, choose **Delete node**, review the title and confirm. Incident lines disappear with the node. Evidence records remain in the case. Use **Undo** after the change saves to restore the node and lines.
+- **Delete an event.** Open its menu, choose **Delete node**, review the title and confirm. Incident lines disappear with the node. Node attachments are removed with the node. Legacy citation records stay in the case. Use **Undo** after the change saves to restore the node and lines.
 
 Multiple roots, disconnected groups, branching, reverse links and cycles are allowed. Self-links, links between cases and repeated pairs in the same direction are rejected. There is no automatic graph layout. Arrange cards to convey your reasoning and use labels to state what connects them.
 
@@ -96,22 +96,26 @@ The event menu also offers **Mark significant** / **Unmark significant**, **Save
 1. Double-click two different events. Click or focus a field in either editor to bring it forward. Reopening the same event raises or restores its existing editor.
 2. Drag the title bar by its grip to move a window. Drag the lower-right corner to resize. Scroll within the window for long forms. The board bounds constrain placement.
 3. Click **−** to minimize into the bottom dock. Click its title to reopen. The square maximizes within the board. **Restore** returns to the prior size. Restore before dragging or resizing.
-4. Click **×** to close. Closing requests a flush of accepted edits. Correct or revert invalid fields and finish or cancel pending evidence edits first. Window position and open tabs are temporary.
+4. Click **×** to close. Closing requests a flush of accepted edits. Correct or revert invalid fields and finish or cancel pending time or extraction edits first. Window position and open tabs are temporary.
 
 For example, place the authentication and process editors side by side to compare host, identity and session ID. A relationship also provides a shortcut to a related editor.
 
-At the top, enter an optional **Event type**, edit the multiline **Event title**, then set **Event time (UTC)** from the source. Convert a known offset to UTC before entry. The browser may format the picker according to your locale. Unknown is the starting state. Use **Set unknown** to remove an exact time. The **datetime** property type records a separate time, such as receipt by the SIEM.
+Choose an **Event type** or type a custom category and press Enter. Categories are reusable across cases. Type over the selected title of a new event. Under **Event time → Edit time**, paste a timestamp or choose a date and time. A suffix such as Z or +05:30 supplies its zone. For input without a suffix, choose UTC, local, or an explicit offset. Check the UTC preview and select **Apply time**. The editor remembers your chosen input zone. Use **Set unknown** when the source lacks a time. Datetime properties use the same editor.
 
 Choose **Mark significant** to include a pivotal event in the review list. Click **Significant** again to clear it. The node menu has the same toggle. A bookmark and an IOC flag are independent.
 
-The four editor sections show counts. **Properties** holds attribute and entity fields. **Observations** and **Evidence** contain fields of the corresponding roles. **Relationships** lists incoming and outgoing links with names and labels. Click a related event to open it or **Edit relationship** to change the link.
+**Properties** displays attributes and entity fields. **Observations** holds analyst notes. **Attachments** stores files for the event and displays any legacy citation fields. **Relationships** lists incoming and outgoing links. Select a related event to open it.
 
 ## 6. Record structured properties
 
-1. Under **Properties**, choose **Use a library field…** to insert a snapshot, or **Add property** to create a local text attribute. The editor switches to the matching section for an observation or evidence field.
-2. Edit the field name, type and role in the first row, then enter the value below. Decide the format before entering data. For a session ID like `00042`, choose **text** to preserve leading zeros.
+1. Under **Properties**, choose **Use a library field…** to insert a snapshot, or **Add property** to create a local text attribute. The editor switches to the matching section for an observation field.
+2. New properties open for editing. For an existing property, choose **Edit**. Set its name, type, role and value, then **Done**. Use **text** for identifiers with leading zeros. Expand long text to see the complete value or use the copy button.
 3. Repeat the same field for additional values. Each instance has its own value and marking. Use the trash icon to remove one. Confirm removal when it holds a value.
 4. If a change is incompatible, correct the entry or choose **Revert**. Clear the previous value before changing to an incompatible format. Changing the role can move the row to another tab.
+
+### Extract fields from a payload
+
+In **Properties → Extract fields**, paste JSON, XML, quoted key-value fields, or multiline `name: value` text. Alternatively select a long-text field already on the event. Choose **Preview fields**. Review names, types and selections. Rename or deselect conflicts before **Add selected fields**. Confirmation adds the selected fields in one undoable edit and identifies the original long text as a raw payload. A pasted source is saved verbatim in its own long-text field. Mark an IOC separately after review.
 
 ### Value formats
 
@@ -127,10 +131,10 @@ The four editor sections show counts. **Properties** holds attribute and entity 
 | port | Integer from 0 through 65535 | `443` |
 | number | Finite numeric value | `0` failed attempts |
 | boolean | Choose true, false or Unset | False and zero are meaningful values |
-| datetime | Date and time in UTC | Auxiliary ingestion time |
+| datetime | Timestamp with an explicit or selected timezone | Auxiliary ingestion time |
 | evidenceRef | Choose an existing case citation | Select its label and locator or choose Unlinked |
 
-**Roles describe meaning.** Use **attribute** for a detail such as a port, **entity** for an identifier such as a host, **observation** for text or longText commentary, and **evidence** for an evidenceRef. The evidence type and role must occur together. Selecting evidenceRef in a node sets its role. Switch out of observation before changing a note to an incompatible type.
+**Roles describe meaning.** Use **attribute** for a detail such as a port, **entity** for an identifier such as a host, **observation** for text or longText commentary, and **evidence** for an evidenceRef. The evidence type and role must occur together. Switch out of observation before changing a note to an incompatible type.
 
 ### Suggestions and IOC marking
 
@@ -144,7 +148,7 @@ An actual change to the stored value, type or role clears the flag, even if the 
 
 ### Property library
 
-Open **Property library** and search by name, data type or role. A fresh database starts with Source IP, Destination IP, Username, Hostname, Destination Port, File Hash, Observation and Evidence. Deliberate deletions persist across restarts.
+Open **Property library** and search by name, data type or role. A fresh database starts with Source IP, Destination IP, Username, Hostname, Destination Port, File Hash, and Observation. Deliberate deletions persist across restarts.
 
 1. Select **New property**. Enter “Session ID”, choose **text** and **entity**, then **Save**.
 2. Open an event and add it through **Use a library field…**. Enter the incident-specific ID there.
@@ -163,20 +167,17 @@ To reuse a completed event form, choose **… → Save structure as template**. 
 | --- | --- | --- |
 | Save structure as template | Event type and field structures | Global form, no actual values or event links |
 | Copy structure | Type, field snapshots and title with “(copy)” | New same-case node, empty fields, unknown time, no evidence links or marks |
-| Duplicate with values | Above plus values, notes, time and links to the same evidence records | Confirm first. Review copied assertions and rename the new event. |
+| Duplicate with values | Event title, type, field definitions, ordinary values and their IOC marks | Set the new time and add event-specific details. |
 
-Both copy actions create fresh node and field IDs, reset significance and IOC flags and copy no relationships. Use a structure copy for a different sign-in. Use duplication for a closely related record only when the shared details remain accurate.
+Both actions assign fresh IDs and clear significance, relationships, timestamps, observations, attachments and legacy links. A duplicate also clears long-text fields explicitly marked **Raw event payload**.
 
 ## 8. Keep reasoning and citations separate
 
 **Observations.** Open an event, choose **Observations → Add observation**, name the field and enter a note. Add one field for “Recorded facts” and another for “Hypothesis”. Edit in place or remove the individual row with the trash can. The consolidated page omits blank notes and keeps separate occurrences of identical text.
 
-**Evidence.** For a SIEM record, open **Evidence → New reference**. Enter a label, kind, locator and optional description. Choose **Create and link**. Kinds are siem-event, url, file-reference, note and other. A locator can be a ticket or event ID. The app stores and displays text and leaves collection and verification to the analyst.
+**Attachments.** Open the event’s **Attachments** tab. Drop or choose files, or paste a screenshot with Ctrl+V inside the editor. Text pastes into text inputs normally. Images in supported raster formats have a thumbnail you can enlarge. Add an optional description, download the original file, or choose **Remove**. Each file can be up to 8 MiB.
 
-- To associate the same record with a second event, choose **Link existing** and select it in the new evidence field. An empty Evidence field from a template can be filled directly.
-- Under **Case references**, choose **Edit**, change the citation and choose **Update shared reference**. Every linked event points to that record. Cancel to abandon the form. If another editor changed it, copy your draft and reopen the latest record.
-- To detach one occurrence, select **Unlinked** to retain the field, or use the broken-chain icon to remove that field. The citation remains available.
-- To remove the citation itself, unlink every occurrence across all events, including duplicates. Use the trash can in **Case references** and confirm. The consolidated Evidence page helps locate remaining sources.
+Use **Attachments** in the navigation rail for an offense summary or another general case file. The same page lists files by source event and preserves older text citations under **Legacy references**. Deleting an event removes its files; undo restores them.
 
 ## 9. Review the investigation
 
@@ -187,7 +188,7 @@ Choose a left-rail output after the graph saves. These views are derived from th
 | IOC collection | Search a value, field, type, role or event. Filter by type. Use the copy icon beside an occurrence to copy its original string. If clipboard access fails, select the text manually. | Groups marked occurrences by type and comparison value. IPv6 equivalents group together. Hostname case and one final dot are ignored. Hash case is ignored. Other strings compare exactly. Search can return a whole matching group. |
 | Observations | Search a note, field name, event title, type or displayed time. Open the source to correct a hypothesis. | Only nonblank observation fields appear. Editing the source updates the next review. |
 | Significant events | Search for a title, type or displayed time and open a bookmarked event. | Membership is manual. Unknown times remain unknown. The list has no guaranteed chronological order. |
-| Evidence | Search label, kind, locator, description or source context. Follow each linked node. | One entry per citation, including unlinked records. Multiple links from one event show one source. Manage records inside an editor. |
+| Attachments | Inspect the case files and files grouped by source event. | Existing text citations remain available under Legacy references. |
 
 ## 10. Save, undo and recover
 
@@ -198,7 +199,7 @@ The app writes accepted graph changes to this profile's IndexedDB. Text edits no
 | Local storage | Workspace is ready. Check the case name and use explicit submit buttons on forms. |
 | Saving… | Wait. If the disk button is enabled, click it to flush pending work. |
 | Saved locally | The accepted operation has committed. This says nothing about a separate backup or a form awaiting submission. |
-| Unsaved draft | Return to the editor and tab you were using. Correct or revert invalid input. Submit or cancel a changed evidence form. Restore minimized editors from the dock to locate drafts. |
+| Unsaved draft | Return to the editor and tab you were using. Correct or revert invalid input. Apply or cancel a timestamp or extraction draft. Restore minimized editors from the dock to locate drafts. |
 | Operation failed | Read the inline error. Keep the tab open. For a storage failure check space, then use **Retry** where offered or resubmit the form. The graph queue stops until resolved. **Dismiss** only hides a notice. |
 | Revision conflict | Copy any needed draft text somewhere appropriate. Reload the workspace and inspect the stored case before reapplying changes. There is no automatic merge or blind retry. |
 | Unavailable | Resolve the lock or storage problem described in section 1, then **Retry**. |
@@ -207,10 +208,10 @@ Use **Undo** to reverse a mistaken graph edit, including a deletion with inciden
 
 ## 11. Back up and restore safely
 
-1. Finish forms and wait for pending edits. Open **Backup and settings → Export workspace**. Confirm the JSON file appears in browser downloads. It contains all cases, viewports, events, links, evidence records, definitions and templates. Window geometry, draft input, undo stacks and external evidence files are excluded.
+1. Finish forms and wait for pending edits. Open **Backup and settings → Export workspace**. Confirm the JSON file appears in browser downloads. It contains all cases, viewports, events, links, attachments with file contents, legacy citations, reusable event types, definitions and templates. Window geometry, draft input and undo stacks are excluded.
 2. Protect the plaintext file. Keep a separate copy before changing profiles or replacing data. The app imposes a 25 MiB limit, 50,000 total top-level records, 1,000 fields per event or template and 100,000 characters per string on import and export.
-3. To restore, choose **Choose backup**. Select a local UTF-8 V1 JSON file. The app checks the document, versions, IDs, values, ownership and references before offering replacement. On rejection, read the error and use an intact compatible file.
+3. To restore, choose **Choose backup**. Select a local UTF-8 V1 or V2 JSON file. The app checks the document, versions, IDs, values, ownership and references before offering replacement. On rejection, read the error and use an intact compatible file.
 4. Check the filename and case and event counts. **Export workspace** in the dialog backs up the current contents. Verify that download before proceeding. **Cancel** leaves the workspace in place.
-5. **Replace workspace overwrites every case and reusable structure.** Choose it only for a deliberate full replacement. The six collections change in one transaction. On failure, retain the original file and address the error. On success the dashboard opens with the restored cases. Reopen a case and compare its events and citations with the source.
+5. **Replace workspace overwrites every case and reusable structure.** Choose it only for a deliberate full replacement. The collections change in one transaction. On failure, retain the original file and address the error. On success the dashboard opens with the restored cases. Reopen a case and compare its events and citations with the source.
 
 There is no per-case merge, backup encryption or restore undo. For an isolated rehearsal, use the [synthetic walkthrough](INVESTIGATION_WALKTHROUGH.md).

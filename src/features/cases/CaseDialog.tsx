@@ -49,7 +49,7 @@ export function CaseDialog({ action, controller, close }: Props) {
       if (saved) close()
     }}>
       {deleting ? <p className="confirmation">Deleting <strong>{record?.name}</strong> permanently removes
-        its nodes, relationships and evidence references. Save a backup first if needed. This cannot be undone.</p>
+        its nodes, relationships, attachments and legacy references. Save a backup first if needed. This cannot be undone.</p>
         : <fieldset disabled={busy}>
           <label>Case name
             <input name="name" data-focus required defaultValue={record?.name} aria-invalid={invalid}

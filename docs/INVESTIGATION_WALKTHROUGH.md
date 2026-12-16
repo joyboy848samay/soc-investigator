@@ -40,7 +40,7 @@ Check the header for the case name and ticket. If you see **Workspace unavailabl
 
 ## 3. Enter the failed sign-in
 
-Replace the event title with **Failed remote sign-in**. In **Event time (UTC)** enter 2026-05-14 at 09:12. Adapt date order to the browser picker. Set the following values under **Properties**.
+Replace the event title with **Failed remote sign-in**. Choose **Edit time**, paste **2026-05-14T09:12:00Z**, check the preview and apply. Set the following values under **Properties**.
 
 | Field | Value |
 | --- | --- |
@@ -53,16 +53,16 @@ Replace the event title with **Failed remote sign-in**. In **Event time (UTC)** 
 
 Choose the crosshair on **Source IP** to flag the simulated pivot. In **Observations → Add observation**, name the field **Recorded fact** and enter “SYN-A101 records a failed remote interactive sign-in. No session ID is present.”
 
-Open **Evidence → New reference**. Enter label **Failed logon record**, kind **siem-event**, locator **SYN-A101** and description **Synthetic security event 4625**. Select **Create and link**. Wait for **Saved locally** and minimize the editor with **−**.
+In **Attachments**, choose a synthetic screenshot of the failed sign-in and add **SYN-A101** as its description. Wait for **Saved locally** and minimize the editor.
 
-**Checkpoint:** The event should show one IOC and one evidence link. False is an entered value. The empty session ID reflects a gap in the source.
+**Checkpoint:** The event should show one IOC and one attachment. False is an entered value. The empty session ID reflects a gap in the source.
 
 ## 4. Add the successful sign-in and label the comparison
 
 1. Right-click **Failed remote sign-in** and select **Child from template… → Remote authentication**. The app creates an event and a line together. Move the new card if necessary.
 2. Open its editor. Use **Successful remote sign-in**, 2026-05-14 at **09:14 UTC**. Reuse **LAB/avery**, **FIN-WS07** and **203.0.113.45**. Try selecting the matching suggestions. If they do not appear, enter the strings directly.
 3. Enter **0x4B21** for Session ID, **4624** for Event ID and **true** for Successful. Check that the copied address has no inherited mark. Mark it with the crosshair and choose **Mark significant**.
-4. In **Evidence**, create and link **Successful logon record**, kind **siem-event**, locator **SYN-A102**, description **Synthetic security event 4624**.
+4. Paste a synthetic screenshot of the successful logon into its editor and add **SYN-A102** as the description.
 5. Minimize the editor. Double-click the connecting line, enter **Same account, host and IP · two minutes apart**, then **Save**.
 
 **Interpretation:** The two records share identifiers. A failed attempt followed by success could be a password retry. Identity of the person at the keyboard remains unknown.
@@ -72,8 +72,8 @@ Open **Evidence → New reference**. Enter label **Failed logon record**, kind *
 1. Right-click open canvas space and choose **Add node here**. Open the event and enter **PowerShell process started**, event type **Process start**, time **09:16 UTC** on the same date.
 2. In **Properties**, choose **Use a library field…** for Username, Hostname and Session ID. Enter **LAB/avery**, **FIN-WS07** and **0x4B21**.
 3. Choose **Add property** twice. Rename the local fields **Image** and **Parent image**. Keep **text / attribute** and enter **powershell.exe** and **explorer.exe** respectively. Leave Source IP off this event because the process record provides none.
-4. Choose **Mark significant**. Under **Evidence**, create and link **Endpoint process record**, kind **siem-event**, locator **SYN-P103**, description **Synthetic process start. Command line unavailable.**
-5. Choose **Link existing** and select **Successful logon record · SYN-A102** to cite the session context. This is the original sign-in citation shared with a second event. Editing that citation affects both.
+4. Choose **Mark significant** and attach a synthetic process screenshot with the description **SYN-P103**.
+5. Compare the session ID with the successful sign-in.
 6. Add two separate observations using the text below. Minimize the editor. Drag from the **bottom** circle of the successful sign-in to the **top** circle of the process card. Double-click the line and save **Matching host, account and session 0x4B21**.
 
 | Observation name | Text |
@@ -83,16 +83,16 @@ Open **Evidence → New reference**. Enter label **Failed logon record**, kind *
 
 Use **Fit view**. Open both the successful sign-in and process editors. Move them by their title bars and compare the session IDs. In **Relationships**, check that the process has one incoming relationship. Click the related title to raise the other editor.
 
-**Checkpoint:** Three nodes, two directed relationships, three distinct citations and four event-to-citation links. The failed sign-in has no demonstrated session ID match.
+**Checkpoint:** Three nodes, two directed relationships, three node attachments. The failed sign-in has no demonstrated session ID match.
 
 ## 6. Practice undo, redo and IOC invalidation
 
 Wait for saving to finish between actions. Use the toolbar arrows so text-field focus cannot intercept the shortcuts.
 
 1. Minimize the editors. Drag the process card to the right and release. Choose **Undo** to restore its position, then **Redo** to reapply the move.
-2. Open the successful sign-in. Select the entire Source IP value and replace it in one paste with **203.0.113.46**. This is a temporary exercise value. Click outside the field. The IOC marker should clear.
+2. Open the successful sign-in. Choose **Edit** and select the entire Source IP value and replace it in one paste with **203.0.113.46**. This is a temporary exercise value. Click outside the field. The IOC marker should clear.
 3. After saving, choose **Undo** once. Verify **203.0.113.45** and its marker return together. If editing produced several actions, check the value and flag after each undo until both match the source packet.
-4. Optionally choose **Copy structure** on the process card. Inspect the empty fields and unknown time, then undo creation before continuing. **Duplicate with values** would also carry observations and shared evidence links. Neither action copies relationships.
+4. Optionally choose **Copy structure** on the process card. Inspect the empty fields and unknown time, then undo creation before continuing. **Duplicate with values** would retain ordinary values and their IOC markings. Neither action copies relationships.
 
 ## 7. Review the four outputs
 
@@ -101,7 +101,7 @@ Wait for saving to finish between actions. Use the toolbar arrows so text-field 
 | IOC collection | Filter to **ip** and search **203.0.113.45**. Expect one group with two marked occurrences and two source events. Use the copy icon on one occurrence. |
 | Observations | Search **hypothesis** to isolate the analyst's interpretation. Clear search to see all three notes. |
 | Significant events | Expect the successful sign-in and the process start. Open the process via its source arrow and verify the editor and selected card refer to the same event. |
-| Evidence | Search **SYN-A102**. Expect one shared citation with two event sources. Clear search to inspect the three distinct records. |
+| Attachments | Check the three screenshots and descriptions under their respective events. Open the successful sign-in from its source button. |
 
 If counts differ, check filters, blank rows, duplicate fields and explicit marks. To correct data, follow a source, edit it, wait for saving and reopen the output. An output view does not store an independent copy.
 

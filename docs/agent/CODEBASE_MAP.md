@@ -1,0 +1,169 @@
+# SOC Investigator codebase map
+
+## Navigation index
+
+- [Runtime and composition](#runtime-and-composition)
+- [Application layer](#application-layer)
+- [Domain layer](#domain-layer)
+- [UI and features](#ui-and-features)
+- [Persistence and platform](#persistence-and-platform)
+- [Styles and assets](#styles-and-assets)
+- [Data flow](#data-flow)
+
+See [FEATURE_MAP.md](FEATURE_MAP.md) for capabilities and [UI_MAP.md](UI_MAP.md) for screen interactions.
+
+## Runtime and composition
+
+### `src/main.tsx`
+
+Entry point. Creates the React root at `#root`, renders `App` inside `StrictMode`, imports global styles, starts the singleton `workspace`, and installs lifecycle handlers. `visibilitychange` flushes graph work when hidden; `beforeunload` flushes and blocks navigation for pending/invalid drafts; `pagehide` stops the workspace; `pageshow` restarts it. Vite HMR cleanup removes listeners and stops the workspace.
+
+### `src/App.tsx`
+
+Top-level application shell. `App` subscribes to `workspace.store`, derives loading/blocked/enabled/current-page state, renders the top bar, `Sidebar`, status and a navigation status message while actions are temporarily gated. `Sidebar` calls `workspace.navigate()` or `workspace.visit()`; case-dependent tabs require `active`. Canvas is lazy-loaded.
+
+### `src/app/bootstrap.ts`
+
+Wires the application singleton: `createWorkspace(withInvestigationPersistence, preference, startupError)`. The preference stores the last case ID in `localStorage`; startup errors translate `WorkspaceLockError` into user-facing messages.
+
+## Application layer
+
+### `src/application/ports.ts`
+
+Boundary contracts between application logic and persistence. Defines `CaseSnapshot`, `CaseDetails`, repository interfaces, `Change`, `GraphPatch`, `InvestigationRepositories`, and `RevisionConflictError`. No UI logic.
+
+### `src/application/workspace.ts`
+
+Workspace/session controller and Zustand store. `createWorkspace` owns lifecycle, repository session, active case, dashboard/page selection, library records, status/error state, and last-case preference. Navigation functions are `navigate`, `visit`, `focus`; `reloadActive` reloads a conflicted active case from the locked repository, discarding its in-memory graph only when called by the confirmed UI action. `available` gates ordinary commands; `start`/`stop` manage the durable session and generation cancellation. Exports `OutputPage`, `Page`, `WorkspaceController`.
+
+### `src/application/graph.ts`
+
+Per-case editing controller. `createGraph` maintains a working `CaseSnapshot`, feedback Zustand store, queued `GraphPatch` writes, revision, viewport writes, undo/redo stacks, and disposal state. It exposes node editing (`update`, `property`, `add`, `copy`, `remove`, `move`), relationships (`connect`, `changeEdge`), evidence (`evidence`, `deleteEvidence`), attachments (`attach`, `changeAttachment`, `readAttachment`), history (`history`), viewport/validation (`viewport`, `invalid`), persistence (`flush`, `retry`), and `node`. `apply`, `project`, `reverse`, and `inverse` implement patch projection/history. Exports `Graph` as the return type.
+
+## Domain layer
+
+### `src/domain/model.ts`
+
+Canonical TypeScript data model and unions: data types, semantic roles, evidence kinds, metadata, cases, positions/viewports, fields/properties, event times, nodes, relationships, evidence references, property definitions, templates, and attachments.
+
+### `src/domain/validation.ts`
+
+Runtime validation and limits. `requireValid` throws `ValidationError`; shape helpers validate plain objects/arrays. Exported validators cover property values, cases, viewports, nodes, relationships, evidence references, property definitions, templates, and attachments. Also exports `uuid`, `timestamp`, `revision`, `validPropertyValue`, and `attachmentLimit`. `validateNode` clears IOC markers when edited value/type/role changes.
+
+### `src/domain/nodeFactory.ts`
+
+Creates validated nodes from manual, template, copy-structure, or duplicate inputs through `createNode`; copies fields and selectively retains duplicate values. `templateFields` converts a node’s properties into reusable field snapshots.
+
+### `src/domain/time.ts`
+
+Parses exact timestamps in ISO-like or English month/day forms with UTC, local, or explicit offset handling. `parseTimestamp` validates calendar values and returns normalized UTC plus original text/source zone.
+
+### `src/domain/extraction.ts`
+
+Payload extraction. `extractFields` parses bounded JSON, XML, `name: value`, or `key=value` input into typed `Candidate` rows. `insertExtracted` validates/deduplicates selected rows, applies matching property definitions, parses numbers/booleans/datetimes, and returns appended `PropertyInstance` values.
+
+### `src/domain/outputs.ts`
+
+Derives read-only case output sets with `outputs`: normalized IOC groups, observations, significant nodes, and evidence references linked to nodes. Filters by case ID.
+
+### `src/domain/backup.ts`
+
+Backup schema and validation. `WorkspaceData`, `maxBytes`, and `stores` describe the serialized workspace. `encodeBackup` validates and serializes version 1/2 backups; `parseBackup` validates size, envelope, version, record limits, ownership, IDs, attachment base64, and event types.
+
+## UI and features
+
+### `src/components/ui.tsx`
+
+Reusable controls: `Button`, `IconButton`, `SearchField`, `Message`, modal `Dialog`, and case `Actions` popover. `Dialog` uses native modal behavior and focuses `[data-focus]`; `Actions` positions a popover and runs selected commands.
+
+### `src/components/FloatingWindow.tsx`
+
+Movable/resizable node editor window. `FloatingWindow` constrains geometry to its host, supports focus layering, minimize/maximize/close, pointer drag and resize.
+
+### `src/features/cases/Dashboard.tsx`
+
+Case list screen. `Dashboard` filters cases, switches grid/list layout, opens cases, and launches create/edit/delete `CaseDialog` actions. Uses `WorkspaceController` state and commands.
+
+### `src/features/cases/CaseDialog.tsx`
+
+Native dialog for create/edit/delete case operations. `CaseAction` identifies the mode; `CaseDialog` validates a nonblank name, builds `CaseDetails`, calls `controller.save`/`remove`, and reports controller errors/conflicts.
+
+### `src/features/canvas/Canvas.tsx`
+
+React Flow investigation board. `Canvas` supplies `ReactFlowProvider`; internal `Board` maps snapshot nodes/relationships, tracks transient selection/position/editor/menu/prompt state, persists moves/viewport/connections, handles keyboard undo/redo, and opens `FloatingWindow` editors. `EventCard` renders event metadata, counts, handles, action menu, and quick child creation. Supports add-from-template, copy/duplicate, significant marking, relationship editing, node deletion, save-template, minimap, controls, and onboarding.
+
+### `src/features/canvas/NodeEditor.tsx`
+
+Floating event editor. `NodeEditor` edits event type/title/time/significance and switches Properties, Observations, Attachments, and Relationships tabs. `Draft` keeps invalid/incomplete input outside the validated graph while marking feedback; `PropertyRow` edits values/IOC markers and suggestions; `EventType` edits event types; `blank` creates new fields and `section` maps semantic roles to tabs. Integrates `Timestamp`, `Extract`, `Attachments`, library definitions, and graph commands.
+
+### `src/features/canvas/Extract.tsx`
+
+Extraction panel for pasted or long-text payloads. `Extract` previews candidates, allows selection/name/type edits, then inserts selected fields and optionally a raw-payload field through `graph.update`; marks extraction as invalid while unfinished.
+
+### `src/features/canvas/Timestamp.tsx`
+
+Event time editor. `Timestamp` displays unknown/UTC time, parses manual or native datetime input, stores a preferred timezone in `localStorage`, supports Apply/Set unknown/Cancel, and reports dirty state to graph validation.
+
+### `src/features/canvas/fields.ts`
+
+Editor helpers: `inputValue`, `parseValue`, `suggestionCounts`, `suggestions`, and `eventTimeLabel`. Converts model values to form values, validates typed values, provides non-sensitive same-field suggestions, and formats event times.
+
+### `src/features/Attachments.tsx`
+
+Attachment list/dropzone. `Attachments` accepts file selection/drop and calls `graph.attach`; `FileRow` previews supported images, opens an enlarged dialog, edits descriptions, downloads blobs, and removes files. Displays pending/error states.
+
+### `src/features/Outputs.tsx`
+
+Case output tabs. `Outputs` renders IOC collection, observations, significant events, or attachments using `outputs`; supports search/type filtering and source-node focus. Attachments additionally provide undo/redo, upload/drop, per-node files, legacy evidence references, and graph feedback.
+
+### `src/features/Library.tsx`
+
+Property definition and node template screens. `Library` searches records and opens create/edit/delete `LibraryDialog`; `FieldInputs` edits field structure; `newTemplate`, `metadata`, and `SaveTemplate` create templates. Uses workspace `definition`, `template`, `eventTypes`, and library state.
+
+### `src/features/EventTypeInput.tsx`
+
+Event-type datalist input. `EventTypeInput` combines fixed categories with asynchronously loaded persisted custom types, calls `change` on input, optional `commit` on blur, and treats Enter as blur.
+
+### `src/features/Backup.tsx`
+
+Backup/settings screen. `Backup` exports through `workspace.exportBackup` and `downloadBackup`; reads, parses, previews, and restores a local JSON file through `readLocalFile`, `parseBackup`, and `workspace.restoreBackup`.
+
+## Persistence and platform
+
+### `src/persistence/db.ts`
+
+Dexie durable schema. `InvestigationDatabase` declares cases, attachments, blobs, event types, nodes, relationships, evidence, definitions, and templates; defines schema versions 1/2 and migration-derived event types; seeds default property definitions on population.
+
+### `src/persistence/repositories.ts`
+
+Repository implementation over Dexie and the workspace lock. `withInvestigationPersistence` opens/closes the database inside `withWorkspaceLock`. `createRepositories` builds case-scoped repositories, library repositories, attachment/blob handling, graph commits, backup export/restore, counts and event types; validates ownership and revisions and throws `RevisionConflictError` on stale cases.
+
+### `src/platform/workspaceLock.ts`
+
+Exclusive Web Locks adapter. `WorkspaceLockError` reports unavailable/occupied/released states. `withWorkspaceLock` acquires `soc-investigator:workspace`, admits writes while held, waits for pending writes, and releases safely.
+
+### `src/platform/files.ts`
+
+Browser file utilities. `readLocalFile` enforces the 25 MiB limit and decodes UTF-8 strictly; `downloadBackup` creates a temporary JSON object URL and triggers download.
+
+## Styles and assets
+
+### `src/index.css`
+
+Global reset, theme variables, typography, controls, buttons, cards, dialogs, popovers, and shared layout classes used by all features.
+
+### `src/App.css`
+
+Application shell styling: top bar, sidebar, main page, dashboard cards, library/output rows, notes, attachments, responsive breakpoints, and page-level layout.
+
+### `src/features/canvas/Canvas.css`
+
+Canvas, React Flow, event-card, graph-tool, floating-editor, menu, dock, relationship, and alert styling.
+
+### `src/assets/hero.png`, `src/assets/react.svg`, `src/assets/vite.svg`
+
+Static assets present in source. No imports from the application files were found in the inspected implementation; their runtime use is therefore not established by `src/`.
+
+## Data flow
+
+`main.tsx` starts `workspace` → `bootstrap.ts` creates a locked Dexie repository session → `workspace.start()` loads cases, definitions, templates, last active case, and counts → `App` subscribes to the workspace store. Opening/creating a case attaches a `Graph`; UI edits enqueue validated patches, graph feedback publishes snapshots/status back to the workspace, and repositories commit revisions/blobs. Navigation changes only workspace view state. Backup and library commands go through workspace commands to repositories. `Graph` is the durable-edit mediator; Dexie repositories are the durable truth.

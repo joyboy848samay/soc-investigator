@@ -28,7 +28,7 @@ export function Backup() {
       <p>Keep a portable copy of this local workspace.</p></div></header>
     <section className="note">
       <h3>Export workspace</h3>
-      <p>Download all cases, events, relationships, evidence references, property definitions and templates as plaintext JSON.
+      <p>Download all cases, events, relationships, attachments, custom event types, legacy references, property definitions and templates as plaintext JSON.
         Keep the file secure. Clearing browser data or removing the extension can erase your local workspace.</p>
       {backup}
     </section>

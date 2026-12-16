@@ -57,7 +57,7 @@ it('starts once, creates and edits, then reopens a consistent active snapshot', 
   await start()
   const state = workspace.store.getState
   expect(state()).toMatchObject({ cases: [], dashboard: true })
-  expect(await repo.propertyDefinitions.list()).toHaveLength(8)
+  expect(await repo.propertyDefinitions.list()).toHaveLength(7)
   expect(await workspace.save(details)).toBe(true)
   const record = state().cases[0]!
   expect(state()).toMatchObject({ active: { case: record }, dashboard: false, phase: 'saved' })
@@ -144,6 +144,27 @@ it('requires reload after a revision conflict', async () => {
   expect(await repo.cases.get(record.id)).toMatchObject({ name: 'Changed' })
 })
 
+it('reloads the active case after a graph conflict and restores navigation', async () => {
+  await start()
+  await workspace.save(details)
+  const state = workspace.store.getState
+  const record = state().active!.case
+  const graph = state().graph!
+  const event = graph.add({ x: 0, y: 0 })!
+  graph.flush()
+  await vi.waitFor(() => expect(state().phase).toBe('saved'))
+  const freshRecord = state().active!.case
+  await repo.cases.update(record.id, freshRecord.revision, { ...details, name: 'Changed elsewhere' })
+  graph.update(event.id, { title: 'Local edit' })
+  await vi.waitFor(() => expect(state().graph?.feedback.getState().conflict).toBe(true))
+  expect(await workspace.reloadActive()).toBe(true)
+  expect(state()).toMatchObject({ phase: 'ready', conflict: false, active: { case: { name: 'Changed elsewhere' } } })
+  workspace.visit('Property library')
+  expect(state().page).toBe('Property library')
+  expect(state().active?.nodes).toHaveLength(1)
+  expect(event.caseId).toBe(record.id)
+})
+
 it('guards navigation with drafts, publishes counts and isolates expired editors', async () => {
   await start()
   const state = workspace.store.getState
@@ -195,7 +216,7 @@ it('reconstructs a synthetic incident, preserves snapshots and replaces the work
   expect(copy.properties.every(field => field.value === null)).toBe(true)
   expect(copy.eventTime.kind).toBe('unknown')
   expect(duplicate.properties[0]).toMatchObject({ value: '203.0.113.45', ioc: null })
-  expect(duplicate.properties[1]?.value).toBe(graph.node(first.id).properties[1]?.value)
+  expect(duplicate.properties[1]?.value).toBeNull()
   expect(duplicate.significant).toBe(false)
   expect(duplicate.properties[0]?.id).not.toBe(first.properties[0]?.id)
   expect(state().active?.relationships).toHaveLength(1)
@@ -316,4 +337,21 @@ it('flushes debounced changes and viewport before export and blocks navigation d
   expect(graph.remove(event.id)).toBe(false)
   workspace.focus(event.id)
   expect(state().focusId).toBe(event.id)
+})
+
+it('adds a general attachment from the case attachments page and persists undo and redo there', async () => {
+  await start()
+  await workspace.save(details)
+  const { graph, active } = workspace.store.getState()
+  workspace.navigate(true)
+  workspace.visit('Attachments')
+  expect(graph!.attach(null, new File(['summary'], 'summary.txt'))).toBe(true)
+  await graph!.flush()
+  expect((await repo.cases.load(active!.case.id))!.attachments).toHaveLength(1)
+  graph!.history('undo')
+  await graph!.flush()
+  expect((await repo.cases.load(active!.case.id))!.attachments).toHaveLength(0)
+  graph!.history('redo')
+  await graph!.flush()
+  expect((await repo.cases.load(active!.case.id))!.attachments).toHaveLength(1)
 })

@@ -14,7 +14,7 @@ export const workspace = createWorkspace(withInvestigationPersistence, {
   if (error instanceof WorkspaceLockError) {
     return error.reason === 'occupied'
       ? 'The workspace is already open in another tab. Close that tab, then retry here.'
-      : 'An exclusive workspace lock is unavailable. Check browser support for Web Locks and retry.'
+      : 'This browser cannot lock the workspace safely. Use a supported Brave version and retry.'
   }
   return 'Could not access the local workspace. Check browser storage and permissions, then retry.'
 })

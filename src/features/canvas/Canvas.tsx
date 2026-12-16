@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import type { Graph } from '../../application/graph'
 import type { CaseSnapshot } from '../../application/ports'
+import { workspace } from '../../app/bootstrap'
 import type { InvestigationNode, NodeTemplate, PropertyDefinition } from '../../domain/model'
 import { SaveTemplate } from '../Library'
 import { FloatingWindow } from '../../components/FloatingWindow'
@@ -28,6 +29,7 @@ interface Props {
 
 type Menu = { x: number; y: number; id?: string; point?: XYPosition }
 type Card = Node<{
+  attachments: number
   event: InvestigationNode
   menu: (menu: Menu) => void
   child: (id: string) => void
@@ -35,7 +37,6 @@ type Card = Node<{
 
 const EventCard = memo(function EventCard({ data, selected }: NodeProps<Card>) {
   const { event, menu, child } = data
-  const evidence = event.properties.filter(field => field.dataType === 'evidenceRef' && field.value).length
   const indicators = event.properties.filter(field => field.ioc).length
   return <article className="event-card">
     <Handle type="target" position={Position.Top} />
@@ -52,7 +53,7 @@ const EventCard = memo(function EventCard({ data, selected }: NodeProps<Card>) {
     <strong>{event.title}</strong>
     <div className="event-meta"><Clock3 />{eventTimeLabel(event)}</div>
     <div className="event-meta">
-      <FileText />{event.properties.length} fields <Paperclip />{evidence} <Crosshair />{indicators}
+      <FileText />{event.properties.length} fields <Paperclip aria-label="Attachments" />{data.attachments} <Crosshair />{indicators}
     </div>
     <Handle type="source" position={Position.Bottom} />
     {selected && <button className="quick-child nodrag nopan" aria-label="Create connected node"
@@ -121,6 +122,7 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
     const center = flow.screenToFlowPosition({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 })
     const created = graph.add(point ?? { x: center.x - 154, y: center.y - 80 }, parent, template)
     if (!created) return
+    open(created.id)
     setTransient({ [created.id]: { selected: true } })
     setMenu(undefined)
     const { x, y } = created.position
@@ -130,11 +132,18 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
     }
   }, [flow, graph])
 
+  const attachmentCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const file of snapshot.attachments) {
+      if (file.nodeId) counts.set(file.nodeId, (counts.get(file.nodeId) ?? 0) + 1)
+    }
+    return counts
+  }, [snapshot.attachments])
   const cards = useMemo<Card[]>(() => snapshot.nodes.map(item => ({
     id: item.id, type: 'event', position: item.position,
-    data: { event: item, menu: setMenu, child: add },
+    data: { attachments: attachmentCounts.get(item.id) ?? 0, event: item, menu: setMenu, child: add },
     ariaLabel: item.title,
-  })), [snapshot.nodes, add])
+  })), [snapshot.nodes, attachmentCounts, add])
   const nodes = useMemo(() => cards.map(card => ({ ...card, ...transient[card.id] })), [cards, transient])
 
   const edges = useMemo(() => snapshot.relationships.map(item => ({
@@ -176,7 +185,6 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
   }, [])
 
   function copy(id: string, kind: 'duplicate' | 'copyStructure') {
-    if (kind === 'duplicate' && !window.confirm('Duplicate values and time? Evidence links point to the same references. IOC and significant marks will be cleared.')) return
     const created = graph.copy(id, kind)
     if (created) {
       setTransient({ [created.id]: { selected: true } })
@@ -317,7 +325,7 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
         {edge && <p>{byId.get(edge.sourceNodeId)?.title} → {byId.get(edge.targetNodeId)?.title}</p>}
         {prompt.kind === 'remove' ? <p>Remove “{event?.title}” and all its connections?</p> :
           <label>{edge ? 'Relationship label' : 'Event title'}
-            <textarea data-focus name="value" defaultValue={edge ? edge.label ?? '' : event?.title} required={!edge} />
+            <textarea onFocus={e => { if (event?.title === 'Untitled event') e.target.select() }} data-focus name="value" defaultValue={edge ? edge.label ?? '' : event?.title} required={!edge} />
           </label>}
         <footer>
           {edge && <Button onClick={() => {
@@ -334,6 +342,11 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
     {(feedback.error || notice || feedback.invalid.length > 0) && <div className="graph-alert" role="alert">
       {feedback.error || notice || 'Finish or cancel pending edits before leaving this case.'}
       {feedback.error && !feedback.conflict && <Button onClick={graph.retry}>Retry</Button>}
+      {feedback.conflict && <Button onClick={() => {
+        if (window.confirm('Reload this case from local storage? Unsaved changes in this case will be discarded.')) {
+          void workspace.reloadActive()
+        }
+      }}>Reload case</Button>}
       {!feedback.error && notice && <Button onClick={() => setNotice('')}>Dismiss</Button>}
     </div>}
   </div>

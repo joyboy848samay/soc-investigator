@@ -1,0 +1,268 @@
+# SOC Investigator UI map
+
+## Navigation index
+
+- [Global shell](#global-shell)
+- [Sidebar navigation](#sidebar-navigation)
+- [Cases screen](#cases-screen)
+- [Investigation canvas](#investigation-canvas)
+- [Node editor](#node-editor)
+- [Output screens](#output-screens)
+- [Library screens](#library-screens)
+- [Backup screen](#backup-screen)
+- [Shared dialogs and controls](#shared-dialogs-and-controls)
+
+See [CODEBASE_MAP.md](CODEBASE_MAP.md) for source responsibilities and [FEATURE_MAP.md](FEATURE_MAP.md) for capability status/limitations.
+
+## Global shell
+
+### Top bar and brand
+
+- Location: `App` in `src/App.tsx`.
+- Elements: SOC Investigator brand button, breadcrumb/current-page text, phase status icon/label.
+- Interaction: brand calls `workspace.navigate(true)`.
+- State: workspace `phase`, `active`, `dashboard`, `page`, `error`, `conflict`, `graph`.
+- Availability: brand disabled when `App.enabled` is false.
+
+### Main shell and warning
+
+- Location: `App` and `src/App.css`.
+- Elements: warning alert, sidebar, main content.
+- Visibility: blocked workspace shows retry message; temporary navigation gates show a concise status reason; initializing/loading shows phase message; otherwise route selection determines content.
+
+### Phase status
+
+- Location: `status` map and `App`.
+- Values: exporting, draft, initializing, loading, ready, opening, saving, saved, failed, blocked.
+- A graph error, conflict, draft, command, loading, or blocked state can disable navigation/actions.
+
+## Sidebar navigation
+
+### Navigation buttons
+
+- Location: `Sidebar` in `src/App.tsx`; layout in `src/App.css`.
+- Buttons: Cases, Investigation, IOC collection, Observations, Significant events, Attachments, Property library, Node templates, Backup and settings.
+- Handler: Cases/Investigation call `workspace.navigate(cases)`; all other buttons call `workspace.visit(label)`.
+- State affected: workspace `dashboard`, `page`, `focusId`.
+- Availability: all require `enabled`; output buttons additionally require `active`; library and backup remain case-independent.
+- Active state: `aria-current` compares button label with derived `current`.
+- Disabled explanation: shell status message identifies loading/opening/saving/exporting/draft, graph save error, or conflict. Output tabs still additionally require an active case.
+
+### Expand/collapse control
+
+- Location: `Sidebar` bottom button.
+- Handler: local `expanded` state toggles the `aside` class and labels.
+- Effect: visual width/labels only; no workspace data change.
+
+## Cases screen
+
+### Case list/search
+
+- Location: `Dashboard` in `src/features/cases/Dashboard.tsx`.
+- Elements: search `SearchField`, grid/list toggle, result count, case cards.
+- Handlers: query updates local `query`; layout button toggles local `list`.
+- State: local query/layout; reads workspace cases/counts/phase/error/conflict.
+
+### New case buttons
+
+- Location: dashboard header and empty state.
+- Handler: `showDialog({ kind: 'create' })` opens `CaseDialog`.
+- Visibility: always on usable dashboard; empty state also appears when no cases.
+
+### Case card/open
+
+- Location: each `article.case` in `Dashboard`.
+- Handler: `controller.open(record.id)`.
+- Effect: loads snapshot, sets active case, attaches graph, leaves dashboard.
+
+### Case actions menu
+
+- Location: `Actions` on each card.
+- Buttons: Open investigation → `open`; Rename/edit → `showDialog({ kind: 'edit', record })`; Delete → `showDialog({ kind: 'delete', record })`.
+- State: case/workspace state after dialog command; dashboard is inert while opening or conflicted.
+
+### Case dialog
+
+- Location: `CaseDialog` in `src/features/cases/CaseDialog.tsx`, shared `Dialog`.
+- Create/edit controls: case name, offense reference, description; submit calls `controller.save`.
+- Delete controls: confirmation, submit calls `controller.remove`.
+- Cancel/close: `controller.dismissError()` then `close`.
+- Availability: form disabled while saving; submit also disabled for conflict; name must contain non-space text.
+
+## Investigation canvas
+
+### Board and event cards
+
+- Location: `Board`/`EventCard` in `src/features/canvas/Canvas.tsx`.
+- Elements: React Flow nodes, handles, relationship edges, background, controls, minimap.
+- State: snapshot nodes/relationships; local transient selection, menu, editors, prompt, notice; graph feedback.
+- Visibility: rendered for active case when graph exists and no output/library/backup page is selected.
+
+### Add node controls
+
+- Location: graph tools, onboarding, pane context menu.
+- Handlers: `add()` → `graph.add`; context menu supplies flow position; template select passes selected `NodeTemplate`.
+- State: queued node/relationship patch, editor list, transient selection, viewport centering.
+- Availability: disabled when graph is locked by error/replay; onboarding appears when no nodes.
+
+### Event card actions
+
+- Location: `EventCard` ellipsis and selected-node quick-child button.
+- Handler: opens `Board` menu or calls child creation.
+- Menu actions: open details, rename, connected child, template child, save structure as template, copy structure, duplicate with values, mark/unmark significant, delete node.
+- Conditions: template actions only when templates exist; save-template disabled when locked/history-blocked; quick child only when selected.
+
+### Canvas movement/history/tools
+
+- Location: `Board` graph tools and React Flow callbacks.
+- Interactions: drag nodes → `graph.move`; connect → `graph.connect`; edge double-click/context → relationship dialog; pan/zoom end → `graph.viewport`; undo/redo/save-now → graph history/flush.
+- Keyboard: Escape clears menu/selection; Ctrl/Cmd+Z and Shift+Z invoke undo/redo unless editing another input.
+- Availability: node dragging/connecting disabled when graph feedback has error/replaying; history buttons disabled for pending/invalid work.
+- Conflict recovery: graph alert offers Reload case only for revision conflicts. It asks for confirmation that unsaved edits will be discarded, then calls `workspace.reloadActive()` to reload under the current repository session and clear the conflict on success.
+
+### Floating node windows
+
+- Location: `FloatingWindow` in `src/components/FloatingWindow.tsx`, created by `Board`.
+- Controls: drag header, resize corner, minimize, maximize/restore, close, focus.
+- State: local editor order/layer/minimized state in `Board`; node edits go to `Graph`.
+- Conditions: close is prevented when that node has invalid pending fields; minimized editors appear in the dock.
+
+## Node editor
+
+### Event header
+
+- Location: `NodeEditor` in `src/features/canvas/NodeEditor.tsx`.
+- Elements: `EventTypeInput`, Significant button, title textarea.
+- Handlers: event type/title/significant graph updates; `Draft` manages invalid text.
+- State: node properties through graph queue; invalid keys in graph feedback.
+
+### Timestamp editor
+
+- Location: `Timestamp` under NodeEditor event time.
+- Open: Edit time button.
+- Controls: text date/time, native datetime picker, timezone input/datalist, Apply time, Set unknown, Cancel.
+- State: local editing/raw/zone; graph eventTime and invalid dirty key; preferred zone in local storage.
+
+### Editor tabs
+
+- Location: `NodeEditor` `tabs` array.
+- Tabs: Properties, Observations, Attachments, Relationships.
+- Handler: local `select(name)`.
+- Counts: property counts by semantic section, attachment count from snapshot, relationship count.
+
+### Properties tab
+
+- Location: NodeEditor when tab is Properties.
+- Controls: library field select, Add property, Extract fields; `PropertyRow` list.
+- Handlers: create blank/library field and `graph.property`; extraction opens `Extract`.
+- Visibility: evidence definitions are filtered from the add-library list; each property row is shown only for its mapped section.
+
+### Observations tab
+
+- Location: NodeEditor when tab is Observations.
+- Control: Add observation button.
+- Handler: adds blank longText observation through graph.
+- Limitation: validation restricts observation role to text/longText.
+
+### Attachments tab
+
+- Location: NodeEditor when tab is Attachments.
+- Component: `Attachments`.
+- Interactions: picker/drop, image preview, description edit, download, remove.
+- State: graph attachment patches and snapshot/pending feedback.
+
+### Relationships tab
+
+- Location: NodeEditor when tab is Relationships.
+- Elements: related-event buttons and Edit relationship buttons.
+- Handlers: related event `open(id)`; edge callback opens Board relationship dialog.
+- State: no direct mutation until relationship dialog action.
+
+### Property row/draft
+
+- Location: internal `PropertyRow`/`Draft` in NodeEditor.
+- Interactions: value editing, IOC marking/copying/removal and suggestions as implemented by the row.
+- State: valid values project through graph; incomplete values remain local draft and mark graph invalid; closing/navigation is blocked while invalid.
+
+### Extraction panel
+
+- Location: `Extract` in `src/features/canvas/Extract.tsx`.
+- Controls: payload source select, payload textarea, Preview fields, candidate checkboxes/name/type, Add selected fields, Cancel.
+- Handlers: `extractFields`, `insertExtracted`, `graph.update`; source changes mark extraction draft invalid.
+- Visibility: rendered from Properties tab while extraction is open.
+
+## Output screens
+
+### IOC collection / Observations / Significant events
+
+- Location: `Outputs` in `src/features/Outputs.tsx`.
+- Common controls: page heading, search field, status, source buttons.
+- IOC: type select; derived grouped indicators.
+- Source interaction: `Source` calls `workspace.focus(node.id)` and returns to canvas/editor focus.
+- State: reads active snapshot/graph; search/type/status are local; no direct persistence except attachment page.
+
+### Attachments output
+
+- Location: `Outputs` when page is Attachments.
+- Controls: Undo, Redo, graph error/retry, case attachment dropzone, per-node attachment sections, legacy reference search when references exist.
+- Handlers: graph history/retry; `Attachments` handles files; Source focuses nodes.
+- Availability: page requires active case and graph; graph feedback controls pending/history buttons.
+
+## Library screens
+
+### Property library / Node templates
+
+- Location: `Library` in `src/features/Library.tsx`; selected by `templates` prop.
+- Elements: heading, New button, search, empty state, template cards or definition table, edit/delete icon buttons.
+- State: records read from workspace store; query/form are local.
+- Handlers: New/edit/delete set `FormState`; dialog calls workspace `definition`/`template`.
+
+### Library dialog
+
+- Location: internal `LibraryDialog`.
+- Controls: name, event type (templates), description (templates), library-field select, Custom field, field name/type/role inputs, remove field, Cancel, Save/Delete.
+- Handlers: validation functions, `workspace.template`/`workspace.definition`; `EventTypeInput` loads custom types.
+- Conditions: delete shows confirmation; form disabled while saving; evidence fields/roles are filtered according to current field type.
+
+### Save template dialog
+
+- Location: `SaveTemplate` invoked from Canvas menu; delegates to `LibraryDialog` with a generated template from `newTemplate(source)`.
+- State: creates a node template through workspace command; close returns to canvas.
+
+## Backup screen
+
+### Export workspace
+
+- Location: `Backup` in `src/features/Backup.tsx`.
+- Button: Export workspace → `workspace.exportBackup()` → `downloadBackup()`.
+- Availability: disabled while reading/exporting/saving; errors shown locally.
+
+### Restore workspace
+
+- Location: Backup file label/input and confirmation `Dialog`.
+- Flow: choose file → `readLocalFile` → `parseBackup` → preview counts → Replace workspace → `workspace.restoreBackup`.
+- Conditions: input/buttons disabled while reading/saving/exporting; confirmation warns replacement is destructive; Cancel clears preview/error and dismisses workspace error.
+
+## Shared dialogs and controls
+
+### `Dialog`
+
+- Location: `src/components/ui.tsx`.
+- Behavior: native `showModal`, backdrop, labelled heading, data-focus autofocus, close button, Escape cancellation unless busy.
+
+### `Button`, `IconButton`, `SearchField`, `Message`
+
+- Location: `src/components/ui.tsx`.
+- Behavior: standardized button styling/type, icon labels/titles, controlled search input, and empty/status message layout.
+
+### Case `Actions` popover
+
+- Location: `src/components/ui.tsx`.
+- Behavior: native popover anchored to case action trigger, positioned on toggle, focus-managed, hides on outside blur, executes supplied action.
+
+### CSS-controlled interface
+
+- `src/index.css`: global controls/dialog/popover primitives.
+- `src/App.css`: shell/sidebar/dashboard/library/output/attachment layout and responsive behavior.
+- `src/features/canvas/Canvas.css`: graph/editor/menu/dock visuals.
+- Styling does not itself change application state; availability is primarily React `disabled`, `hidden`, `inert`, `aria-current`, and conditional rendering.

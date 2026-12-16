@@ -1,0 +1,153 @@
+# SOC Investigator feature map
+
+## Navigation index
+
+- [Workspace and navigation](#workspace-and-navigation)
+- [Case management](#case-management)
+- [Investigation canvas](#investigation-canvas)
+- [Event editing](#event-editing)
+- [Outputs and evidence](#outputs-and-evidence)
+- [Libraries and event types](#libraries-and-event-types)
+- [Attachments](#attachments)
+- [Backup and restore](#backup-and-restore)
+- [Validation, persistence and safety](#validation-persistence-and-safety)
+- [Implementation status](#implementation-status)
+
+See [CODEBASE_MAP.md](CODEBASE_MAP.md) for file responsibilities and [UI_MAP.md](UI_MAP.md) for interaction-level mapping.
+
+## Workspace and navigation
+
+### Workspace startup and lifecycle
+
+`main.tsx`, `bootstrap.ts`, `workspace.ts`, `repositories.ts`, `workspaceLock.ts` initialize a local session, acquire an exclusive Web Lock, open Dexie, load cases/library/last case, and publish phase/status. Page lifecycle handlers stop/restart on page hide/show and flush drafts when hidden/unloading. Failure is represented as a blocked workspace with a retry action.
+
+### Sidebar navigation
+
+`App.Sidebar` exposes Cases, Investigation, IOC collection, Observations, Significant events, Attachments, Property library, Node templates, and Backup and settings. `workspace.navigate` selects dashboard/canvas; `workspace.visit` selects a page; `workspace.focus` returns from output to a node. Output tabs require an active case; library and backup pages do not. A shell status message explains temporary navigation gates. Graph conflicts expose a confirmed Reload case action that reloads from durable storage under the existing workspace lock.
+
+### Status and gating
+
+`App` maps workspace phases to status labels/icons. `workspace.available` requires repositories, no command/graph busy state, and a ready/saved/failed phase. `Graph.feedback` tracks pending, invalid, replaying, undo/redo, errors, and conflicts; the UI uses it to disable or block actions.
+
+## Case management
+
+### Dashboard
+
+`features/cases/Dashboard.tsx` lists cases newest first, searches name/reference/description, switches grid/list layout, opens a case, and shows node counts. Empty and no-match states use `Message`.
+
+### Create, edit, delete
+
+`CaseDialog` validates a nonblank case name and invokes `WorkspaceController.save` or `remove`. New cases create an empty snapshot; edits preserve the case identity/revision flow; deletion removes case-owned records through persistence. Delete confirmation says nodes, relationships, attachments, and legacy references are removed.
+
+### Last-case resume
+
+`bootstrap.ts` and `workspace.ts` store only the last case ID in local storage. Startup resumes it only if it still exists; otherwise the preference is cleared.
+
+## Investigation canvas
+
+### Board rendering and navigation
+
+`features/canvas/Canvas.tsx` renders nodes and directed relationships through React Flow, preserves the case viewport, supports pan/zoom/minimap/controls, selection, context menus, double-click editors, and keyboard Escape/undo/redo. `FloatingWindow` manages overlapping editor windows.
+
+### Node creation and copying
+
+Canvas buttons/context menus create manual nodes, connected child nodes, template nodes, structure copies, or duplicates. `Graph.add` places nodes and optionally creates a relationship; `domain/nodeFactory.ts:createNode` validates provenance and controls which duplicate values survive.
+
+### Node movement and relationships
+
+Dragging calls `Graph.move`; viewport changes call `Graph.viewport`. Connect creates association edges; edge menus/dialogs edit labels or disconnect. Self-links and duplicate directed pairs are rejected by validation/repository checks.
+
+### Significant events and IOC markers
+
+Event menus and editor controls toggle `significant`; `NodeEditor`/`PropertyRow` can mark supported property values as IOC. `validateNode` clears IOC markers when a marked field’s value/type/role changes.
+
+## Event editing
+
+### Event details
+
+`NodeEditor` edits title, event type, event time, significant state, and property fields. `Draft` allows incomplete user input without projecting invalid data into the graph; invalid keys prevent unsafe navigation/closing until resolved or cancelled.
+
+### Properties and observations
+
+Fields are added manually or from definitions. Observation fields are restricted by validation to text/longText and appear on the Observations tab. Property values use `parseValue`, `validPropertyValue`, and graph updates.
+
+### Suggestions
+
+`features/canvas/fields.ts:suggestionCounts`/`suggestions` offer same-case, same-type/role/name or definition suggestions while excluding sensitive-looking fields/values and non-suggestible types.
+
+### Event time
+
+`Timestamp` and `domain/time.ts` support exact times, unknown time, ISO/month-day input, UTC/local/explicit offsets, original text/source zone, and a saved preferred timezone. Approximate time is modeled and formatted, but this editor visibly creates exact or unknown values.
+
+### Payload extraction
+
+`Extract` plus `domain/extraction.ts` supports bounded JSON, XML, colon lines, and key/value payloads. It previews candidates, allows selection/name/type edits, maps matching definitions, adds parsed fields, and preserves pasted payload as a raw long-text field. Unsupported/invalid formats produce panel errors.
+
+## Outputs and evidence
+
+### IOC collection
+
+`Outputs` uses `domain/outputs.ts:outputs` to group marked string IOC values by type and normalization (IPv6 hostname form, lower-case hostnames/hashes). Search/type filters apply; each source button focuses the originating node.
+
+### Observations
+
+Shows property instances with semantic role `observation`, preserving original value and source-node navigation.
+
+### Significant events
+
+Shows nodes marked significant and their field/IOC counts, with source-node navigation.
+
+### Evidence references
+
+The current UI names the fourth output page `Attachments`; legacy evidence references are still modeled, validated, persisted, included in backup, and shown on the Attachments output when present. `Graph.evidence` creates a reference and links a node with an evidence property; `deleteEvidence` requires all links to be removed first. `Outputs` computes/display legacy references, but there is no separate evidence-navigation tab in the current source.
+
+### Attachments output
+
+`Outputs` renders case-level and node-level attachments, upload/drop, undo/redo, graph errors, and legacy references. It is the only output page explicitly integrated with attachment editing and graph writes.
+
+## Libraries and event types
+
+### Property library
+
+`Library` with `templates=false` lists/searches/creates/edits/deletes `PropertyDefinition` records via workspace commands. Definitions carry name, data type, and semantic role.
+
+### Node templates
+
+`Library` with `templates=true` lists/searches/creates/edits/deletes `NodeTemplate` records. Templates contain description, optional event type, and reusable field snapshots. Canvas `SaveTemplate` creates a template from an event; template selection creates nodes.
+
+### Event-type suggestions
+
+`EventTypeInput` provides fixed categories plus persisted custom event types loaded by `workspace.eventTypes`. Editing an existing node commits through `NodeEditor.EventType`; template entry currently supplies load/change without a commit callback.
+
+## Attachments
+
+`Attachments` supports multi-file picker and drag/drop, case-level or node-level ownership, image preview/enlarge, download, description edit, removal, pending display, and local blob reads. `Graph.attach` validates an 8 MiB/file metadata limit and queues blob contents; repositories persist metadata and blobs. Deleting a node removes its attachments and blobs in persistence.
+
+## Backup and restore
+
+`Backup` reads local files, validates/parses backup JSON, previews counts, exports downloadable JSON, and restores the complete workspace after the dialog confirmation. `domain/backup.ts` enforces 25 MiB, 50,000-record, nesting/text/field limits, ownership, IDs, attachment base64, and version 1/2 envelopes. `repositories.ts` performs durable export/restore.
+
+## Validation, persistence and safety
+
+### Runtime validation
+
+`domain/validation.ts` rejects malformed plain-object/array shapes, invalid IDs/timestamps/revisions, invalid values, role/type combinations, foreign evidence, self relationships, duplicate property IDs, invalid IOC markers, and oversized attachments.
+
+### Durable truth and case isolation
+
+`persistence/db.ts` defines Dexie stores and migrations. `repositories.ts` scopes case records, checks ownership, validates every write, increments case revisions, handles graph commits transactionally, and detects stale revisions.
+
+### Graph queue and history
+
+`Graph` projects patches immediately for UI responsiveness, queues writes, groups adjacent typing edits, flushes delayed writes, persists viewport changes, and maintains up to 50 undo entries. Attachment deletion captures blob bytes before commit for replay.
+
+### Workspace exclusivity
+
+`workspaceLock.ts` uses an exclusive Web Lock, admits writes only while the session is held, waits for pending writes, and surfaces unavailable/occupied/released states.
+
+## Implementation status
+
+- Implemented in source: local case/canvas workflow, navigation, graph editing, relationships, properties, observations, IOC/significant outputs, attachments, property/template libraries, event types, extraction, timestamps, backup/restore, validation, Dexie persistence, revision conflict handling, and Web Lock lifecycle.
+- Compatibility/runtime behavior is not established by source inspection: browser support for native `dialog`, `popover`, `inert`, `Array.prototype.with`, Web Locks, React Flow APIs, and related platform/library behavior requires runtime verification.
+- Legacy evidence remains implemented in the model/domain/persistence and is surfaced under Attachments; a separate evidence screen is not implemented in the current source.
+- Static assets exist but are not referenced by inspected application source.

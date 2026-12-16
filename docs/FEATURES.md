@@ -25,14 +25,15 @@ The application complements existing SIEM platforms. It does not replace their l
 - SP-02: Provide a reusable global property library.
 - SP-03: Provide case-specific value suggestions.
 - SP-04: Allow analysts to mark individual property values as IOCs.
-- SP-05: Support observations and evidence references.
+- SP-05: Support observations, optional case and node attachments, and existing legacy references.
 
 ## AP — Analyst Productivity
 
+- Preview selected fields from pasted JSON, XML or key-value text. Support reusable event types and timezone-aware manual entry.
 - AP-01: Support reusable node templates.
 - AP-02: Save existing node structures as templates.
 - AP-03: Copy node structures without copying investigation values.
-- AP-04: Duplicate nodes with their values.
+- AP-04: Duplicate ordinary values with their IOC markings and reset event-specific information.
 
 ## IO — Investigation Outputs
 

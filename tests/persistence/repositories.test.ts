@@ -68,6 +68,33 @@ describe('Investigation persistence', () => {
     return withInvestigationPersistence(use, { name, locks, clock: () => clock })
   }
 
+  it('upgrades the original database under lock and preserves linked legacy records', async () => {
+    const old = new Dexie(name)
+    old.version(1).stores({
+      cases: 'id, updatedAt', nodes: 'id, caseId, [caseId+updatedAt]',
+      relationships: 'id, caseId, [caseId+sourceNodeId], [caseId+targetNodeId]',
+      evidenceReferences: 'id, caseId, [caseId+updatedAt]', propertyDefinitions: 'id, updatedAt', nodeTemplates: 'id, updatedAt',
+    })
+    const record = { ...metadata(), name: 'Legacy', revision: 0, viewport: { x: 0, y: 0, zoom: 1 }, description: '', offenseReference: null }
+    const ref = evidence(record.id)
+    const event = { ...node(record.id, [linkTo(ref.id)]), eventType: 'Legacy type' }
+    await old.table('cases').add(record)
+    await old.table('evidenceReferences').add(ref)
+    await old.table('nodes').add(event)
+    old.close()
+    await workspace(async repo => {
+      expect(await repo.cases.load(record.id)).toMatchObject({ nodes: [event], evidenceReferences: [ref], attachments: [] })
+      expect(await repo.eventTypes()).toContain(event.eventType)
+      const backup = JSON.parse(await repo.exportBackup())
+      delete backup.data.attachments
+      delete backup.data.eventTypes
+      backup.formatVersion = backup.databaseSchemaVersion = 1
+      await repo.restoreBackup(JSON.stringify(backup))
+      expect(await repo.nodes.get(record.id, event.id)).toEqual(event)
+      expect(await repo.eventTypes()).toContain(event.eventType)
+    })
+  })
+
   it('creates, reads, updates, reopens and deletes cases with revision checks', async () => {
     const initial = await workspace(async ({ cases }) => {
       await expect(cases.create({ name: '   ' })).rejects.toThrow('Invalid case')
@@ -93,7 +120,7 @@ describe('Investigation persistence', () => {
 
     await workspace(async ({ cases }) => {
       expect(await cases.load(initial.id)).toEqual({
-        case: initial, nodes: [], relationships: [], evidenceReferences: [],
+        case: initial, attachments: [], nodes: [], relationships: [], evidenceReferences: [],
       })
       await cases.delete(initial.id, 1)
       expect(await cases.load(initial.id)).toBeUndefined()
@@ -212,7 +239,7 @@ describe('Investigation persistence', () => {
       expect(await evidenceReferences.list(record.id)).toEqual([])
       expect(await nodes.list(otherCase.id)).toEqual([otherCaseNode])
       expect(await nodeTemplates.get(template.id)).toEqual(template)
-      expect(await propertyDefinitions.list()).toHaveLength(8)
+      expect(await propertyDefinitions.list()).toHaveLength(7)
     })
   })
 
@@ -241,7 +268,7 @@ describe('Investigation persistence', () => {
     const saved = await workspace(async ({ cases, nodes, propertyDefinitions, nodeTemplates }) => {
       const fields = await propertyDefinitions.list()
       expect(fields.map(field => field.name).sort()).toEqual([
-        'Destination IP', 'Destination Port', 'Evidence', 'File Hash',
+        'Destination IP', 'Destination Port', 'File Hash',
         'Hostname', 'Observation', 'Source IP', 'Username',
       ])
       const definition = fields.find(field => field.name === 'Source IP')!
@@ -270,7 +297,7 @@ describe('Investigation persistence', () => {
 
     await workspace(async ({ nodes, propertyDefinitions, nodeTemplates }) => {
       expect(await propertyDefinitions.get(saved.definition.id)).toBeUndefined()
-      expect(await propertyDefinitions.list()).toHaveLength(8)
+      expect(await propertyDefinitions.list()).toHaveLength(7)
       expect(await propertyDefinitions.get(saved.custom.id)).toEqual(saved.custom)
       expect(await nodeTemplates.get(saved.template.id)).toBeUndefined()
       expect(await nodes.get(saved.fromTemplate.caseId, saved.fromTemplate.id)).toEqual(saved.fromTemplate)

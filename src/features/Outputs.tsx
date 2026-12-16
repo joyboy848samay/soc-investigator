@@ -1,3 +1,6 @@
+import { useStore } from 'zustand'
+import { Attachments } from './Attachments'
+import type { Graph } from '../application/graph'
 import { useMemo, useState } from 'react'
 import { ArrowUpRight, Copy, Search } from 'lucide-react'
 import { workspace } from '../app/bootstrap'
@@ -12,7 +15,7 @@ const titles = {
   'IOC collection': ['Indicators of compromise', 'Values explicitly marked in this investigation.'],
   Observations: ['Investigation observations', 'Analyst notes in their original event context.'],
   'Significant events': ['Significant events', 'Events explicitly bookmarked during this investigation.'],
-  Evidence: ['Evidence references', 'Local citations and the events that reference them.'],
+  Attachments: ['Attachments', 'Case files and attachments from individual events.'],
 }
 
 function Source({ node }: { node: InvestigationNode }) {
@@ -22,7 +25,9 @@ function Source({ node }: { node: InvestigationNode }) {
   </button>
 }
 
-export function Outputs({ page, snapshot }: { page: OutputPage; snapshot: CaseSnapshot }) {
+export function Outputs({ page, snapshot, graph }: { graph: Graph; page: OutputPage; snapshot: CaseSnapshot }) {
+  const feedback = useStore(graph.feedback)
+  const { pending } = feedback
   const { nodes, evidenceReferences } = snapshot
   const id = snapshot.case.id
   const { indicators, observations, significant, evidence } = useMemo(() =>
@@ -84,14 +89,26 @@ export function Outputs({ page, snapshot }: { page: OutputPage; snapshot: CaseSn
 
   return <div className="page"><div className="page-inner">
     <header className="page-head"><div><h1>{title}</h1><p>{subtitle}</p></div></header>
-    <div className="search-row">
-      <SearchField value={query} change={search} label={'Search ' + page.toLowerCase()} />
+    {page === 'Attachments' && <>
+      <div className="editor-row">
+        <button className="button" disabled={pending || !feedback.undo} onClick={() => graph.history('undo')}>Undo</button>
+        <button className="button" disabled={pending || !feedback.redo} onClick={() => graph.history('redo')}>Redo</button>
+      </div>
+      {feedback.error && <p role="alert">{feedback.error} {!feedback.conflict && <button onClick={() => graph.retry()}>Retry</button>}</p>}
+      <h2>Case attachments</h2><Attachments files={snapshot.attachments} graph={graph} pending={pending} nodeId={null}/>
+      {nodes.filter(node => snapshot.attachments.some(f => f.nodeId === node.id)).map(node => <section key={node.id}>
+        <Source node={node}/><Attachments files={snapshot.attachments} graph={graph} pending={pending} nodeId={node.id}/>
+      </section>)}
+      {evidence.length > 0 && <h2>Legacy references</h2>}
+    </>}
+    {(page !== 'Attachments' || evidence.length > 0) && <div className="search-row">
+      <SearchField value={query} change={search} label={page === 'Attachments' ? 'Search legacy references' : 'Search ' + page.toLowerCase()} />
       {page === 'IOC collection' && <select value={type} aria-label="Filter by data type" onChange={e => filter(e.target.value)}>
         <option value="">All types</option>
         {[...new Set(indicators.map(group => group[0].field.dataType))].map(item => <option key={item}>{item}</option>)}
       </select>}
-    </div>
+    </div>}
     <p role="status">{status}</p>
-    {results.length ? results : <Message icon={Search} title={term || type ? 'No matches' : 'No entries yet'} />}
+    {results.length ? results : page !== 'Attachments' && <Message icon={Search} title={term || type ? 'No matches' : 'No entries yet'} />}
   </div></div>
 }

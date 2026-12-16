@@ -14,7 +14,7 @@ Scope: V1 smart manual investigation workspace. This document is a contract for 
 
 ## 2. Conventions
 
-IDs are UUID strings generated with `crypto.randomUUID()` (injectable in tests). Never use array offsets, labels or React Flow temporary IDs as domain IDs. All persisted objects use JSON-compatible values, finite numbers, and no functions, DOM objects, Map/Set or undefined values; optional fields may be omitted. Use null for explicitly unknown/unset values. Timestamps used for application bookkeeping are UTC epoch milliseconds. Distinguish event occurrence time from record creation, observation/discovery and future capture times. `createdAt` is immutable; `updatedAt` changes on committed edits.
+IDs are UUID strings generated with `crypto.randomUUID()` (injectable in tests). Never use array offsets, labels or React Flow temporary IDs as domain IDs. Domain records use JSON-compatible values, finite numbers, and no functions, DOM objects, Map/Set or undefined values; optional fields may be omitted. Use null for explicitly unknown/unset values. Timestamps used for application bookkeeping are UTC epoch milliseconds. Distinguish event occurrence time from record creation, observation/discovery and future capture times. `createdAt` is immutable; `updatedAt` changes on committed edits.
 
 The TypeScript shapes below specify logical persisted data. Implement runtime validation for untrusted inputs and imports; TypeScript alone is not validation. Do not install extra libraries without approval. Use browser-safe text rendering, never HTML interpretation or execution of investigation data.
 
@@ -33,6 +33,8 @@ Database name: `soc-investigator`. Initial database schema version: 1. Product r
   nodeTemplates: 'id, updatedAt'
 }
 ```
+
+Schema version 2 adds `attachments` (id, caseId, [caseId+nodeId]), `contents` (id) and global `eventTypes` (name). Attachment metadata records contain filename, mediaType, byte size, optional description represented by an empty string, owning case, nullable node ID and record metadata. The separate contents store holds a Blob under the same ID. Node and case deletion remove owned metadata and bytes atomically. Upgrading preserves legacy references and registers existing node and template event types.
 
 All IDs are primary keys. Do not add indexes speculatively. Nested properties are embedded in nodes and are queried in memory within the loaded case in V1; later add a derived index or separate store if profiling justifies it. IndexedDB does not enforce foreign keys: repositories must enforce ownership, referential integrity and transactional deletes. Do not index booleans, nulls or object values. No store may contain executable payloads or renderer state.
 
@@ -127,11 +129,11 @@ Arrow direction is the analyst's chosen graph orientation, not proof of causalit
 | description | string, default empty |
 | createdAt, updatedAt | UTC ms |
 
-An evidence reference is a pointer or citation, not an acquired or verified forensic artifact. A node references it through an evidenceRef property. Multiple nodes may reference the same record within one case. No attachment bytes, hashes of acquired files, chain-of-custody claims, automatic fetching or external network access in V1. Treat locators as untrusted text; only explicitly approved HTTP(S) links may open after analyst action. Never read local file paths automatically. Unlinking a property does not delete the evidence record; deleting a referenced evidence record is blocked until references are removed. Retain unreferenced records until explicit deletion or case deletion. UI may offer basic list/edit/delete as part of reference handling, not a full evidence manager.
+An evidence reference is a pointer or citation, not an acquired or verified forensic artifact. A node references it through an evidenceRef property. Multiple nodes may reference the same record within one case. Legacy references remain readable after migration. New file attachments use separate metadata and content stores. Treat locators as untrusted text; only explicitly approved HTTP(S) links may open after analyst action. Never read local file paths automatically. Unlinking a property does not delete the evidence record; deleting a referenced evidence record is blocked until references are removed. Retain unreferenced records until explicit deletion or case deletion. UI may offer basic list/edit/delete as part of reference handling, not a full evidence manager.
 
 ### 4.6 Global reusable structures
 
-**PropertyDefinition:** `id`, `name`, `dataType`, `semanticRole`, `createdAt`, `updatedAt`. No value, caseId, evidence IDs or IOC flag. Seed common fields: Source IP, Destination IP, Username, Hostname, Destination Port, File Hash, Observation, Evidence. Seed idempotently, with stable IDs or equivalent migration logic; do not restore deliberately deleted entries every startup. User can create custom definitions and edit/delete them; old node instances remain valid via snapshots.
+**PropertyDefinition:** `id`, `name`, `dataType`, `semanticRole`, `createdAt`, `updatedAt`. No value, caseId, evidence IDs or IOC flag. Seed common fields: Source IP, Destination IP, Username, Hostname, Destination Port, File Hash and Observation. Seed idempotently, with stable IDs or equivalent migration logic; do not restore deliberately deleted entries every startup. User can create custom definitions and edit/delete them; old node instances remain valid via snapshots.
 
 **NodeTemplate:** `id`, `name`, `description`, `eventType` (nullable), `fields` (ordered array of `{definitionId:string|null,name:string,dataType:DataType,semanticRole:SemanticRole}` snapshots), `createdAt`, `updatedAt`. No values, case IDs, IOC flags, actual evidence references, positions, relationships or source event IDs. Saving a node as template asks for a reusable template name (do not automatically copy sensitive case title/description). Template instantiation creates a new node and new property IDs with null values, unknown eventTime and significant=false. Editing/deleting a template does not mutate existing nodes. Templates remain usable even if a definition is deleted. Basic starter templates may use generic fields for authentication, network connection, process and file activity.
 
@@ -149,7 +151,7 @@ type EventTime =
 
 ## 5. Creation, copy and mutation rules
 
-All four node creation routes use one domain creation service: blank/manual, instantiate template, copy structure, duplicate with values. Assign fresh node and property IDs every time. No connections copied in V1. Copy structure copies only category and field snapshots; no values, evidence links, IOC markers, time, or significance. Duplicate with values copies typed field values (including observation text and existing same-case evidence references) and eventTime, but resets IOC markers and significance to prevent implicit new investigative assertions. Use a clearly indicated copy title, new position and provenance pointing to source node. Copy/duplicate are within the active case only. Creating a global template from any node strips all investigation values. Explicitly warn that duplicated evidence references point to the same source, not independently acquired evidence.
+All four node creation routes use one domain creation service: blank/manual, instantiate template, copy structure, duplicate with values. Assign fresh node and property IDs every time. No connections copied in V1. Copy structure copies only category and field snapshots; no values, evidence links, IOC markers, time, or significance. Duplicate with values retains the event title, category, ordinary values and their explicit IOC markers. It clears significance, event time, datetime values, observations, legacy evidence links, attachments and longText values flagged rawPayload. Use the original title on duplication and a copy suffix for a structure copy, new position and provenance pointing to source node. Copy/duplicate are within the active case only. Creating a global template from any node strips all investigation values.
 
 No mutation should bypass the repository/command boundary. A graph edit (node/field/relationship/evidence edit, move, significant flag, etc.) must verify case existence, record ownership and any reference targets. Use a transaction spanning all affected stores and cases; validate first, then commit all or nothing. Use a single shared ID namespace per entity type; never accept a foreign ID as a valid target merely because it exists.
 
@@ -188,6 +190,8 @@ V1 supports a full-workspace JSON backup (one file for all cases, graph records,
 }
 ```
 
+Version 2 adds attachments with validated base64 contents and reusable event type names. V1 backups remain restorable. Datetime property instances may carry timeSource with originalText and sourceZone; longText fields may carry rawPayload.
+
 Export after flushing pending edits, using a consistent read transaction. Restore is explicit replace-all, not silent merge. Warn that all local investigations and reusable structures will be replaced; offer current backup first. Read locally, impose documented reasonable file/record/field limits, parse and validate the entire document (format/version, shapes, types, unique IDs, cross-case references, graph invariants, IOC eligibility, timestamps) before modifying anything. Reject unsupported newer versions and malformed data. Apply validated data in one read/write transaction across all stores; if failure, leave current data unchanged. Reset UI/history and reload after successful restore. Never send backups to an external service. JSON backups are plaintext, potentially sensitive; local storage is not encryption at rest. Browser data/extension uninstall or profile deletion can destroy data. No claim of tamper-evident forensic backup.
 
 ## 9. Future-version compatibility
@@ -219,7 +223,7 @@ Minimum acceptance tests tied to FEATURES.md:
 
 ## 11. Decisions and limitations
 
-These technical defaults are selected to fit the one-week V1 target: embedded node properties, six object stores, graph rather than strict tree, conservative duplicate/IOC policy, one-case edit history, JSON replace-all backup and optimistic concurrency instead of collaboration. Exact UI layout and implementation modules are defined in later architecture/task documents. No benchmark or real QRadar DOM testing has been performed. Data model is designed for extension, not a promise that migrations will never be necessary.
+These technical defaults are selected to fit the one-week V1 target: embedded node properties, versioned object stores, graph rather than strict tree, conservative duplicate/IOC policy, one-case edit history, JSON replace-all backup and optimistic concurrency instead of collaboration. Exact UI layout and implementation modules are defined in later architecture/task documents. No benchmark or real QRadar DOM testing has been performed. Data model is designed for extension, not a promise that migrations will never be necessary.
 
 ## Technical references
 

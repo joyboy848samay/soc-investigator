@@ -74,7 +74,7 @@ describe('Investigation domain', () => {
       eventTime: { kind: 'unknown' }, significant: false, properties: [{ value: null, ioc: null }],
     })
     expect(duplicate).toMatchObject({
-      eventTime: source.eventTime, significant: false, properties: [{ value: 'synthetic-test', ioc: null }],
+      title: source.title, eventTime: { kind: 'unknown' }, significant: false, properties: [{ value: 'synthetic-test', ioc: { markedAt: now } }],
     })
     expect(new Set([source, copy, duplicate].map(record => record.id)).size).toBe(3)
     expect(new Set([source, copy, duplicate].map(record => record.properties[0]?.id)).size).toBe(3)

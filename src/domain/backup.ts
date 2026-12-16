@@ -1,10 +1,12 @@
-import type { EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PropertyDefinition, Relationship } from './model'
+import type { Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PropertyDefinition, Relationship } from './model'
 import {
-  requireValid, timestamp, validateCase, validateEvidenceReference, validateNode, validateNodeTemplate,
+  requireValid, timestamp, validateAttachment, validateCase, validateEvidenceReference, validateNode, validateNodeTemplate,
   validatePropertyDefinition, validateRelationship,
 } from './validation'
 
 export interface WorkspaceData {
+  attachments?: (Attachment & { base64: string })[]
+  eventTypes?: string[]
   cases: InvestigationCase[]
   nodes: InvestigationNode[]
   relationships: Relationship[]
@@ -19,7 +21,7 @@ const validators = {
   evidenceReferences: validateEvidenceReference, propertyDefinitions: validatePropertyDefinition,
   nodeTemplates: validateNodeTemplate,
 }
-export const stores = Object.keys(validators) as (keyof WorkspaceData)[]
+export const stores = Object.keys(validators) as (keyof typeof validators)[]
 
 function exactKeys(value: unknown, keys: string[]): asserts value is Record<string, unknown> {
   requireValid(value && typeof value === 'object' && !Array.isArray(value)
@@ -36,8 +38,8 @@ function limits(value: unknown, depth = 0) {
   }
 }
 
-function validateData(input: unknown): asserts input is WorkspaceData {
-  exactKeys(input, stores)
+function validateData(input: unknown, extended: boolean): asserts input is WorkspaceData {
+  exactKeys(input, extended ? [...stores, 'attachments', 'eventTypes'] : stores)
   let count = 0
   for (const key of stores) {
     const records = input[key]
@@ -69,6 +71,22 @@ function validateData(input: unknown): asserts input is WorkspaceData {
       }
     }
   }
+  if (extended) {
+    requireValid(Array.isArray(data.attachments) && Array.isArray(data.eventTypes), 'Invalid workspace collections')
+    requireValid(count + data.attachments.length + data.eventTypes.length <= 50000, 'More than 50,000 records')
+    const ids = new Set<string>()
+    for (const { base64, ...file } of data.attachments) {
+      validateAttachment(file)
+      limits(file)
+      requireValid(!ids.has(file.id) && cases.has(file.caseId)
+        && (file.nodeId === null || owners.get(file.nodeId) === file.caseId), 'Invalid attachment ownership or ID')
+      ids.add(file.id)
+      requireValid(typeof base64 === 'string' && base64.length === Math.ceil(file.size / 3) * 4
+        && btoa(atob(base64)) === base64 && atob(base64).length === file.size, 'Invalid attachment contents')
+    }
+    requireValid(data.eventTypes.every(name => typeof name === 'string' && name.trim() && name.length <= 100000)
+      && new Set(data.eventTypes).size === data.eventTypes.length, 'Invalid event types')
+  }
   const pairs = new Set<string>()
   for (const edge of data.relationships) {
     requireValid(owners.get(edge.sourceNodeId) === edge.caseId && owners.get(edge.targetNodeId) === edge.caseId,
@@ -84,9 +102,10 @@ function checkSize(json: string) {
 }
 
 export function encodeBackup(data: WorkspaceData) {
-  validateData(data)
+  const version = data.attachments || data.eventTypes ? 2 : 1
+  validateData(data, version === 2)
   const json = JSON.stringify({
-    format: 'soc-investigator-backup', formatVersion: 1, databaseSchemaVersion: 1, exportedAt: Date.now(), data,
+    format: 'soc-investigator-backup', formatVersion: version, databaseSchemaVersion: version, exportedAt: Date.now(), data,
   })
   checkSize(json)
   return json
@@ -96,8 +115,8 @@ export function parseBackup(json: string): WorkspaceData {
   checkSize(json)
   const document: unknown = JSON.parse(json)
   exactKeys(document, ['format', 'formatVersion', 'databaseSchemaVersion', 'exportedAt', 'data'])
-  requireValid(document.format === 'soc-investigator-backup' && document.formatVersion === 1
-    && document.databaseSchemaVersion === 1 && timestamp(document.exportedAt), 'Unsupported backup format or version')
-  validateData(document.data)
+  requireValid(document.format === 'soc-investigator-backup' && (document.formatVersion === 1 || document.formatVersion === 2)
+    && document.databaseSchemaVersion === document.formatVersion && timestamp(document.exportedAt), 'Unsupported backup format or version')
+  validateData(document.data, document.formatVersion === 2)
   return document.data
 }

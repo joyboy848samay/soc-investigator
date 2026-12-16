@@ -6,7 +6,7 @@ import { RevisionConflictError, type CaseDetails, type CaseSnapshot, type Invest
 type Session = (run: (repositories: InvestigationRepositories) => Promise<void>) => Promise<void>
 type Phase = 'exporting' | 'draft' | 'initializing' | 'loading' | 'ready' | 'opening' | 'saving' | 'saved' | 'failed' | 'blocked'
 
-export type OutputPage = 'IOC collection' | 'Observations' | 'Significant events' | 'Evidence'
+export type OutputPage = 'IOC collection' | 'Observations' | 'Significant events' | 'Attachments'
 export type Page = OutputPage | 'Property library' | 'Node templates' | 'Backup and settings'
 
 interface Workspace {
@@ -57,7 +57,8 @@ export function createWorkspace(session: Session, preference: Preference, startu
         cases: cases.map(item => item.id === active.case.id ? active.case : item)
           .sort((a, b) => b.updatedAt - a.updatedAt),
       })
-    }, () => !commandRunning && !getState().dashboard && !getState().page)
+    }, (attachmentsPage) => !commandRunning && ((!getState().dashboard && !getState().page)
+      || (!!attachmentsPage && getState().page === 'Attachments')))
   }
 
   function busy() {
@@ -167,6 +168,29 @@ export function createWorkspace(session: Session, preference: Preference, startu
     })
   }
 
+  async function reloadActive() {
+    const repo = repositories
+    const id = getState().active?.case.id
+    if (!repo || !id || commandRunning) return Promise.resolve(false)
+    const current = generation
+    commandRunning = true
+    setState({ phase: 'opening', error: undefined })
+    try {
+      const active = await repo.cases.load(id)
+      if (!active) throw new Error('Missing case')
+      if (current !== generation || repo !== repositories) return false
+      commandRunning = false
+      setState({ active, graph: attach(repo, active), dashboard: false, page: undefined, focusId: undefined,
+        conflict: false, error: undefined, phase: 'ready' })
+      return true
+    } catch {
+      if (current !== generation || repo !== repositories) return false
+      commandRunning = false
+      setState({ phase: 'failed', error: 'Could not reload this case. Retry or return to Cases.' })
+      return false
+    }
+  }
+
   function save(details: CaseDetails, record?: InvestigationCase) {
     if (!details.name.trim()) return Promise.resolve(false)
     return command('saving', async repo => {
@@ -180,7 +204,7 @@ export function createWorkspace(session: Session, preference: Preference, startu
         // A newly committed case has no associated records yet.
         return {
           cases: updated, counts: { ...counts, [saved.id]: 0 }, dashboard: false,
-          active: { case: saved, nodes: [], relationships: [], evidenceReferences: [] },
+          active: { attachments: [], case: saved, nodes: [], relationships: [], evidenceReferences: [] },
         }
       }
       if (active?.case.id !== saved.id) return { cases: updated }
@@ -280,7 +304,8 @@ export function createWorkspace(session: Session, preference: Preference, startu
   }
 
   return {
-    store, start, stop, open, save, remove, navigate, dismissError, visit, focus,
+    store, start, stop, open, reloadActive, save, remove, navigate, dismissError, visit, focus,
+    eventTypes: () => repositories?.eventTypes() ?? Promise.resolve([]),
     definition, template, exportBackup, restoreBackup,
   }
 }

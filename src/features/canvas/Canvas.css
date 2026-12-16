@@ -162,3 +162,7 @@
   .editor-body { padding: 12px }
   .property .editor-row:first-child .draft { flex-basis: 100% }
 }
+.editor-body input[type=checkbox] { width: auto; }
+.editor-body article.property { background: transparent; border-radius: 0; border-bottom: 1px solid var(--line); }
+.editor-body article.property details summary { cursor: pointer; }
+.editor-body article.property pre { max-height: 21rem; overflow: auto; }
