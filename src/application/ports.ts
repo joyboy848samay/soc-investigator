@@ -1,6 +1,6 @@
 import type { WorkspaceData } from '../domain/backup'
 import type {
-  Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate,
+  Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PresentationSelection,
   PropertyDefinition, Relationship, Viewport,
 } from '../domain/model'
 
@@ -12,6 +12,7 @@ export interface CaseSnapshot {
   nodes: InvestigationNode[]
   relationships: Relationship[]
   evidenceReferences: EvidenceReference[]
+  presentation: PresentationSelection
 }
 
 export interface CaseDetails {
@@ -53,6 +54,7 @@ export interface GraphPatch {
   nodes?: Change<InvestigationNode>[]
   relationships?: Change<Relationship>[]
   evidenceReferences?: Change<EvidenceReference>[]
+  presentation?: Change<PresentationSelection>
 }
 
 export interface InvestigationRepositories {
@@ -65,6 +67,7 @@ export interface InvestigationRepositories {
   nodes: CaseRecordRepository<InvestigationNode> & { count(caseId: string): Promise<number> }
   relationships: CaseRecordRepository<Relationship>
   evidenceReferences: CaseRecordRepository<EvidenceReference>
+  presentation: { get(caseId: string): Promise<PresentationSelection>; update(caseId: string, expectedRevision: number, record: PresentationSelection): Promise<InvestigationCase> }
   propertyDefinitions: LibraryRepository<PropertyDefinition>
   nodeTemplates: LibraryRepository<NodeTemplate>
 }

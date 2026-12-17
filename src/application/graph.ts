@@ -4,7 +4,7 @@ import type {
   EvidenceReference, InvestigationNode, NodeTemplate, Position, PropertyInstance, Relationship, Viewport,
 } from '../domain/model'
 import {
-  requireValid, validateAttachment, validateEvidenceReference, validateNode, validateRelationship, validateViewport, ValidationError,
+  requireValid, validateAttachment, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, ValidationError,
 } from '../domain/validation'
 import { RevisionConflictError, type CaseSnapshot, type Change, type GraphPatch, type InvestigationRepositories } from './ports'
 
@@ -37,6 +37,7 @@ function project(snapshot: CaseSnapshot, patch: GraphPatch): CaseSnapshot {
     nodes: apply(snapshot.nodes, patch.nodes),
     relationships: apply(snapshot.relationships, patch.relationships),
     evidenceReferences: apply(snapshot.evidenceReferences, patch.evidenceReferences),
+    presentation: patch.presentation?.after ?? snapshot.presentation,
   }
 }
 
@@ -49,6 +50,20 @@ function inverse(patch: GraphPatch): GraphPatch {
     attachments: reverse(patch.attachments), contents: patch.contents,
     nodes: reverse(patch.nodes), relationships: reverse(patch.relationships),
     evidenceReferences: reverse(patch.evidenceReferences),
+    presentation: patch.presentation && { before: patch.presentation.after, after: patch.presentation.before },
+  }
+}
+
+function cleanPresentation(snapshot: CaseSnapshot) {
+  const nodeMap = new Map(snapshot.nodes.map(node => [node.id, node]))
+  return { ...snapshot.presentation,
+    timelineNodeIds: snapshot.presentation.timelineNodeIds.filter(id => nodeMap.has(id)),
+    eventDetails: snapshot.presentation.eventDetails.flatMap(item => {
+      const node = nodeMap.get(item.nodeId)
+      if (!node) return []
+      const ids = new Set(node.properties.map(property => property.id))
+      return [{ ...item, propertyIds: item.propertyIds.filter(id => ids.has(id)), observationIds: item.observationIds.filter(id => ids.has(id)) }]
+    }),
   }
 }
 
@@ -190,7 +205,16 @@ export function createGraph(
     const fields = node(id).properties
     const properties = fields.some(field => field.id === item.id)
       ? fields.map(field => field.id === item.id ? item : field) : [...fields, item]
-    return update(id, { properties }, typing ? item.id : undefined)
+    const nodeChange = edit(id, { properties })
+    const presentation = cleanPresentation({ ...working, nodes: working.nodes.map(item => item.id === id ? nodeChange.after : item) })
+    const patch: GraphPatch = { nodes: [nodeChange] }
+    if (JSON.stringify(presentation) !== JSON.stringify(working.presentation)) patch.presentation = { before: working.presentation, after: presentation }
+    return enqueue(patch, typing ? item.id : undefined)
+  }
+
+  function presentation(selection: typeof working.presentation) {
+    validatePresentation(selection, working.nodes)
+    return enqueue({ presentation: { before: working.presentation, after: selection } })
   }
 
   function relationship(sourceNodeId: string, targetNodeId: string): Relationship {
@@ -226,7 +250,10 @@ export function createGraph(
 
   function remove(id: string) {
     const incident = working.relationships.filter(item => item.sourceNodeId === id || item.targetNodeId === id)
-    return enqueue({ nodes: [{ before: node(id) }], attachments: working.attachments.filter(a => a.nodeId === id).map(before => ({ before })), relationships: incident.map(before => ({ before })) })
+    const before = node(id)
+    const presentation = cleanPresentation({ ...working, nodes: working.nodes.filter(item => item.id !== id) })
+    return enqueue({ nodes: [{ before }], attachments: working.attachments.filter(a => a.nodeId === id).map(before => ({ before })), relationships: incident.map(before => ({ before })),
+      ...(JSON.stringify(presentation) !== JSON.stringify(working.presentation) ? { presentation: { before: working.presentation, after: presentation } } : {}) })
   }
 
   function evidence(id: string, details: Pick<EvidenceReference, 'kind' | 'locator' | 'label' | 'description'>, original?: EvidenceReference) {
@@ -266,7 +293,7 @@ export function createGraph(
       const after = description === undefined ? undefined : { ...before, description, updatedAt: Date.now() }
       return enqueue({ attachments: [{ before, after }] })
     },
-    feedback, update, remove, property, evidence, history, node,
+    feedback, update, remove, property, presentation, evidence, history, node,
     add(position: Position, parentId?: string, template?: NodeTemplate) {
       return add(position, parentId, template)
     },

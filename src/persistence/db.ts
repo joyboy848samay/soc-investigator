@@ -2,7 +2,7 @@ import Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type {
   Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate,
-  PropertyDefinition, Relationship,
+  PropertyDefinition, Relationship, PresentationSelection,
 } from '../domain/model'
 import { requireValid, timestamp } from '../domain/validation'
 
@@ -26,6 +26,7 @@ export class InvestigationDatabase extends Dexie {
   declare evidenceReferences: Table<EvidenceReference, string>
   declare propertyDefinitions: Table<PropertyDefinition, string>
   declare nodeTemplates: Table<NodeTemplate, string>
+  declare presentations: Table<PresentationSelection, string>
 
   constructor(name = 'soc-investigator', clock: () => number = Date.now) {
     super(name, { autoOpen: false })
@@ -47,6 +48,7 @@ export class InvestigationDatabase extends Dexie {
         await tx.table('eventTypes').bulkPut([...types].map(name => ({ name })))
       })
 
+    this.version(3).stores({ presentations: 'caseId' })
     // Populate runs once in the schema creation transaction. Reopening preserves deletions.
     this.on('populate', transaction => {
       const now = clock()

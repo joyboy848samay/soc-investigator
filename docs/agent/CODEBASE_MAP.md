@@ -44,7 +44,7 @@ Per-case editing controller. `createGraph` maintains a working `CaseSnapshot`, f
 
 ### `src/domain/model.ts`
 
-Canonical TypeScript data model and unions: data types, semantic roles, evidence kinds, metadata, cases, positions/viewports, fields/properties, event times, nodes, relationships, evidence references, property definitions, templates, and attachments.
+Canonical TypeScript data model and unions: data types, semantic roles, evidence kinds, metadata, cases, positions/viewports, fields/properties, event times, nodes, relationships, evidence references, property definitions, templates, attachments and case-owned presentation selections.
 
 ### `src/domain/validation.ts`
 
@@ -72,7 +72,7 @@ Pure derived timeline helpers for known endpoints, deterministic ordering, timez
 
 ### `src/domain/backup.ts`
 
-Backup schema and validation. `WorkspaceData`, `maxBytes`, and `stores` describe the serialized workspace. `encodeBackup` validates and serializes version 1/2 backups; `parseBackup` validates size, envelope, version, record limits, ownership, IDs, attachment base64, and event types.
+Backup schema and validation. `WorkspaceData`, `maxBytes`, and `stores` describe the serialized workspace. `encodeBackup` validates and serializes version 1/2/3 backups; version 3 carries presentation selections while older backups remain compatible. Presentation records are checked for case ownership and uniqueness before restore.
 
 ### `src/domain/networkBuiltins.ts`
 
@@ -134,7 +134,7 @@ Development-only synthetic scenario definitions/builders and their minimal gener
 
 ### `src/domain/search.ts` and `src/features/canvas/SearchPanel.tsx`
 
-Pure case-scoped exact pivot and partial search derivation plus the shared canvas Search/Pivot side panel. NodeEditor supplies pivot values; Canvas owns panel state, keyboard shortcut and focus navigation.
+Pure case-scoped exact pivot and partial search derivation plus the shared canvas Search/Pivot side panel. NodeEditor supplies pivot values; Canvas owns panel state, keyboard shortcut, focus navigation and event-editor dismissal/switching. Canvas-specific CSS resets inherited `aside button` sizing for compact panel controls and content-driven result cards.
 
 ### `src/features/Library.tsx`
 

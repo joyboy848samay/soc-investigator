@@ -1,7 +1,7 @@
-import type { Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PropertyDefinition, Relationship } from './model'
+import type { Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PresentationSelection, PropertyDefinition, Relationship } from './model'
 import {
   requireValid, timestamp, validateAttachment, validateCase, validateEvidenceReference, validateNode, validateNodeTemplate,
-  validatePropertyDefinition, validateRelationship,
+  validatePropertyDefinition, validateRelationship, validatePresentation,
 } from './validation'
 
 export interface WorkspaceData {
@@ -13,6 +13,7 @@ export interface WorkspaceData {
   evidenceReferences: EvidenceReference[]
   propertyDefinitions: PropertyDefinition[]
   nodeTemplates: NodeTemplate[]
+  presentationSelections?: PresentationSelection[]
 }
 
 export const maxBytes = 25 * 1024 * 1024
@@ -39,7 +40,8 @@ function limits(value: unknown, depth = 0) {
 }
 
 function validateData(input: unknown, extended: boolean): asserts input is WorkspaceData {
-  exactKeys(input, extended ? [...stores, 'attachments', 'eventTypes'] : stores)
+  const source = input as object
+  exactKeys(input, extended ? [...stores, 'attachments', 'eventTypes', ...(Object.hasOwn(source, 'presentationSelections') ? ['presentationSelections'] : [])] : [...stores, ...(Object.hasOwn(source, 'presentationSelections') ? ['presentationSelections'] : [])])
   let count = 0
   for (const key of stores) {
     const records = input[key]
@@ -57,6 +59,13 @@ function validateData(input: unknown, extended: boolean): asserts input is Works
 
   const data = input as unknown as WorkspaceData
   const cases = new Set(data.cases.map(item => item.id))
+  const presentationCases = new Set<string>()
+  for (const presentation of data.presentationSelections ?? []) {
+    requireValid(presentation.id === presentation.caseId && cases.has(presentation.caseId), 'Invalid presentation case ownership')
+    requireValid(!presentationCases.has(presentation.caseId), 'Duplicate presentation selection')
+    presentationCases.add(presentation.caseId)
+    validatePresentation(presentation, data.nodes)
+  }
   const owners = new Map(data.nodes.map(item => [item.id, item.caseId]))
   const refs = new Map(data.evidenceReferences.map(item => [item.id, item.caseId]))
   for (const owner of refs.values()) requireValid(cases.has(owner), 'Missing evidence case')
@@ -102,10 +111,11 @@ function checkSize(json: string) {
 }
 
 export function encodeBackup(data: WorkspaceData) {
-  const version = data.attachments || data.eventTypes ? 2 : 1
-  validateData(data, version === 2)
+  const version = data.presentationSelections || data.attachments || data.eventTypes ? 3 : 1
+  const normalized = version >= 2 ? { ...data, attachments: data.attachments ?? [], eventTypes: data.eventTypes ?? [] } : data
+  validateData(normalized, version >= 2)
   const json = JSON.stringify({
-    format: 'soc-investigator-backup', formatVersion: version, databaseSchemaVersion: version, exportedAt: Date.now(), data,
+    format: 'soc-investigator-backup', formatVersion: version, databaseSchemaVersion: version, exportedAt: Date.now(), data: normalized,
   })
   checkSize(json)
   return json
@@ -115,9 +125,9 @@ export function parseBackup(json: string): WorkspaceData {
   checkSize(json)
   const document: unknown = JSON.parse(json)
   exactKeys(document, ['format', 'formatVersion', 'databaseSchemaVersion', 'exportedAt', 'data'])
-  requireValid(document.format === 'soc-investigator-backup' && (document.formatVersion === 1 || document.formatVersion === 2)
+  requireValid(document.format === 'soc-investigator-backup' && (document.formatVersion === 1 || document.formatVersion === 2 || document.formatVersion === 3)
     && document.databaseSchemaVersion === document.formatVersion && timestamp(document.exportedAt), 'Unsupported backup format or version')
-  validateData(document.data, document.formatVersion === 2)
+  validateData(document.data, document.formatVersion >= 2)
   const data = document.data
   data.nodes = data.nodes.map(node => validateNode(node))
   return data

@@ -205,7 +205,7 @@ export function createWorkspace(session: Session, preference: Preference, startu
         // A newly committed case has no associated records yet.
         return {
           cases: updated, counts: { ...counts, [saved.id]: 0 }, dashboard: false,
-          active: { attachments: [], case: saved, nodes: [], relationships: [], evidenceReferences: [] },
+          active: { attachments: [], case: saved, nodes: [], relationships: [], evidenceReferences: [], presentation: { id: saved.id, caseId: saved.id, timelineNodeIds: [], eventDetails: [], createdAt: saved.createdAt, updatedAt: saved.updatedAt } },
         }
       }
       if (active?.case.id !== saved.id) return { cases: updated }

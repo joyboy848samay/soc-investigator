@@ -1,5 +1,5 @@
 import { dataTypes, evidenceKinds, semanticRoles } from './model'
-import type { DataType, InvestigationNode, PropertyInstance, PropertyValue } from './model'
+import type { DataType, InvestigationNode, PresentationSelection, PropertyInstance, PropertyValue } from './model'
 
 export class ValidationError extends Error {}
 
@@ -177,6 +177,25 @@ export function validateNode(value: unknown, previous?: InvestigationNode): Inve
   requireValid(new Set(properties.map(property => property.id)).size === properties.length, 'Duplicate property ID')
   requireValid(properties.every(validIoc), 'Invalid IOC marker')
   return validated
+}
+
+export function validatePresentation(value: unknown, nodes: InvestigationNode[]): PresentationSelection {
+  requireValid(shape(value, { ...metadata, caseId: uuid, timelineNodeIds: arrayOf(uuid),
+    eventDetails: arrayOf(item => shape(item, { nodeId: uuid, propertyIds: arrayOf(uuid), observationIds: arrayOf(uuid) })) }), 'Invalid presentation selection')
+  const selection = value as PresentationSelection
+  const nodeMap = new Map(nodes.filter(node => node.caseId === selection.caseId).map(node => [node.id, node]))
+  requireValid(new Set(selection.timelineNodeIds).size === selection.timelineNodeIds.length && selection.timelineNodeIds.every(id => nodeMap.has(id)), 'Invalid presentation timeline reference')
+  const details = new Set<string>()
+  for (const item of selection.eventDetails) {
+    const node = nodeMap.get(item.nodeId)
+    requireValid(node && !details.has(item.nodeId), 'Invalid presentation event reference')
+    details.add(item.nodeId)
+    const properties = new Set(node.properties.map(property => property.id))
+    requireValid(item.propertyIds.every(id => properties.has(id)) && item.observationIds.every(id => properties.has(id)), 'Invalid presentation property reference')
+    requireValid(item.observationIds.every(id => node.properties.find(property => property.id === id)?.semanticRole === 'observation'), 'Invalid presentation observation reference')
+    requireValid(new Set(item.propertyIds).size === item.propertyIds.length && new Set(item.observationIds).size === item.observationIds.length, 'Duplicate presentation property reference')
+  }
+  return selection
 }
 
 export function validateRelationship(value: unknown) {

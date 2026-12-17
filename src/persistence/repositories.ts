@@ -1,10 +1,10 @@
 import { encodeBackup, parseBackup, maxBytes, stores } from '../domain/backup'
 import type { Table } from 'dexie'
 import type { Change, CaseRecordRepository, InvestigationRepositories, LibraryRepository } from '../application/ports'
-import type { InvestigationCase, RecordMetadata } from '../domain/model'
+import type { InvestigationCase, PresentationSelection, RecordMetadata } from '../domain/model'
 import {
   requireValid, revision, timestamp, uuid, validateAttachment, validateCase, validateEvidenceReference, validateNode,
-  validateNodeTemplate, validatePropertyDefinition, validateRelationship, validateViewport,
+  validateNodeTemplate, validatePropertyDefinition, validateRelationship, validateViewport, validatePresentation,
 } from '../domain/validation'
 import { withWorkspaceLock } from '../platform/workspaceLock'
 import type { WorkspaceLockManager, WorkspaceWrites } from '../platform/workspaceLock'
@@ -104,6 +104,9 @@ async function ensureBuiltins(
 }
 
 type CaseRecord = RecordMetadata & { caseId: string }
+function emptyPresentation(record: InvestigationCase): PresentationSelection {
+  return { id: record.id, caseId: record.id, timelineNodeIds: [], eventDetails: [], createdAt: record.createdAt, updatedAt: record.updatedAt }
+}
 
 function createRepositories(
   db: InvestigationDatabase,
@@ -111,7 +114,7 @@ function createRepositories(
   clock: () => number,
   newId: () => string,
 ): InvestigationRepositories {
-  const caseTables = [db.cases, db.nodes, db.relationships, db.evidenceReferences, db.attachments, db.contents, db.eventTypes]
+  const caseTables = [db.cases, db.nodes, db.relationships, db.evidenceReferences, db.attachments, db.contents, db.eventTypes, db.presentations]
   const inCase = <T extends CaseRecord>(table: Table<T, string>, caseId: string) =>
     table.where('caseId').equals(caseId)
 
@@ -334,12 +337,12 @@ function createRepositories(
     async exportBackup() {
       const snapshot = await db.transaction('r', db.tables, async () => {
         const [cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates,
-          attachments, contents, eventTypes] = await Promise.all([
+          attachments, contents, eventTypes, presentationSelections] = await Promise.all([
           db.cases.toArray(), db.nodes.toArray(), db.relationships.toArray(),
           db.evidenceReferences.toArray(), db.propertyDefinitions.toArray(), db.nodeTemplates.toArray(),
-          db.attachments.toArray(), db.contents.toArray(), db.eventTypes.toCollection().primaryKeys(),
+          db.attachments.toArray(), db.contents.toArray(), db.eventTypes.toCollection().primaryKeys(), db.presentations.toArray(),
         ])
-        return { cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates, attachments, contents, eventTypes }
+        return { cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates, attachments, contents, eventTypes, presentationSelections }
       })
       const { attachments: files, contents, ...records } = snapshot
       const blobs = new Map(contents.map(row => [row.id, row.blob]))
@@ -367,9 +370,11 @@ function createRepositories(
           await db.attachments.clear()
           await db.contents.clear()
           await db.eventTypes.clear()
+          await db.presentations.clear()
           const names = new Set(data.eventTypes ?? [])
           for (const row of [...data.nodes, ...data.nodeTemplates]) if (row.eventType?.trim()) names.add(row.eventType)
           await db.eventTypes.bulkAdd([...names].map(name => ({ name })))
+          await db.presentations.bulkAdd(data.presentationSelections ?? [])
           for (const { base64, ...file } of data.attachments ?? []) {
             const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
             await db.attachments.add(file)
@@ -402,12 +407,13 @@ function createRepositories(
         return db.transaction('r', caseTables, async () => {
           const record = await db.cases.get(id)
           if (!record) return undefined
-          const [nodes, relationships, evidenceReferences] = await Promise.all([
+          const [nodes, relationships, evidenceReferences, presentation] = await Promise.all([
             inCase(db.nodes, id).toArray(),
             inCase(db.relationships, id).toArray(),
             inCase(db.evidenceReferences, id).toArray(),
+            db.presentations.get(id),
           ])
-          return { case: record, nodes, relationships, evidenceReferences, attachments: await inCase(db.attachments, id).toArray() }
+          return { case: record, nodes, relationships, evidenceReferences, presentation: presentation ?? emptyPresentation(record), attachments: await inCase(db.attachments, id).toArray() }
         })
       },
       update(id, expectedRevision, details) {
@@ -431,6 +437,7 @@ function createRepositories(
           await inCase(db.relationships, id).delete()
           await inCase(db.nodes, id).delete()
           await inCase(db.evidenceReferences, id).delete()
+          await db.presentations.delete(id)
           await deleteFiles(await inCase(db.attachments, id).primaryKeys())
           await db.cases.delete(id)
         })
@@ -439,6 +446,10 @@ function createRepositories(
     nodes: { ...nodes.repository, count: caseId => inCase(db.nodes, caseId).count() },
     relationships: relationships.repository,
     evidenceReferences: evidenceReferences.repository,
+    presentation: {
+      async get(caseId) { const item = await db.presentations.get(caseId); const record = await requireCase(caseId); return item ?? emptyPresentation(record) },
+      update(caseId, expectedRevision, record) { return editCase(caseId, expectedRevision, async current => { requireValid(record.id === caseId && record.caseId === caseId, 'Invalid presentation identity'); validatePresentation(record, await inCase(db.nodes, caseId).toArray()); await db.presentations.put(record); return current }) },
+    },
     commitGraph(caseId, expectedRevision, patch, history) {
       return editCase(caseId, expectedRevision, async (current, updatedAt) => {
         for (const change of patch.attachments ?? []) {
@@ -452,6 +463,11 @@ function createRepositories(
           if (change.after) await evidenceReferences.apply(caseId, change, updatedAt)
         }
         for (const change of patch.nodes ?? []) await nodes.apply(caseId, change, updatedAt, history)
+        if (patch.presentation) {
+          const item = patch.presentation.after
+          if (item) { validatePresentation(item, await inCase(db.nodes, caseId).toArray()); await db.presentations.put({ ...item, updatedAt }) }
+          else await db.presentations.delete(patch.presentation.before?.id ?? caseId)
+        }
         for (const change of patch.relationships ?? []) {
           if (change.after) await relationships.apply(caseId, change, updatedAt)
         }

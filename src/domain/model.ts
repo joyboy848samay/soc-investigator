@@ -34,6 +34,12 @@ export interface InvestigationCase extends RecordMetadata {
   viewport: Viewport
 }
 
+export interface PresentationSelection extends RecordMetadata {
+  caseId: string
+  timelineNodeIds: string[]
+  eventDetails: { nodeId: string; propertyIds: string[]; observationIds: string[] }[]
+}
+
 export interface FieldSnapshot {
   rawPayload?: boolean
   definitionId: string | null

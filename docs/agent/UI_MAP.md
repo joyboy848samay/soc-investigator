@@ -152,13 +152,15 @@ The NodeEditor exposes occurrence count, first/last occurrence timestamp editors
 
 The sidebar exposes Timeline as an active-case tab. The page shows the case, display timezone, derived node/occurrence summary, Chronological and Activity ranges selectors, expandable event entries, canvas navigation actions, and a separate unknown-timestamps section. Activity rows allow horizontal scrolling for long spans.
 
+Presentation selection UI is intentionally not implemented in this phase; only the durable data foundation exists.
+
 ### Developer Tools
 
 Development builds add a sidebar entry with scenario cards, descriptions, approximate node counts, Generate actions, progress/status feedback and automatic opening of the generated case. It is absent from production builds.
 
 ### Canvas search and pivot
 
-The canvas toolbar has Search and supports Ctrl/Cmd+F outside text inputs. The shared side panel switches between Search and Pivot, updates as the query changes, shows one result per matching node, and focuses the selected node/editor. Right-clicking a nonempty property value opens Pivot on value and Copy value actions. The panel is non-modal and remains stable during canvas interaction.
+The canvas toolbar has Search and supports Ctrl/Cmd+F outside text inputs. The shared side panel is a compact, independently scrollable left-side panel below the toolbar; it switches between Search and Pivot, updates as the query changes, shows one result per matching node with content-driven height and safe wrapping, and focuses the selected node/editor while remaining open. Right-clicking a nonempty property value opens Pivot on value and Copy value actions. Clicking empty canvas closes the event editor but not Search/Pivot; clicking another node switches the editor.
 
 ### Editor tabs
 

@@ -238,7 +238,9 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
       onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
       defaultViewport={initialViewport} minZoom={0.15} maxZoom={2.5}
       onMoveEnd={(_, viewport) => graph.viewport(viewport)}
+      onNodeClick={(_, node) => open(node.id)}
       onNodeDoubleClick={(_, node) => open(node.id)}
+      onPaneClick={() => { for (const item of [...editors]) close(item.id) }}
       onPaneContextMenu={e => context(e)} onNodeContextMenu={(e, node) => context(e, node.id)}
       onEdgeDoubleClick={(_, item) => ask('edge', item.id)}
       onEdgeContextMenu={(e, item) => { e.preventDefault(); ask('edge', item.id) }}

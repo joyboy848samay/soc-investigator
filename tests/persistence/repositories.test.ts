@@ -99,7 +99,7 @@ describe('Investigation persistence', () => {
     await old.table('nodes').add(event)
     old.close()
     await workspace(async repo => {
-      expect(await repo.cases.load(record.id)).toMatchObject({ nodes: [event], evidenceReferences: [ref], attachments: [] })
+      expect(await repo.cases.load(record.id)).toMatchObject({ nodes: [event], evidenceReferences: [ref], attachments: [], presentation: { timelineNodeIds: [], eventDetails: [] } })
       expect(await repo.eventTypes()).toContain(event.eventType)
       const backup = JSON.parse(await repo.exportBackup())
       delete backup.data.attachments
@@ -108,6 +108,24 @@ describe('Investigation persistence', () => {
       await repo.restoreBackup(JSON.stringify(backup))
       expect(await repo.nodes.get(record.id, event.id)).toEqual(event)
       expect(await repo.eventTypes()).toContain(event.eventType)
+    })
+  })
+
+  it('migrates a version 2 database to presentation storage with empty defaults', async () => {
+    const old = new Dexie(name)
+    old.version(2).stores({
+      cases: 'id, updatedAt', attachments: 'id, caseId, [caseId+nodeId]', contents: 'id', eventTypes: 'name',
+      nodes: 'id, caseId, [caseId+updatedAt]', relationships: 'id, caseId, [caseId+sourceNodeId], [caseId+targetNodeId]',
+      evidenceReferences: 'id, caseId, [caseId+updatedAt]', propertyDefinitions: 'id, updatedAt', nodeTemplates: 'id, updatedAt',
+    })
+    const record = { ...metadata(), name: 'V2 case', revision: 0, viewport: { x: 0, y: 0, zoom: 1 }, description: '', offenseReference: null }
+    await old.table('cases').add(record)
+    await old.table('nodes').add(node(record.id))
+    old.close()
+    await workspace(async repo => {
+      const loaded = await repo.cases.load(record.id)
+      expect(loaded?.nodes).toHaveLength(1)
+      expect(loaded?.presentation).toMatchObject({ caseId: record.id, timelineNodeIds: [], eventDetails: [] })
     })
   })
 
@@ -136,7 +154,7 @@ describe('Investigation persistence', () => {
 
     await workspace(async ({ cases }) => {
       expect(await cases.load(initial.id)).toEqual({
-        case: initial, attachments: [], nodes: [], relationships: [], evidenceReferences: [],
+        case: initial, attachments: [], nodes: [], relationships: [], evidenceReferences: [], presentation: expect.objectContaining({ caseId: initial.id, timelineNodeIds: [], eventDetails: [] }),
       })
       await cases.delete(initial.id, 1)
       expect(await cases.load(initial.id)).toBeUndefined()
@@ -332,6 +350,65 @@ describe('Investigation persistence', () => {
       expect(await propertyDefinitions.get(saved.custom.id)).toEqual(saved.custom)
       expect(await nodeTemplates.get(saved.template.id)).toBeUndefined()
       expect(await nodes.get(saved.fromTemplate.caseId, saved.fromTemplate.id)).toEqual(saved.fromTemplate)
+    })
+  })
+
+  it('persists presentation selections and cleans references through graph mutations', async () => {
+    await workspace(async repo => {
+      const record = await repo.cases.create({ name: 'Presentation', description: '', offenseReference: null })
+      const event = node(record.id)
+      const afterNode = await repo.nodes.create(record.id, record.revision, event)
+      const property = { id: id(), definitionId: null, name: 'Note', dataType: 'text' as const, semanticRole: 'observation' as const, value: 'synthetic', ioc: null }
+      const unrelated = { id: id(), definitionId: null, name: 'Keep', dataType: 'text' as const, semanticRole: 'attribute' as const, value: 'retained', ioc: null }
+      const updated = { ...event, properties: [property, unrelated] }
+      const afterProperty = await repo.commitGraph(record.id, afterNode.revision, { nodes: [{ before: event, after: updated }] })
+      const selection = { id: record.id, caseId: record.id, timelineNodeIds: [event.id], eventDetails: [{ nodeId: event.id, propertyIds: [property.id, unrelated.id], observationIds: [property.id] }], createdAt: record.createdAt, updatedAt: record.updatedAt }
+      const afterSelection = await repo.presentation.update(record.id, afterProperty.revision, selection)
+      expect((await repo.cases.load(record.id))?.presentation).toMatchObject({ timelineNodeIds: [event.id] })
+      const propertyDeleted = { ...updated, properties: [unrelated] }
+      const afterPropertyDelete = { ...selection, eventDetails: [{ ...selection.eventDetails[0]!, propertyIds: [unrelated.id], observationIds: [] }] }
+      const afterDelete = await repo.commitGraph(record.id, afterSelection.revision, { nodes: [{ before: updated, after: propertyDeleted }], presentation: { before: selection, after: afterPropertyDelete } })
+      expect((await repo.cases.load(record.id))?.presentation).toMatchObject({ eventDetails: [{ propertyIds: [unrelated.id], observationIds: [] }] })
+      await repo.commitGraph(record.id, afterDelete.revision, { nodes: [{ before: propertyDeleted }], presentation: { before: afterPropertyDelete, after: { ...afterPropertyDelete, timelineNodeIds: [], eventDetails: [] } } })
+      expect((await repo.cases.load(record.id))?.presentation).toMatchObject({ timelineNodeIds: [], eventDetails: [] })
+    })
+  })
+
+  it('protects presentation revisions, restores cleanup through undo/redo, and isolates case deletion', async () => {
+    await workspace(async repo => {
+      const first = await repo.cases.create({ name: 'Presentation one' })
+      const second = await repo.cases.create({ name: 'Presentation two' })
+      const event = node(first.id)
+      const firstWithNode = await repo.nodes.create(first.id, first.revision, event)
+      const property = { id: id(), definitionId: null, name: 'Value', dataType: 'text' as const, semanticRole: 'attribute' as const, value: 'synthetic', ioc: null }
+      const updated = { ...event, properties: [property] }
+      const afterProperty = await repo.commitGraph(first.id, firstWithNode.revision, { nodes: [{ before: event, after: updated }] })
+      const selection = { id: first.id, caseId: first.id, timelineNodeIds: [event.id], eventDetails: [{ nodeId: event.id, propertyIds: [property.id], observationIds: [] }], createdAt: first.createdAt, updatedAt: first.updatedAt }
+      const saved = await repo.presentation.update(first.id, afterProperty.revision, selection)
+      await expect(repo.presentation.update(first.id, saved.revision - 1, selection)).rejects.toBeInstanceOf(RevisionConflictError)
+      const cleaned = { ...selection, timelineNodeIds: [], eventDetails: [] }
+      const removed = await repo.commitGraph(first.id, saved.revision, { nodes: [{ before: updated }], presentation: { before: selection, after: cleaned } })
+      expect((await repo.cases.load(first.id))?.presentation).toMatchObject(cleaned)
+      const restored = await repo.commitGraph(first.id, removed.revision, { nodes: [{ after: updated }], presentation: { before: cleaned, after: selection } }, true)
+      expect((await repo.cases.load(first.id))?.presentation).toMatchObject(selection)
+      await repo.commitGraph(first.id, restored.revision, { nodes: [{ before: updated }], presentation: { before: selection, after: cleaned } }, true)
+      expect((await repo.cases.load(first.id))?.presentation).toMatchObject(cleaned)
+      await repo.cases.delete(second.id, second.revision)
+      expect(await repo.presentation.get(first.id)).toMatchObject({ caseId: first.id })
+      await repo.cases.delete(first.id, (await repo.cases.get(first.id))!.revision)
+      await expect(repo.presentation.get(first.id)).rejects.toThrow('Case does not exist')
+    })
+  })
+
+  it('rolls back a compound presentation mutation when validation fails', async () => {
+    await workspace(async repo => {
+      const record = await repo.cases.create({ name: 'Atomic presentation' })
+      const event = node(record.id)
+      const afterCreate = await repo.nodes.create(record.id, record.revision, event)
+      const invalid = { id: record.id, caseId: record.id, timelineNodeIds: [crypto.randomUUID()], eventDetails: [], createdAt: record.createdAt, updatedAt: record.updatedAt }
+      await expect(repo.commitGraph(record.id, afterCreate.revision, { nodes: [{ after: { ...event, title: 'Should roll back' } }], presentation: { after: invalid } })).rejects.toThrow()
+      expect(await repo.nodes.get(record.id, event.id)).toEqual(event)
+      expect((await repo.cases.load(record.id))?.presentation).toMatchObject({ timelineNodeIds: [], eventDetails: [] })
     })
   })
 

@@ -99,6 +99,13 @@ Development-build-only tools generate three labelled synthetic cases: SSH brute-
 
 The canvas has a shared collapsible Search/Pivot panel. Pivoting uses exact nonempty value matching across properties in the active case, regardless of property name. Search uses case-insensitive partial matching across event name/type, property names/values and observations, returning one result per event with matching reasons. Results focus existing canvas editors without persistence or relationships; panel state is case-local and derived.
 
+### Presentation data foundation (F-001 partial)
+
+Case-owned presentation selections are persisted as stable event/property references, independently track timeline and event-details inclusion, validate case ownership and observation references, participate in graph patches/undo-redo, and are cleaned when nodes or properties are removed. Backup format version 3 carries selections; older backups default to empty selections. The Presentation Window UI is not implemented in this phase.
+Backup validation also enforces one selection record per case and rejects orphan or mismatched records before restore.
+
+Canvas usability corrections keep event-editor dismissal/switching separate from the non-modal Search/Pivot panel. The panel remains open during result focus and has compact, overflow-safe controls.
+
 ## Outputs and evidence
 
 ### IOC collection

@@ -45,7 +45,7 @@ These are approved requirements, not claims of implementation. Status remains re
 
 | ID | Feature | Requested capability and known boundary | Status |
 | --- | --- | --- | --- |
-| F-001 | Presentation window | Expanded readable event view for properties, observations, IOCs and attachments; exact layout undecided. | Requested |
+| F-001 | Presentation window | Expanded readable event view for properties, observations, IOCs and attachments; exact layout undecided. | Partially implemented: durable presentation data foundation complete; Presentation Window UI remains pending. |
 | F-002 | Event count and occurrence time range | Represent repeated activity with occurrence count, first/last timestamps; manual entry and derived duration. Individual occurrence storage and automatic aggregation remain out of scope. | Implemented and verified. Manual Brave acceptance remains pending. |
 | F-004 | Timeline tab | Derived chronological and activity-range views over existing case nodes, including timezone grouping, incomplete timestamps and compact summary. | Implemented and verified. Manual Brave acceptance remains pending. |
 
@@ -73,6 +73,13 @@ Developer Tools are development infrastructure, not an end-user feature. `npm ru
 No fixed roadmap was approved. Future priorities are decided by the user when new work is requested.
 
 ## Development rules
+
+### Approved architectural directions
+
+- ARCH-001: typed, validated, case-owned auxiliary records — implemented for F-001 presentation selections.
+- ARCH-002: revision-aware atomic related-record mutations, reference cleanup and undo/redo — implemented for presentation selections through `GraphPatch`.
+- ARCH-003: typed relationship endpoints for future groups — approved, pending.
+- ARCH-004: derived graph projection for future groups and summary edges — approved, pending.
 
 - Read this handover and the three navigation maps at the start of a new session.
 - Use the maps to locate relevant source files and understand responsibilities before reading code.
@@ -147,6 +154,20 @@ Root cause: `App` inserted and removed a normal-flow `.navigation-message` for t
 Added case-scoped exact pivoting and case-insensitive partial canvas search through shared derived utilities and a non-modal side panel. Property values expose Pivot/Copy actions; results focus existing canvas editors. Added focused domain tests. Production behavior remains persistence-free and developer scenarios remain build-isolated. Manual Brave acceptance remains pending.
 
 Focused acceptance review: existing scenarios initially lacked searchable properties, so `src/devtools/scenarios.ts` was extended with synthetic shared IPs, usernames, near-match IPs and observations. Tests cover exact cross-property matching, near-match rejection, observation search, duplicate event results, empty queries and case isolation. Browser interaction verification was unavailable in this environment; context-menu placement/dismissal, live result updates, focus behavior and autosave stability remain manual checks.
+
+### Session: ARCH-001/ARCH-002 through F-001 data foundation (2026-12-17)
+
+Added `PresentationSelection` as a validated case-owned auxiliary record. Extended `CaseSnapshot`, `GraphPatch`, graph projection/inverse history, repository commits, cleanup on node/property deletion, Dexie schema version 3, and backup format version 3. Existing node/relationship data is preserved; old cases/backups receive empty presentation defaults. F-001 is partial: persistence and mutation foundation is implemented, UI is intentionally deferred. ARCH-001 and ARCH-002 are complete for presentation selections; ARCH-003 typed relationship endpoints and ARCH-004 graph projection remain pending for F-003.
+
+### Session: Phase 1 acceptance corrections (2026-12-18)
+
+Backup validation now rejects orphan presentation records, mismatched record IDs and duplicate case selections before restore transactions begin. Added direct tests for v2→v3 migration defaults, property/event cleanup, history restoration, revision conflicts, case isolation/deletion and compound-operation rollback. Remaining limitation: failure injection is represented by invalid persisted presentation data rather than a synthetic storage I/O fault.
+
+### Session: canvas usability corrections (2026-12-18)
+
+`Canvas.tsx` now closes event editors on empty-pane clicks and opens or switches editors on node clicks while preserving editor-internal interaction and Search/Pivot state. `SearchPanel.tsx` and `Canvas.css` now use a compact left-side header, icon-sized close control, segmented mode switch, independently scrolling result list, nonduplicated property labels and narrow-width-safe spacing. Production and development checks passed; manual Brave verification remains pending.
+
+IMP-009 follow-up: the remaining overlap was caused by the global `aside button` rule in `App.css` applying 46px fixed heights, margins, padding and nowrap behavior to Search/Pivot buttons and result cards. `Canvas.css` now explicitly resets those inherited values, gives the result list the remaining flex height, and uses content-driven wrapped cards. Manual browser inspection remains pending because browser rendering automation is unavailable.
 
 The current branch is `main` at commit `aca4c96`. The working tree contains uncommitted changes from the recorded network implementation session.
 
