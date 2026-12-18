@@ -76,7 +76,15 @@ No fixed roadmap was approved. Future priorities are decided by the user when ne
 
 ### Autonomous development system
 
-The operating policy is in [SYSTEM.md](SYSTEM.md). Classify task depth before planning, use sequential reasoning perspectives for substantial work, preserve local-only analyst control, and distinguish engineering verification from user acceptance. Record material decisions in [DECISIONS.md](DECISIONS.md). ADW-004 is documentation-only and creates no commit; usage monitoring, Git safeguards and task-state automation remain deferred to ADW-005.
+The operating policy is in [SYSTEM.md](SYSTEM.md). Classify task depth before planning, use sequential reasoning perspectives for substantial work, preserve local-only analyst control, and distinguish engineering verification from user acceptance. Record material decisions in [DECISIONS.md](DECISIONS.md). ADW-004 established the documentation policy; ADW-005 now provides the usage and Git safeguards. Task-state automation remains future work.
+
+### Engineering controls
+
+The usage correction reads token_count metadata, separates latest-request occupancy from cumulative totals, and remains advisory when capacity or measurements are missing or stale.
+
+The commit helper checks the worktree immediately before committing, but a final filesystem/commit TOCTOU race cannot be eliminated in this single-agent workflow and remains an accepted limitation.
+
+ADW-005 adds `scripts/agent-usage.sh` for read-only JSON or human-readable usage snapshots and `scripts/agent-commit.sh` for explicitly authorized, baseline-checked local commits. `scripts/test-agent-tools.sh` exercises synthetic session data and isolated temporary Git repositories. The usage report is advisory and may show unknown context or stale values. The commit helper's dry-run is the default; it preserves unrelated unstaged changes, rejects pre-staged changes, verifies only the explicit file list, and never pushes or rewrites history.
 
 ### Approved architectural directions
 

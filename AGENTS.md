@@ -20,3 +20,7 @@ Commands mediate mutations and Dexie is durable truth. Preserve case isolation, 
 Edit source, not generated `dist/` output. Do not overwrite user work, commit, push, or perform destructive Git operations unless explicitly authorized. Add focused regression tests for behavior changes. Run the applicable lint, tests, type checking and builds; run `git diff --check`. Report what actually ran, manual Brave checks still needed, limitations and blockers. Never claim user acceptance without user confirmation.
 
 Detailed operating policy, role sequence, task depth, context checkpoints, recovery format and future automation boundaries live in `docs/agent/SYSTEM.md`.
+
+## Engineering controls
+
+Use `scripts/agent-usage.sh --json` for a read-only, advisory usage snapshot; pass `--session-file` or `--session-id` when automatic selection is ambiguous. Use `scripts/agent-commit.sh --dry-run` to inspect a proposed controlled local commit. A real commit requires explicit task, message, baseline, file list, verification profile and `--authorize`; this is not blanket authorization to commit unrelated work.

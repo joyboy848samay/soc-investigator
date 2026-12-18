@@ -52,7 +52,7 @@ At task start, after substantial planning, after implementation, after review, a
 - verification completed and manual checks remaining;
 - last stable Git checkpoint.
 
-Distinguish context-window estimates, token counts and subscription allowance. These may be delayed, missing or unreliable; never invent measurements. Use conservative thresholds: checkpoint before roughly 70% of the usable context is consumed, stop new exploration by roughly 80%, and hand off recoverable work before exhaustion. Do not automatically switch models. Usage monitoring and enforcement are ADW-005 work, not implemented here.
+Distinguish context-window estimates, token counts and subscription allowance. These may be delayed, missing or unreliable; never invent measurements. Use conservative thresholds: checkpoint before roughly 70% of the usable context is consumed, stop new exploration by roughly 80%, and hand off recoverable work before exhaustion. Do not automatically switch models. ADW-005 provides advisory usage monitoring; continuous enforcement remains intentionally out of scope.
 
 ## Self-review and correction
 
@@ -66,8 +66,12 @@ Use these status terms precisely: **Approved**, **In development**, **Implemente
 
 ## Git policy
 
-For future approved automatic local commits: inspect status, identify existing changes and a stable checkpoint, preserve unrelated work, stage only intended files, review staged changes, require applicable verification, and record the commit hash and results. A verified feature may be committed while awaiting manual acceptance. Never push without explicit approval and never perform destructive Git operations automatically. ADW-004 creates no commit; Git safeguard scripts are ADW-005 work.
+For future explicitly approved local commits, use `scripts/agent-commit.sh`: inspect status, identify a stable baseline, preserve unrelated work, stage only the explicit file list, review staged changes, require the applicable verification profile, and record the commit hash and results. Use `--dry-run` first. A real commit requires `--authorize`; this does not authorize unrelated changes. Never push without explicit approval and never perform destructive Git operations automatically. The helper never resets, cleans, stashes, amends, force-pushes, bypasses hooks or rewrites history.
+
+`scripts/agent-usage.sh` is read-only and advisory. It parses only session metadata, token usage and rate-limit records, supports explicit session selection, reports unknown or stale values, and never claims exact context use or real-time allowance. It does not poll, modify Codex configuration, switch models or expose conversation content.
 
 ## Boundaries of this task
 
 ADW-004 changes agent instructions and documentation only. It does not implement application features, modify production source, expand browser tests, add dependencies, create orchestration, implement usage/Git automation, create commits or perform unrelated refactoring.
+
+ADW-005 correction: agent-usage reads observed token_count metadata when available. Context occupancy uses the latest request total against the reported model capacity; cumulative session totals are reported separately and never used as context occupancy.
