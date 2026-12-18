@@ -1,31 +1,22 @@
+# SOC Investigator agent guide
 
-# SOC Investigator
+SOC Investigator is a local-first, analyst-controlled SOC investigation workspace. Preserve its approved product scope, architecture and user data.
 
-Local-first manual SOC investigation extension. Native MV3, React/TypeScript/Vite, React Flow, Zustand, Dexie, Tailwind, Vitest, Oxlint. Preserve existing build and lockfile.
+## Start here
 
-## Task workflow
-- Implement the assigned task only; do not expand V1 or redesign approved contracts.
-- Inspect relevant code and named documentation sections. Do not load all docs or skills by default. Use applicable skills from `.agents/skills/`.
-- Reference authority: `docs/FEATURES.md` (scope), `docs/DATA_MODEL.md` (schema/rules), `docs/ARCHITECTURE.md` (boundaries). Report material conflicts or blockers; do not guess critical requirements.
-- Prefer small, complete changes. Avoid unnecessary abstractions, repeated exploration, and long explanations. Resolve routine implementation details independently.
+1. Check `git status --short` and the current commit. Preserve unrelated user changes.
+2. Read the relevant sections of [docs/agent/SYSTEM.md](docs/agent/SYSTEM.md).
+3. Use [CODEBASE_MAP.md](docs/agent/CODEBASE_MAP.md), [FEATURE_MAP.md](docs/agent/FEATURE_MAP.md), [UI_MAP.md](docs/agent/UI_MAP.md), and [HANDOVER.md](docs/agent/HANDOVER.md) to navigate; read only relevant source and authority docs.
+4. For UI work, read [UI_STANDARDS.md](docs/agent/UI_STANDARDS.md). For significant choices, consult [DECISIONS.md](docs/agent/DECISIONS.md).
 
-## Constraints
-- Pure domain logic; commands mediate mutations; Dexie is durable truth. Preserve case isolation, analyst control and local-only operation.
-- No new dependencies, lockfile changes, broad permissions, WXT, backend or external telemetry without owner approval. Use synthetic data only; never send sensitive investigation data externally.
-- Edit source, not `dist/`. Preserve user changes. No destructive Git operations, commits or pushes unless explicitly requested.
+## Authority and scope
 
-## Verification
-- Add targeted regression tests. Run `npm run check` after implementation; run existing lint command when applicable. Run `npm audit` for dependency changes/release.
-- Report changed behavior, test/build results, blockers and any required manual Brave checks concisely. Do not claim unperformed checks passed.
-## Usage efficiency
-- Use only skills relevant to the assigned task.
-- Project requirements override external skill guidance.
-- Read individual references, not entire reference bundles.
-- Verify version-sensitive APIs against installed packages.
-- Never execute third-party skill scripts without approval.
-- Avoid unrelated research, planning and refactoring.
-- Resolve routine implementation details independently.
-- Run targeted tests during implementation.
-- Leave full independent verification to the project owner.
-- Keep final reports under 100 words unless blocked.
-- Do not repeat task requirements or explain code unless requested.
+`docs/FEATURES.md`, `docs/DATA_MODEL.md`, and `docs/ARCHITECTURE.md` are product and technical authority. User-approved requirements outrank suggestions in maps or agent notes. Implement only the assigned task. Do not add dependencies, external services, telemetry, broad permissions, WXT, a backend, or unrelated refactoring.
+
+Commands mediate mutations and Dexie is durable truth. Preserve case isolation, validation, revision safety, undo/redo, local-only operation and analyst control. Never fabricate or silently discard investigation information.
+
+## Safety and verification
+
+Edit source, not generated `dist/` output. Do not overwrite user work, commit, push, or perform destructive Git operations unless explicitly authorized. Add focused regression tests for behavior changes. Run the applicable lint, tests, type checking and builds; run `git diff --check`. Report what actually ran, manual Brave checks still needed, limitations and blockers. Never claim user acceptance without user confirmation.
+
+Detailed operating policy, role sequence, task depth, context checkpoints, recovery format and future automation boundaries live in `docs/agent/SYSTEM.md`.

@@ -19,7 +19,7 @@ The implementation uses React 19, TypeScript, Vite, native MV3 packaging, Zustan
 
 ## How to navigate the code
 
-Start with [CODEBASE_MAP.md](CODEBASE_MAP.md), [FEATURE_MAP.md](FEATURE_MAP.md), and [UI_MAP.md](UI_MAP.md) before opening source files. Use the maps to select only the relevant source area. `src/main.tsx` starts the application, `src/app/bootstrap.ts` wires the workspace, `src/application/workspace.ts` owns session and page state, `src/application/graph.ts` mediates case mutations, and `src/persistence/repositories.ts` is the durable repository boundary.
+Start with [SYSTEM.md](SYSTEM.md), then use [CODEBASE_MAP.md](CODEBASE_MAP.md), [FEATURE_MAP.md](FEATURE_MAP.md), [UI_MAP.md](UI_MAP.md), and this handover before opening source files. Read [UI_STANDARDS.md](UI_STANDARDS.md) for UI work and [DECISIONS.md](DECISIONS.md) for durable choices. Use the maps to select only the relevant source area. `src/main.tsx` starts the application, `src/app/bootstrap.ts` wires the workspace, `src/application/workspace.ts` owns session and page state, `src/application/graph.ts` mediates case mutations, and `src/persistence/repositories.ts` is the durable repository boundary.
 
 The application shell and sidebar are in `src/App.tsx`. Domain structures and validation are in `src/domain/`. Case and canvas features are in `src/features/`. IndexedDB schema and repositories are in `src/persistence/`. Browser file and lock adapters are in `src/platform/`.
 
@@ -74,6 +74,10 @@ No fixed roadmap was approved. Future priorities are decided by the user when ne
 
 ## Development rules
 
+### Autonomous development system
+
+The operating policy is in [SYSTEM.md](SYSTEM.md). Classify task depth before planning, use sequential reasoning perspectives for substantial work, preserve local-only analyst control, and distinguish engineering verification from user acceptance. Record material decisions in [DECISIONS.md](DECISIONS.md). ADW-004 is documentation-only and creates no commit; usage monitoring, Git safeguards and task-state automation remain deferred to ADW-005.
+
 ### Approved architectural directions
 
 - ARCH-001: typed, validated, case-owned auxiliary records — implemented for F-001 presentation selections.
@@ -109,6 +113,15 @@ No fixed roadmap was approved. Future priorities are decided by the user when ne
 
 This document records product context, user requested features, important session history, issues and the current checkpoint. Keep it compact and cross reference the maps instead of copying their source descriptions.
 
+## ADW-004 recovery checkpoint (2026-12-18)
+
+- **Task and scope:** ADW-004; establish permanent agent instructions and documentation only.
+- **Stage:** Documentation complete; final diff review and verification completed.
+- **Completed work:** Added the operating system, UI standards and decision log; routed `AGENTS.md` and this handover to them.
+- **Modified files:** `AGENTS.md`, `docs/agent/SYSTEM.md`, `docs/agent/UI_STANDARDS.md`, `docs/agent/DECISIONS.md`, `docs/agent/HANDOVER.md`.
+- **Remaining work:** None for ADW-004. No application work was authorized.
+- **Last stable checkpoint:** `930bf75` before ADW-004 changes.
+
 ## Session development history
 
 Each session entry records its identifier/date, changes, architectural decisions, issues, confirmed causes, corrections, verification and pending work. Future agents should append or update a session entry without rewriting historical entries unnecessarily.
@@ -131,7 +144,7 @@ The final architecture keeps the original seven IDs in `src/persistence/db.ts` a
 
 The affected persistence and workspace tests were updated to assert the expanded library and built-ins while preserving deletion, snapshot isolation and persistence behavior. A focused persistence test covers valid IDs, repeated initialization, template count and URL type compatibility.
 
-## Current checkpoint
+## Historical implementation checkpoints
 
 ### Session: F-002 regression coverage (2026-12-16)
 
@@ -173,7 +186,7 @@ Backup validation now rejects orphan presentation records, mismatched record IDs
 
 IMP-009 follow-up: the remaining overlap was caused by the global `aside button` rule in `App.css` applying 46px fixed heights, margins, padding and nowrap behavior to Search/Pivot buttons and result cards. `Canvas.css` now explicitly resets those inherited values, gives the result list the remaining flex height, and uses content-driven wrapped cards. Manual browser inspection remains pending because browser rendering automation is unavailable.
 
-The current branch is `main` at commit `aca4c96`. The working tree contains uncommitted changes from the recorded network implementation session.
+The recorded network implementation session reported branch `main` at commit `aca4c96` and the following uncommitted paths. This is historical context, not the current Git state.
 
 Current uncommitted paths are the three navigation maps, `src/domain/networkBuiltins.ts`, `src/persistence/repositories.ts`, `tests/application/workspace.test.ts`, and `tests/persistence/repositories.test.ts`. No changes were staged or committed. The `dist/` output was rebuilt by the verification command and may be ignored by Git.
 
@@ -190,3 +203,13 @@ Pending manual acceptance is loading the rebuilt extension in Brave, confirming 
 Known limitations include the lack of browser automation in this workspace, no runtime verification of the extension page in Brave, and no broad repair mechanism for arbitrary user-created malformed records. The network repair handles the known malformed built-in definitions introduced by the earlier implementation.
 
 The implementation status above is preserved. Pending work from the recorded session is limited to manual Brave acceptance. The approved future feature inventory above remains requested and unimplemented unless separately marked otherwise; no implementation order or roadmap is approved.
+
+## Current checkpoint: ADW-004 (2026-12-18)
+
+- **Task and scope:** ADW-004; establish permanent agent instructions and documentation only.
+- **Stage:** Engineering verified; awaiting user acceptance of the documentation changes.
+- **Completed work:** Added `SYSTEM.md`, `UI_STANDARDS.md` and `DECISIONS.md`; made `AGENTS.md` compact; routed this handover to the new documents.
+- **Modified files:** `AGENTS.md`, `docs/agent/SYSTEM.md`, `docs/agent/UI_STANDARDS.md`, `docs/agent/DECISIONS.md`, `docs/agent/HANDOVER.md`.
+- **Verification:** `git diff --check` passed; final diff reviewed. Documentation size is 5,514 words and 42,247 bytes across these five files.
+- **Remaining work/blockers:** No blockers. User acceptance is separate from engineering verification. ADW-005 may implement the deferred usage/Git/task-state automation.
+- **Last stable Git checkpoint:** `930bf75`; no commit was created.

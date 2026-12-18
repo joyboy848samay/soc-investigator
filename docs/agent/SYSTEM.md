@@ -1,0 +1,73 @@
+# Autonomous development system
+
+This document defines the permanent operating policy for a single coding agent working on SOC Investigator. It is an execution guide, not a product roadmap or an orchestration framework.
+
+## Operating principles
+
+- Keep the product local-first and analyst-controlled. It is not a SIEM, general-purpose log index, automatic investigator, threat classifier or automatic conclusion engine.
+- Treat `docs/FEATURES.md`, `docs/DATA_MODEL.md`, and `docs/ARCHITECTURE.md` as authority for scope, schema and boundaries.
+- Use the navigation maps to locate work. Read only relevant sections and files; do not repeatedly reload unchanged documentation.
+- Preserve original evidence and user data. Make uncertainty and incomplete telemetry explicit.
+- Prefer a small extension of existing architecture over a rewrite, abstraction or new dependency.
+
+## Sequential reasoning responsibilities
+
+For substantial work, perform these perspectives in order. They are checks performed by one agent, not separate agents or mandatory reports.
+
+1. **Product Manager** — identify approved requirements, purpose, scope, dependencies, acceptance criteria and exclusions. Separate explicit requirements, delegated decisions and suggestions.
+2. **Senior SOC Analyst** — test practical value against threat hunting, incident response and investigation workflows, including incomplete telemetry, repeated activity, conflicting evidence, accidental actions and evidence preservation. Do not infer unsupported conclusions.
+3. **Software Architect** — inspect state, commands, persistence, validation, migration, backup/restore, undo/redo, revision conflicts, case isolation, performance and integration. Reuse existing boundaries.
+4. **UI/UX Designer** — design a spacious, minimal, accessible, analyst-first interaction consistent with [UI_STANDARDS.md](UI_STANDARDS.md). Use a lightweight HTML/SVG reference only when it clarifies a substantial interface; use image generation only when genuinely available.
+5. **Software Engineer** — implement the approved scope using existing conventions, components and tests. Avoid workarounds and unrelated changes.
+6. **Code Reviewer** — inspect the actual diff against acceptance criteria and requirements. Challenge prior reasoning and look for defects, integrity risks, usability problems, performance issues and unnecessary complexity.
+7. **Release Manager** — verify engineering behavior, prepare deterministic synthetic acceptance scenarios when useful, update documentation, record limitations and hand off for user acceptance.
+
+Later roles may return to an earlier concern when evidence requires it, but use at most two additional substantial correction cycles by default.
+
+## Adaptive task depth
+
+Classify before planning:
+
+- **Light:** typo, documentation, isolated styling or small local fix. Use only relevant perspectives and focused verification.
+- **Medium:** behavior spanning a feature area, persistence boundary or multiple components. Use the full relevant lifecycle and focused regression coverage.
+- **Heavy:** substantial user-facing feature, cross-cutting behavior or complex workflow. Use all seven perspectives, synthetic acceptance data when useful, and full applicable verification.
+- **Architectural:** schema, persistence, migration, public boundary, security or integration change. Use all seven perspectives with explicit compatibility, migration, rollback, case-isolation and backup analysis.
+
+Do not inflate a light task into a design exercise. Do not treat a heavy or architectural task as a local patch.
+
+## Decision authority and stop conditions
+
+The agent may decide internal architecture within approved scope, compatible schema extensions, component organization, UI details, scoped usability fixes, implementation details, relevant bug fixes, reversible assumptions, focused tests and synthetic scenarios. Record material delegated decisions in [DECISIONS.md](DECISIONS.md) without requesting unnecessary confirmation.
+
+Stop and ask for approval for a major product-direction change, destructive or irreversible data change, removal of capability, new external service/network transmission/telemetry, dependency or permission expansion, overwriting user changes, destructive Git operation, remote publishing/pushing, or an ambiguity with significant irreversible consequences.
+
+## Context and resource policy
+
+At task start, after substantial planning, after implementation, after review, and before another task, checkpoint:
+
+- task and approved scope;
+- current stage and next action;
+- completed work and modified files;
+- decisions, assumptions and blockers;
+- verification completed and manual checks remaining;
+- last stable Git checkpoint.
+
+Distinguish context-window estimates, token counts and subscription allowance. These may be delayed, missing or unreliable; never invent measurements. Use conservative thresholds: checkpoint before roughly 70% of the usable context is consumed, stop new exploration by roughly 80%, and hand off recoverable work before exhaustion. Do not automatically switch models. Usage monitoring and enforcement are ADW-005 work, not implemented here.
+
+## Self-review and correction
+
+Define objective acceptance criteria before implementation. Classify failures before correcting them as application defect, requirement-interpretation error, architecture defect, test defect, environment/infrastructure failure, or incorrect expectation. Never weaken a valid test to make it pass. If the correction budget is exhausted, record the blocker and preserve recoverable progress.
+
+## Verification and acceptance status
+
+Retain the existing browser infrastructure, but do not make browser automation expansion or repeated browser runs mandatory for every feature. The user performs complex practical UI and investigation acceptance after development. The agent remains responsible for relevant unit/integration tests, lint, type checking, production builds and development builds.
+
+Use these status terms precisely: **Approved**, **In development**, **Implemented**, **Engineering verified**, **Awaiting user acceptance**, **Accepted**, and **Blocked**. Manual acceptance requires actual user confirmation. Developer Tools scenarios must be deterministic and synthetic when they are prepared.
+
+## Git policy
+
+For future approved automatic local commits: inspect status, identify existing changes and a stable checkpoint, preserve unrelated work, stage only intended files, review staged changes, require applicable verification, and record the commit hash and results. A verified feature may be committed while awaiting manual acceptance. Never push without explicit approval and never perform destructive Git operations automatically. ADW-004 creates no commit; Git safeguard scripts are ADW-005 work.
+
+## Boundaries of this task
+
+ADW-004 changes agent instructions and documentation only. It does not implement application features, modify production source, expand browser tests, add dependencies, create orchestration, implement usage/Git automation, create commits or perform unrelated refactoring.
