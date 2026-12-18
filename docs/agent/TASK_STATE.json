@@ -278,10 +278,10 @@
       },
       "status": "accepted",
       "review": {
-        "status": "engineering review complete; manual F001 acceptance pending",
+        "status": "accepted by user after practical UI review",
         "ready_for_acceptance": true,
         "unresolved_defects": [],
-        "recommendation": "engineering verified and ready for explicit user acceptance; do not commit until accepted"
+        "recommendation": "accepted and finalized; no further ADW-008 work"
       },
       "verification": {
         "profiles": [
@@ -293,14 +293,15 @@
   ],
   "active": {
     "task_id": "ADW-008",
-    "stage": "verification",
-    "baseline": "1ed14e265d8fdd57f0a0bd88c818f06d60dfa64e",
+    "stage": "completed",
+    "baseline": "d0602a0ffd150af38bff2941bd79a81c43ea57c0",
     "modified_files": [
       "browser-tests/soc-investigator.spec.ts",
       "docs/agent/CODEBASE_MAP.md",
       "docs/agent/DECISIONS.md",
       "docs/agent/FEATURE_MAP.md",
       "docs/agent/HANDOVER.md",
+      "docs/agent/SYSTEM.md",
       "docs/agent/TASK_STATE.json",
       "docs/agent/UI_MAP.md",
       "src/application/workspace.ts",
@@ -327,52 +328,50 @@
     ],
     "pending_requirements": [],
     "decisions": [
-      "Reset inherited aside button rules at the Presentation Window boundary, following the prior Search/Pivot correction.",
-      "Use a fixed expand/name/timeline/details grid so only event names flex and wrap.",
-      "Keep ADW-008 awaiting practical acceptance and do not commit."
+      "ADW-008 accepted after practical UI review; presentation window layout correction is final.",
+      "Prioritize functional implementation with lightweight visual inspection when beneficial; defer non-critical refinement to testing."
     ],
     "blockers": [
-      "User practical acceptance remains pending; engineering and browser verification are complete.",
-      "The existing non-blocking React compiler directive warning remains."
+      "No ADW-008 blockers. Existing non-blocking React compiler directive warning remains."
     ],
     "latest_usage": {
       "session_id": "01a288fc-3230-7a43-9fb6-868f5fd1a58b",
       "model": "gpt-5.6-luna",
       "reasoning_effort": "medium",
-      "measurement_timestamp": "2026-12-18T12:14:46.283Z",
+      "measurement_timestamp": "2026-12-18T13:01:00.804Z",
       "context_window_tokens": 258400,
-      "estimated_context_tokens": 151378,
-      "estimated_context_percent": 58.5828173374613,
-      "estimated_context_remaining_tokens": 107022,
+      "estimated_context_tokens": 218992,
+      "estimated_context_percent": 84.74922600619195,
+      "estimated_context_remaining_tokens": 39408,
       "latest_request": {
-        "input_tokens": 151325,
-        "cached_input_tokens": 150637,
-        "uncached_input_tokens": 688,
-        "cached_input_ratio": 99.54534941351396,
-        "output_tokens": 53,
-        "reasoning_tokens": 6,
-        "total_tokens": 151378
+        "input_tokens": 218818,
+        "cached_input_tokens": 218000,
+        "uncached_input_tokens": 818,
+        "cached_input_ratio": 99.62617334954163,
+        "output_tokens": 174,
+        "reasoning_tokens": 59,
+        "total_tokens": 218992
       },
       "cumulative_session": {
-        "input_tokens": 9104390,
-        "cached_input_tokens": 8962346,
-        "uncached_input_tokens": 142044,
-        "cached_input_ratio": 98.43982957672068,
-        "output_tokens": 35732,
-        "reasoning_tokens": 6632,
-        "total_tokens": 9140122
+        "input_tokens": 18037210,
+        "cached_input_tokens": 17828201,
+        "uncached_input_tokens": 209009,
+        "cached_input_ratio": 98.84123431506313,
+        "output_tokens": 66541,
+        "reasoning_tokens": 13154,
+        "total_tokens": 18103751
       },
-      "five_hour_used_percent": 15.0,
-      "five_hour_remaining_percent": 85,
-      "five_hour_resets_at": "2026-12-18T14:31:49Z",
+      "five_hour_used_percent": 17.0,
+      "five_hour_remaining_percent": 83,
+      "five_hour_resets_at": "2026-12-18T14:31:48Z",
       "weekly_used_percent": 32.0,
       "weekly_remaining_percent": 68,
       "weekly_resets_at": "2026-12-22T18:36:05Z",
-      "input_tokens": 151325,
-      "cached_input_tokens": 150637,
-      "uncached_input_tokens": 688,
-      "output_tokens": 53,
-      "reasoning_tokens": 6,
+      "input_tokens": 218818,
+      "cached_input_tokens": 218000,
+      "uncached_input_tokens": 818,
+      "output_tokens": 174,
+      "reasoning_tokens": 59,
       "malformed_json_lines": 0,
       "warnings": [
         "Measurements are advisory and may be stale; they are not guaranteed real-time usage limits.",
@@ -380,14 +379,14 @@
         "Estimated context consumption is not exact."
       ],
       "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T17-19-19-01a288fc-3230-7a43-9fb6-868f5fd1a58b.jsonl",
-      "measurement_age_seconds": 10,
+      "measurement_age_seconds": 17,
       "measurement_stale": false,
-      "context_recommendation": "continue normally",
+      "context_recommendation": "reduce context and prepare recovery information",
       "allowance_recommendation": "continue approved tasks",
-      "recommendation": "continue normally; continue approved tasks"
+      "recommendation": "reduce context and prepare recovery information; continue approved tasks"
     },
-    "next_action": "Await practical acceptance of the corrected Presentation Window; do not commit",
-    "updated_at": "2026-12-18T12:14:57Z"
+    "next_action": "No further ADW-008 work; await the next independently approved task",
+    "updated_at": "2026-12-18T13:01:18Z"
   },
   "history": []
 }
