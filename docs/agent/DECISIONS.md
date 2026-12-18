@@ -41,3 +41,11 @@ This log records durable operating or architectural decisions, not routine imple
 - **Rationale:** Avoids expanding ADW-004 into an automation framework.
 - **Consequences:** Context and Git safeguards are currently procedural, not automatically enforced.
 - **Status:** Approved for ADW-004; implementation deferred.
+
+## ADW-008-001 — Presentation preview stays a derived canvas view
+
+- **Context:** F001 needs an analyst-controlled presentation workspace while the approved durable foundation already stores only stable selections.
+- **Decision:** Keep the Presentation Window as a non-modal derived view over the active `CaseSnapshot`; route all selection mutations through `Graph.presentation`, and leave the existing complete Timeline tab unchanged.
+- **Rationale:** Preserves one durable source of truth, existing revision/history/cleanup behavior and clear separation between selected preview content and the full case timeline.
+- **Consequences:** Collapsed state is a UI preference for the current canvas session; presentation content remains case-owned and backup-compatible. Complex browser acceptance is still required.
+- **Status:** Implemented, awaiting user acceptance.

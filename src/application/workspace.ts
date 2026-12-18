@@ -2,7 +2,7 @@ import { createStore } from 'zustand/vanilla'
 import { createGraph, type Graph } from './graph'
 import type { InvestigationCase, NodeTemplate, PropertyDefinition } from '../domain/model'
 import { RevisionConflictError, type CaseDetails, type CaseSnapshot, type InvestigationRepositories } from './ports'
-type ScenarioId = 'ssh-bruteforce' | 'phishing' | 'incomplete-telemetry'
+import type { ScenarioId } from '../devtools/scenarios'
 
 type Session = (run: (repositories: InvestigationRepositories) => Promise<void>) => Promise<void>
 type Phase = 'exporting' | 'draft' | 'initializing' | 'loading' | 'ready' | 'opening' | 'saving' | 'saved' | 'failed' | 'blocked'

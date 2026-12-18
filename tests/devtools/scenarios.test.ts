@@ -19,4 +19,9 @@ describe('developer scenarios', () => {
     const ssh = buildScenario('ssh-bruteforce', crypto.randomUUID(), 1)
     expect(ssh.nodes[0]).toMatchObject({ occurrenceCount: 150, lastOccurrenceTime: { kind: 'exact' } })
   })
+  it('provides a presentation scenario with selectable properties and observations', () => {
+    const scenario = buildScenario('presentation-window', crypto.randomUUID(), 1)
+    expect(scenario.nodes.some(node => node.properties.some(property => property.semanticRole === 'observation'))).toBe(true)
+    expect(scenario.nodes.some(node => node.eventTime.kind === 'unknown')).toBe(true)
+  })
 })

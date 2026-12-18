@@ -148,11 +148,17 @@ See [CODEBASE_MAP.md](CODEBASE_MAP.md) for source responsibilities and [FEATURE_
 
 The NodeEditor exposes occurrence count, first/last occurrence timestamp editors for repeated or unknown activity, and derived duration. Labels sit above controls in a balanced responsive grid; narrow floating editors stack the fields and long timestamp labels ellipsize without overflow. Canvas cards show a compact count and range only for repeated/unknown events; single events retain the existing compact display.
 
+### Presentation Window
+
+`PresentationWindow` is rendered on the active investigation canvas as a non-modal right-side panel. Its collapse control hides the panel to a narrow reopen rail. The Selected events section lists every active-case event with independent timeline and event-details checkboxes; expanding an event exposes inclusion actions and property/observation checkboxes. Timeline preview shows only selected events, with known chronology, occurrence/range/duration labels and a separate unknown-timestamps group. Event details preview shows only selected values and observations. Clicking an event title focuses its floating editor. All controls are disabled during graph save/conflict/replay gates.
+
+Event context menus also offer Include/Remove from presentation timeline and Include/Remove event details. The existing `Timeline` tab remains a complete case-wide derived view and is not changed by presentation selections.
+
 ### Timeline tab
 
 The sidebar exposes Timeline as an active-case tab. The page shows the case, display timezone, derived node/occurrence summary, Chronological and Activity ranges selectors, expandable event entries, canvas navigation actions, and a separate unknown-timestamps section. Activity rows allow horizontal scrolling for long spans.
 
-Presentation selection UI is intentionally not implemented in this phase; only the durable data foundation exists.
+The Timeline tab remains the complete case-wide derived view; the canvas Presentation Window is the selected-event preview.
 
 ### Developer Tools
 

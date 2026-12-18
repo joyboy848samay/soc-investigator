@@ -24,6 +24,10 @@ For substantial work, perform these perspectives in order. They are checks perfo
 
 Later roles may return to an earlier concern when evidence requires it, but use at most two additional substantial correction cycles by default.
 
+## Development mode
+
+For routine approved application work, prioritize functional feature implementation and delegate ordinary UI and interaction design decisions to Codex within the approved product scope and UI standards. Use lightweight visual design and rendered inspection when it materially reduces usability risk, but do not require multiple mockups for every UI task. Defer non-critical visual refinement and extensive manual acceptance to a dedicated testing phase. Engineering verification, architecture boundaries, data integrity, persistence safety and approved product behavior remain mandatory. Continue eligible independent approved tasks without waiting for routine UI feedback; stop only for the existing approval, dependency, resource, safety or product-direction blockers.
+
 ## Adaptive task depth
 
 Classify before planning:

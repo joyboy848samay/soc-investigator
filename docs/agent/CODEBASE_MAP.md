@@ -128,6 +128,10 @@ Case output tabs. `Outputs` renders IOC collection, observations, significant ev
 
 Derived Timeline page with chronological entries, expandable properties, activity rows, summary, timezone label, unknown timestamp section and canvas navigation.
 
+### `src/features/canvas/PresentationWindow.tsx` and `PresentationWindow.css`
+
+Persistent right-side canvas presentation panel. Manages independent timeline/event-detail selections through `Graph.presentation`, individual property/observation selection, selected-event timeline preview, event-details preview, unknown timestamps and focus navigation. Styles are scoped to the panel and coexist with Search/Pivot and floating editors.
+
 ### `src/devtools/scenarios.ts` and `src/features/DeveloperTools.tsx`
 
 Development-only synthetic scenario definitions/builders and their minimal generation UI. Workspace generation uses repository case/node/relationship commands, validation and cleanup on failure.

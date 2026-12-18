@@ -18,6 +18,7 @@ import { Button, Dialog, IconButton, Message } from '../../components/ui'
 import { occurrenceRangeLabel } from './fields'
 import { SearchPanel } from './SearchPanel'
 import { NodeEditor } from './NodeEditor'
+import { PresentationWindow } from './PresentationWindow'
 import './Canvas.css'
 
 interface Props {
@@ -210,6 +211,22 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
     setMenu(undefined)
   }
 
+  function updatePresentation(kind: 'timeline' | 'details', id: string, include: boolean) {
+    if (kind === 'timeline') {
+      graph.presentation({ ...snapshot.presentation, timelineNodeIds: include
+        ? [...snapshot.presentation.timelineNodeIds, id]
+        : snapshot.presentation.timelineNodeIds.filter(item => item !== id), updatedAt: Date.now() })
+      return
+    }
+    const node = byId.get(id)
+    if (!node) return
+    graph.presentation({ ...snapshot.presentation, eventDetails: include
+      ? [...snapshot.presentation.eventDetails, { nodeId: id,
+        propertyIds: node.properties.filter(item => item.semanticRole !== 'observation').map(item => item.id),
+        observationIds: node.properties.filter(item => item.semanticRole === 'observation').map(item => item.id) }]
+      : snapshot.presentation.eventDetails.filter(item => item.nodeId !== id), updatedAt: Date.now() })
+  }
+
   return <div className="board" ref={host} tabIndex={-1} onKeyDown={e => {
     if (e.key === 'Escape' && menu) {
       setMenu(undefined)
@@ -275,6 +292,7 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
       <p>Create your first node to begin connecting events.</p>
       <Button primary disabled={locked} onClick={() => add()}><Plus />Create first node</Button>
     </Message></div>}
+    <PresentationWindow graph={graph} snapshot={snapshot} locked={locked || historyBlocked} focus={open} />
     {editors.map(({ id, minimized, layer }) => {
       const node = byId.get(id)
       if (!node) return null
@@ -312,6 +330,10 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
           <button onClick={() => copy(target.id, 'duplicate')}>Duplicate with values</button>
           <button onClick={() => graph.update(target.id, { significant: !target.significant })}>
             {target.significant ? 'Unmark significant' : 'Mark significant'}</button>
+          <button disabled={locked || historyBlocked} onClick={() => updatePresentation('timeline', target.id, !snapshot.presentation.timelineNodeIds.includes(target.id))}>
+            {snapshot.presentation.timelineNodeIds.includes(target.id) ? 'Remove from presentation timeline' : 'Include in presentation timeline'}</button>
+          <button disabled={locked || historyBlocked} onClick={() => updatePresentation('details', target.id, !snapshot.presentation.eventDetails.some(item => item.nodeId === target.id))}>
+            {snapshot.presentation.eventDetails.some(item => item.nodeId === target.id) ? 'Remove event details' : 'Include event details'}</button>
           <button onClick={() => ask('remove', target.id)}>Delete node</button>
         </> : <button autoFocus onClick={() => add(undefined, menu.point)}><Plus />Add node here</button>}
       </div>

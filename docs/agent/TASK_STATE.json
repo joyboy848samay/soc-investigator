@@ -171,19 +171,144 @@
         ],
         "browser": false
       }
+    },
+    {
+      "id": "ADW-008",
+      "title": "F001 Presentation Window",
+      "scope": "Complete the approved Presentation Window UI and interactions on the existing investigation canvas using the existing presentation data foundation; preserve Timeline, local-first behavior, case isolation, persistence, backup compatibility, undo/redo, reference cleanup and existing canvas/editor/Search/Pivot behavior. No report generation or export.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Provide a persistent, collapsible Presentation Window on the right side of the active investigation canvas.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R002",
+          "text": "Track event inclusion in the presentation timeline independently from event-detail inclusion.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R003",
+          "text": "Provide event context-menu actions to include events in the timeline or event details and remove them.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R004",
+          "text": "Provide selection management within the Presentation Window, including clear visibility of selected and unselected events.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R005",
+          "text": "Allow individual property selection and observation inclusion for selected event details.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R006",
+          "text": "Render a chronological timeline preview using selected timeline events only.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R007",
+          "text": "Display available timestamps, occurrence counts, activity ranges and durations without fabricating missing information.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R008",
+          "text": "Handle events with unknown timestamps separately from known chronological entries.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R009",
+          "text": "Render event-details preview with selected properties and observations.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R010",
+          "text": "Update the Presentation Window live when underlying event information changes.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R011",
+          "text": "Preserve case isolation, persistence, backup compatibility, undo/redo and reference cleanup through existing application commands and validation.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R012",
+          "text": "Maintain compatibility with canvas navigation, Search, Pivot, floating event editor and the existing Timeline tab; follow approved spacious monochrome UI standards.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        },
+        {
+          "id": "R013",
+          "text": "Provide a development scenario for practical Presentation Window feature testing.",
+          "status": "passed",
+          "implementation": "PresentationWindow, Canvas context-menu integration, Graph.presentation, and presentation-window developer scenario.",
+          "verification": "Code review plus lint, Vitest, TypeScript, production/development builds, diff check; browser smoke path passed where applicable."
+        }
+      ],
+      "dependencies": [
+        "ADW-007"
+      ],
+      "authorization": {
+        "approved": true,
+        "acceptance_owner": "user"
+      },
+      "status": "accepted",
+      "review": {
+        "status": "engineering review complete; manual F001 acceptance pending",
+        "ready_for_acceptance": true,
+        "unresolved_defects": [],
+        "recommendation": "engineering verified and ready for explicit user acceptance; do not commit until accepted"
+      },
+      "verification": {
+        "profiles": [
+          "app"
+        ],
+        "browser": true
+      }
     }
   ],
   "active": {
-    "task_id": "ADW-007",
+    "task_id": "ADW-008",
     "stage": "verification",
-    "baseline": "4caa519",
+    "baseline": "1ed14e265d8fdd57f0a0bd88c818f06d60dfa64e",
     "modified_files": [
+      "browser-tests/soc-investigator.spec.ts",
+      "docs/agent/CODEBASE_MAP.md",
+      "docs/agent/DECISIONS.md",
+      "docs/agent/FEATURE_MAP.md",
       "docs/agent/HANDOVER.md",
-      "docs/agent/SYSTEM.md",
       "docs/agent/TASK_STATE.json",
-      "scripts/agent-commit.sh",
-      "scripts/agent-workflow.sh",
-      "scripts/test-agent-workflow.sh"
+      "docs/agent/UI_MAP.md",
+      "src/application/workspace.ts",
+      "src/devtools/scenarios.ts",
+      "src/features/canvas/Canvas.tsx",
+      "src/features/canvas/PresentationWindow.css",
+      "src/features/canvas/PresentationWindow.tsx",
+      "tests/devtools/scenarios.test.ts"
     ],
     "completed_requirements": [
       "R001",
@@ -194,66 +319,75 @@
       "R006",
       "R007",
       "R008",
-      "R009"
+      "R009",
+      "R010",
+      "R011",
+      "R012",
+      "R013"
     ],
     "pending_requirements": [],
     "decisions": [
-      "Use validated JSON with atomic same-directory replacement; keep historical records in HANDOVER.md."
+      "Reset inherited aside button rules at the Presentation Window boundary, following the prior Search/Pivot correction.",
+      "Use a fixed expand/name/timeline/details grid so only event names flex and wrap.",
+      "Keep ADW-008 awaiting practical acceptance and do not commit."
     ],
-    "blockers": [],
+    "blockers": [
+      "User practical acceptance remains pending; engineering and browser verification are complete.",
+      "The existing non-blocking React compiler directive warning remains."
+    ],
     "latest_usage": {
-      "session_id": "01a288c3-1e06-74e3-b0ba-4d4410da1e57",
+      "session_id": "01a288fc-3230-7a43-9fb6-868f5fd1a58b",
       "model": "gpt-5.6-luna",
       "reasoning_effort": "medium",
-      "measurement_timestamp": "2026-12-18T11:45:44.023Z",
+      "measurement_timestamp": "2026-12-18T12:14:46.283Z",
       "context_window_tokens": 258400,
-      "estimated_context_tokens": 158013,
-      "estimated_context_percent": 61.15054179566563,
-      "estimated_context_remaining_tokens": 100387,
+      "estimated_context_tokens": 151378,
+      "estimated_context_percent": 58.5828173374613,
+      "estimated_context_remaining_tokens": 107022,
       "latest_request": {
-        "input_tokens": 157405,
-        "cached_input_tokens": 157301,
-        "uncached_input_tokens": 104,
-        "cached_input_ratio": 99.9339284012579,
-        "output_tokens": 608,
-        "reasoning_tokens": 145,
-        "total_tokens": 158013
+        "input_tokens": 151325,
+        "cached_input_tokens": 150637,
+        "uncached_input_tokens": 688,
+        "cached_input_ratio": 99.54534941351396,
+        "output_tokens": 53,
+        "reasoning_tokens": 6,
+        "total_tokens": 151378
       },
       "cumulative_session": {
-        "input_tokens": 11635654,
-        "cached_input_tokens": 11487257,
-        "uncached_input_tokens": 148397,
-        "cached_input_ratio": 98.7246355039433,
-        "output_tokens": 51452,
-        "reasoning_tokens": 17125,
-        "total_tokens": 11687106
+        "input_tokens": 9104390,
+        "cached_input_tokens": 8962346,
+        "uncached_input_tokens": 142044,
+        "cached_input_ratio": 98.43982957672068,
+        "output_tokens": 35732,
+        "reasoning_tokens": 6632,
+        "total_tokens": 9140122
       },
-      "five_hour_used_percent": 12.0,
-      "five_hour_remaining_percent": 88,
-      "five_hour_resets_at": "2026-12-18T14:31:48Z",
-      "weekly_used_percent": 31.0,
-      "weekly_remaining_percent": 69,
+      "five_hour_used_percent": 15.0,
+      "five_hour_remaining_percent": 85,
+      "five_hour_resets_at": "2026-12-18T14:31:49Z",
+      "weekly_used_percent": 32.0,
+      "weekly_remaining_percent": 68,
       "weekly_resets_at": "2026-12-22T18:36:05Z",
-      "input_tokens": 157405,
-      "cached_input_tokens": 157301,
-      "uncached_input_tokens": 104,
-      "output_tokens": 608,
-      "reasoning_tokens": 145,
+      "input_tokens": 151325,
+      "cached_input_tokens": 150637,
+      "uncached_input_tokens": 688,
+      "output_tokens": 53,
+      "reasoning_tokens": 6,
       "malformed_json_lines": 0,
       "warnings": [
         "Measurements are advisory and may be stale; they are not guaranteed real-time usage limits.",
         "Cached tokens are separate from billing savings and allowance.",
         "Estimated context consumption is not exact."
       ],
-      "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T16-16-58-01a288c3-1e06-74e3-b0ba-4d4410da1e57.jsonl",
+      "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T17-19-19-01a288fc-3230-7a43-9fb6-868f5fd1a58b.jsonl",
       "measurement_age_seconds": 10,
       "measurement_stale": false,
-      "context_recommendation": "reduce unnecessary context loading",
+      "context_recommendation": "continue normally",
       "allowance_recommendation": "continue approved tasks",
-      "recommendation": "reduce unnecessary context loading; continue approved tasks"
+      "recommendation": "continue normally; continue approved tasks"
     },
-    "next_action": "transition through engineering verification and accepted state",
-    "updated_at": "2026-12-18T11:45:54Z"
+    "next_action": "Await practical acceptance of the corrected Presentation Window; do not commit",
+    "updated_at": "2026-12-18T12:14:57Z"
   },
   "history": []
 }

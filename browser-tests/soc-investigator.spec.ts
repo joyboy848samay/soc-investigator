@@ -79,3 +79,36 @@ test('developer scenario canvas, search, pivot and reload persistence', async ({
   expect(pageErrors).toEqual([])
   expect(consoleErrors).toEqual([])
 })
+
+test('presentation window fits a narrow canvas without horizontal overflow', async ({ page, extensionId }) => {
+  await page.goto(`chrome-extension://${extensionId}/index.html`)
+  await waitForApplication(page)
+  await page.getByRole('button', { name: 'Developer Tools', exact: true }).click()
+  const scenario = page.getByRole('article').filter({ hasText: 'Presentation window investigation' })
+  await scenario.getByRole('button', { name: 'Generate scenario', exact: true }).click()
+  await expect(page.locator('.react-flow__node')).toHaveCount(6)
+  await waitForWorkspaceReady(page)
+
+  await page.setViewportSize({ width: 430, height: 760 })
+  const panel = page.locator('.presentation-window').first()
+  await expect(panel).toBeVisible()
+  await panel.locator('.presentation-expand').first().click()
+  const metrics = await panel.evaluate(element => {
+    const scroller = element.querySelector('.presentation-scroll')!
+    const panelBox = element.getBoundingClientRect()
+    const headerButton = element.querySelector('.presentation-icon')!.getBoundingClientRect()
+    const rows = [...element.querySelectorAll<HTMLElement>('.presentation-event-row')].map(row => {
+      const rowBox = row.getBoundingClientRect()
+      const name = row.querySelector<HTMLElement>('.presentation-event-name')!
+      const nameBox = name.getBoundingClientRect()
+      const controls = [...row.querySelectorAll<HTMLElement>('.presentation-expand, .presentation-check')].map(control => control.getBoundingClientRect())
+      const overlaps = controls.some((left, index) => controls.slice(index + 1).some(right => left.left < right.right && right.left < left.right && left.top < right.bottom && right.top < left.bottom))
+      return { rowBox, nameBox, controls, overlaps, whiteSpace: getComputedStyle(name).whiteSpace, overflowWrap: getComputedStyle(name.querySelector('strong')!).overflowWrap }
+    })
+    return { panelBox, headerButton, scrollerWidth: scroller.clientWidth, scrollerScrollWidth: scroller.scrollWidth, rows }
+  })
+  expect(metrics.headerButton.right).toBeLessThanOrEqual(metrics.panelBox.right + 1)
+  expect(metrics.scrollerScrollWidth).toBeLessThanOrEqual(metrics.scrollerWidth + 1)
+  expect(metrics.rows.every(row => row.nameBox.right <= row.rowBox.right + 1 && !row.overlaps && row.whiteSpace === 'normal' && row.overflowWrap === 'anywhere')).toBe(true)
+  expect(metrics.rows.every(row => row.controls.every(control => control.right <= row.rowBox.right + 1))).toBe(true)
+})

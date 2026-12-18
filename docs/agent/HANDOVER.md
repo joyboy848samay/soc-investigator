@@ -45,7 +45,7 @@ These are approved requirements, not claims of implementation. Status remains re
 
 | ID | Feature | Requested capability and known boundary | Status |
 | --- | --- | --- | --- |
-| F-001 | Presentation window | Expanded readable event view for properties, observations, IOCs and attachments; exact layout undecided. | Partially implemented: durable presentation data foundation complete; Presentation Window UI remains pending. |
+| F-001 | Presentation window | Expanded readable event view for properties, observations, IOCs and attachments; exact layout undecided. | Implemented and accepted after practical UI review. |
 | F-002 | Event count and occurrence time range | Represent repeated activity with occurrence count, first/last timestamps; manual entry and derived duration. Individual occurrence storage and automatic aggregation remain out of scope. | Implemented and verified. Manual Brave acceptance remains pending. |
 | F-004 | Timeline tab | Derived chronological and activity-range views over existing case nodes, including timezone grouping, incomplete timestamps and compact summary. | Implemented and verified. Manual Brave acceptance remains pending. |
 
@@ -218,6 +218,31 @@ The implementation status above is preserved. Pending work from the recorded ses
 
 - **Task and scope:** ADW-004; establish permanent agent instructions and documentation only.
 - **Stage:** Engineering verified; awaiting user acceptance of the documentation changes.
+
+## ADW-008 recovery checkpoint (2026-12-18)
+
+- **Task and scope:** ADW-008; F001 Presentation Window using the approved presentation data foundation.
+- **Stage:** Implementation complete; review and engineering verification in progress.
+- **Completed work:** Added the right-side Presentation Window, independent timeline/details selection controls, property/observation selection, live previews, context-menu actions, presentation scenario and focused scenario regression.
+- **Modified files:** `src/features/canvas/PresentationWindow.tsx`, `src/features/canvas/PresentationWindow.css`, `src/features/canvas/Canvas.tsx`, `src/devtools/scenarios.ts`, `src/application/workspace.ts`, `tests/devtools/scenarios.test.ts`, and affected agent maps/state.
+- **Decisions:** Reused `Graph.presentation` for all mutations; kept the existing Timeline tab complete and independent; unknown timestamps remain a separate preview section.
+- **Verification:** lint, 12 Vitest files/64 tests, TypeScript, production build and `git diff --check` passed. The existing non-blocking React compiler directive warning remains.
+- **At this checkpoint:** Manual Brave acceptance of panel persistence, collapse/reopen, context-menu actions, live editor updates, Search/Pivot coexistence, floating editors, backup/undo/redo and scenario workflow remained pending; the user later approved the corrected feature as recorded below.
+- **Pilot measurements:** Start checkpoint `2026-12-18T17:20:27+05:30`; observed context 20.7% and five-hour usage 12%. End measurement `2026-12-18T17:27:39+05:30`; observed context 42.6% and five-hour usage 13%. Measurements are advisory. No user interruptions occurred. Review corrections: one ScenarioId integration compile error and one regression preserving the SSH scenario observation; both corrected. The restricted browser attempt failed before launch with Chromium `SIGTRAP`/permission denial; the approved elevated rerun passed 1/1. Workflow overhead was limited to that failed restricted browser attempt and the bounded correction pass.
+
+## ADW-008 practical acceptance correction (2026-12-18)
+
+- **Observed root cause:** `App.css` applies fixed dimensions, spacing and `white-space: nowrap` to every `aside button`. The Presentation Window initially relied on flex sizing and did not reset those inherited rules, so its event-name buttons retained `width: 100%` inside a row that also contained two selection controls. This caused overflow, oversized expand controls, misaligned header/actions and clipped text. The earlier Search/Pivot correction already demonstrated the required scoped reset pattern.
+- **Correction:** `PresentationWindow.css` now resets inherited button dimensions/spacing, uses a four-column event row (`expand / flexible wrapped name / timeline / details`), assigns predictable 22px/28px control widths, constrains all nested content with `min-width: 0` and `box-sizing`, and gives the panel a single vertical scroll region. Long event text wraps on the text element; no horizontal overflow is used to mask layout errors.
+- **Verification:** Added a browser regression that sets a 430px viewport and measures panel `scrollWidth`, header bounds, row/control rectangles, overlap, and text wrapping. Full browser suite passed 2/2; `dist-dev` rebuilt. Existing lint, Vitest, TypeScript, production build and diff checks remain passing. ADW-008 remains awaiting practical acceptance; no commit was made.
+
+## ADW-008 acceptance and pilot results (2026-12-18)
+
+- **Acceptance:** User approved the corrected Presentation Window after practical review. ADW-008 is accepted; no further F001 work is planned in this task.
+- **Pilot result:** Functional implementation, bounded review correction, engineering verification, focused browser measurement and practical acceptance completed successfully. No user interruptions occurred during autonomous execution.
+- **Workflow limitations:** The restricted browser environment initially terminated Chromium before launch; the elevated repository browser run passed. Visual refinement required one focused correction cycle and remained within the approved scope.
+- **Visual experiment finding:** Actual rendered inspection was valuable for detecting hidden SVG relationship paths, weak group boundaries, missing handles, clipped text and over-designed navigation. For routine UI tasks, one lightweight design pass plus targeted rendered inspection is sufficient; multiple mockups are not necessary by default. The F003 mockups remain isolated artifacts under `/tmp/soc-ui-design-experiment/` and were not implemented.
+- **Final status:** Engineering verified, practically accepted and locally committed using the controlled commit helper. No remote push. Do not start another feature in this task.
 - **Completed work:** Added `SYSTEM.md`, `UI_STANDARDS.md` and `DECISIONS.md`; made `AGENTS.md` compact; routed this handover to the new documents.
 - **Modified files:** `AGENTS.md`, `docs/agent/SYSTEM.md`, `docs/agent/UI_STANDARDS.md`, `docs/agent/DECISIONS.md`, `docs/agent/HANDOVER.md`.
 - **Verification:** `git diff --check` passed; final diff reviewed. Documentation size is 5,514 words and 42,247 bytes across these five files.
