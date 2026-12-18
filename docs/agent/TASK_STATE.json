@@ -289,104 +289,169 @@
         ],
         "browser": true
       }
+    },
+    {
+      "id": "CANVAS-SEL-001",
+      "title": "Canvas multi-selection foundation",
+      "scope": "Independent transient React Flow canvas selection; no Investigation Groups or selection-based bulk actions.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Support Ctrl/Cmd multi-selection and Shift rectangle selection while preserving existing canvas interactions.",
+          "status": "passed",
+          "implementation": "src/features/canvas/Canvas.tsx",
+          "verification": "native React Flow configuration; npm test, lint and build:dev passed"
+        },
+        {
+          "id": "R002",
+          "text": "Keep selection visible and transient without mutating investigation data.",
+          "status": "passed",
+          "implementation": "Canvas transient selection state and Canvas.css selected-card outline",
+          "verification": "selection changes remain in controlled node state; focused regression test passed"
+        },
+        {
+          "id": "R003",
+          "text": "Prevent modifier selection clicks and Shift selection gestures from accidentally opening or dismissing editors.",
+          "status": "passed",
+          "implementation": "src/features/canvas/selection.ts and Canvas.tsx",
+          "verification": "tests/features/canvasSelection.test.ts; npm test passed"
+        },
+        {
+          "id": "R004",
+          "text": "Update navigation records and stop for practical user acceptance.",
+          "status": "passed",
+          "implementation": "CODEBASE_MAP.md, FEATURE_MAP.md and UI_MAP.md",
+          "verification": "git diff --check passed; manual steps handed off"
+        },
+        {
+          "id": "IMP-01",
+          "text": "Keep the minimap fully visible and interactive beside the expanded or collapsed Presentation Window.",
+          "status": "passed",
+          "implementation": "src/features/canvas/Canvas.css responsive minimap placement",
+          "verification": "User accepted the implemented improvement during practical testing; no individual scenario result recorded"
+        },
+        {
+          "id": "IMP-02",
+          "text": "Start the Presentation Window collapsed without changing saved presentation selections.",
+          "status": "passed",
+          "implementation": "src/features/canvas/PresentationWindow.tsx initial collapsed state",
+          "verification": "User accepted the implemented improvement during practical testing; no individual scenario result recorded"
+        },
+        {
+          "id": "IMP-03",
+          "text": "Select nodes intersecting any portion of a Shift-drag rectangle while preserving existing selection interactions.",
+          "status": "passed",
+          "implementation": "src/features/canvas/Canvas.tsx SelectionMode.Partial",
+          "verification": "User accepted the implemented improvement during practical testing; no individual scenario result recorded"
+        }
+      ],
+      "dependencies": [],
+      "authorization": {
+        "approved": true,
+        "acceptance_owner": "user"
+      },
+      "status": "accepted",
+      "review": {
+        "status": "accepted by user after practical testing",
+        "ready_for_acceptance": true,
+        "unresolved_defects": [],
+        "recommendation": "accepted and finalized; do not begin Investigation Groups"
+      },
+      "verification": {
+        "profiles": [
+          "app"
+        ]
+      }
     }
   ],
   "active": {
-    "task_id": "ADW-008",
-    "stage": "completed",
-    "baseline": "d0602a0ffd150af38bff2941bd79a81c43ea57c0",
+    "task_id": "CANVAS-SEL-001",
+    "stage": "accepted; final engineering verification complete",
+    "baseline": "f26c9b6",
     "modified_files": [
-      "browser-tests/soc-investigator.spec.ts",
       "docs/agent/CODEBASE_MAP.md",
-      "docs/agent/DECISIONS.md",
       "docs/agent/FEATURE_MAP.md",
-      "docs/agent/HANDOVER.md",
-      "docs/agent/SYSTEM.md",
       "docs/agent/TASK_STATE.json",
       "docs/agent/UI_MAP.md",
-      "src/application/workspace.ts",
-      "src/devtools/scenarios.ts",
+      "src/features/canvas/Canvas.css",
       "src/features/canvas/Canvas.tsx",
-      "src/features/canvas/PresentationWindow.css",
       "src/features/canvas/PresentationWindow.tsx",
-      "tests/devtools/scenarios.test.ts"
+      "src/features/canvas/selection.ts",
+      "tests/features/canvasSelection.test.ts"
     ],
     "completed_requirements": [
       "R001",
       "R002",
       "R003",
       "R004",
-      "R005",
-      "R006",
-      "R007",
-      "R008",
-      "R009",
-      "R010",
-      "R011",
-      "R012",
-      "R013"
+      "IMP-01",
+      "IMP-02",
+      "IMP-03"
     ],
     "pending_requirements": [],
     "decisions": [
-      "ADW-008 accepted after practical UI review; presentation window layout correction is final.",
-      "Prioritize functional implementation with lightweight visual inspection when beneficial; defer non-critical refinement to testing."
+      "Use React Flow native selection configuration and keep selection transient in controlled node state",
+      "Modifier clicks and Shift selection gestures must not open or dismiss floating editors",
+      "Reserve minimap space with responsive CSS variables matching expanded and collapsed Presentation Window dimensions",
+      "Initialize Presentation Window collapsed without changing persisted presentation selections",
+      "Use SelectionMode.Partial for intersecting-node rectangle selection"
     ],
     "blockers": [
-      "No ADW-008 blockers. Existing non-blocking React compiler directive warning remains."
+      "No blockers; practical acceptance recorded without individual scenario claims"
     ],
     "latest_usage": {
-      "session_id": "01a288fc-3230-7a43-9fb6-868f5fd1a58b",
+      "session_id": "01a2897c-47c0-79b0-9f77-1b11ee56fb0b",
       "model": "gpt-5.6-luna",
       "reasoning_effort": "medium",
-      "measurement_timestamp": "2026-12-18T13:01:00.804Z",
+      "measurement_timestamp": "2026-12-18T14:55:03.272Z",
       "context_window_tokens": 258400,
-      "estimated_context_tokens": 218992,
-      "estimated_context_percent": 84.74922600619195,
-      "estimated_context_remaining_tokens": 39408,
+      "estimated_context_tokens": 138496,
+      "estimated_context_percent": 53.59752321981424,
+      "estimated_context_remaining_tokens": 119904,
       "latest_request": {
-        "input_tokens": 218818,
-        "cached_input_tokens": 218000,
-        "uncached_input_tokens": 818,
-        "cached_input_ratio": 99.62617334954163,
-        "output_tokens": 174,
-        "reasoning_tokens": 59,
-        "total_tokens": 218992
+        "input_tokens": 138307,
+        "cached_input_tokens": 137677,
+        "uncached_input_tokens": 630,
+        "cached_input_ratio": 99.54449160201581,
+        "output_tokens": 189,
+        "reasoning_tokens": 80,
+        "total_tokens": 138496
       },
       "cumulative_session": {
-        "input_tokens": 18037210,
-        "cached_input_tokens": 17828201,
-        "uncached_input_tokens": 209009,
-        "cached_input_ratio": 98.84123431506313,
-        "output_tokens": 66541,
-        "reasoning_tokens": 13154,
-        "total_tokens": 18103751
+        "input_tokens": 4433462,
+        "cached_input_tokens": 4294873,
+        "uncached_input_tokens": 138589,
+        "cached_input_ratio": 96.87402305466924,
+        "output_tokens": 19537,
+        "reasoning_tokens": 6680,
+        "total_tokens": 4452999
       },
-      "five_hour_used_percent": 17.0,
-      "five_hour_remaining_percent": 83,
-      "five_hour_resets_at": "2026-12-18T14:31:48Z",
-      "weekly_used_percent": 32.0,
-      "weekly_remaining_percent": 68,
+      "five_hour_used_percent": 0.0,
+      "five_hour_remaining_percent": 100,
+      "five_hour_resets_at": "2026-12-18T19:53:21Z",
+      "weekly_used_percent": 33.0,
+      "weekly_remaining_percent": 67,
       "weekly_resets_at": "2026-12-22T18:36:05Z",
-      "input_tokens": 218818,
-      "cached_input_tokens": 218000,
-      "uncached_input_tokens": 818,
-      "output_tokens": 174,
-      "reasoning_tokens": 59,
+      "input_tokens": 138307,
+      "cached_input_tokens": 137677,
+      "uncached_input_tokens": 630,
+      "output_tokens": 189,
+      "reasoning_tokens": 80,
       "malformed_json_lines": 0,
       "warnings": [
         "Measurements are advisory and may be stale; they are not guaranteed real-time usage limits.",
         "Cached tokens are separate from billing savings and allowance.",
         "Estimated context consumption is not exact."
       ],
-      "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T17-19-19-01a288fc-3230-7a43-9fb6-868f5fd1a58b.jsonl",
-      "measurement_age_seconds": 17,
+      "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T19-39-13-01a2897c-47c0-79b0-9f77-1b11ee56fb0b.jsonl",
+      "measurement_age_seconds": 20,
       "measurement_stale": false,
-      "context_recommendation": "reduce context and prepare recovery information",
+      "context_recommendation": "continue normally",
       "allowance_recommendation": "continue approved tasks",
-      "recommendation": "reduce context and prepare recovery information; continue approved tasks"
+      "recommendation": "continue normally; continue approved tasks"
     },
-    "next_action": "No further ADW-008 work; await the next independently approved task",
-    "updated_at": "2026-12-18T13:01:18Z"
+    "next_action": "User manually verifies minimap placement, collapsed startup, and partial selection",
+    "updated_at": "2026-12-18T14:55:24Z"
   },
   "history": []
 }

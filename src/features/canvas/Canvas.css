@@ -66,7 +66,7 @@
   border-radius: 15px;
   box-shadow: 0 4px 12px #00000008;
 }
-.selected .event-card { outline: 2px solid var(--ink) }
+.selected .event-card { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 1px var(--ink), 0 4px 12px #00000008 }
 .event-meta { gap: 7px; font-size: 11px; color: var(--muted); min-height: 21px }
 .event-meta svg { width: 15px; height: 15px }
 .event-meta button { margin-left: auto; border-radius: 6px; padding: 4px }
@@ -210,3 +210,11 @@
 .activity-row { position: relative; min-height: 42px; border-top: 1px solid #eee; }
 .activity-row button { position: absolute; left: 0; z-index: 1; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-size: 12px; }
 .activity-row span { position: absolute; top: 22px; height: 10px; min-width: 3px; background: var(--ink); border-radius: 5px; }
+
+/* Keep the minimap in the usable canvas area beside the presentation rail. */
+.board { --presentation-window-right: 16px; --presentation-window-width: min(390px, calc(100% - 32px)); --presentation-window-gap: 16px }
+.board .react-flow__minimap { right: calc(var(--presentation-window-right) + var(--presentation-window-width) + var(--presentation-window-gap)) !important; bottom: var(--presentation-window-right) !important }
+.board:has(.presentation-window-collapsed) .react-flow__minimap { right: calc(var(--presentation-window-right) + 54px + var(--presentation-window-gap)) !important }
+@media(max-width:720px) {
+  .board { --presentation-window-right: 8px; --presentation-window-width: min(360px, calc(100% - 16px)) }
+}

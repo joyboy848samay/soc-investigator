@@ -14,7 +14,7 @@ function detailFor(presentation: PresentationSelection, nodeId: string) { return
 function valueLabel(property: PropertyInstance) { return property.value === null ? 'Not set' : String(property.value) }
 
 export function PresentationWindow({ graph, snapshot, locked, focus }: Props) {
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(true)
   const [openEvents, setOpenEvents] = useState<Set<string>>(new Set())
   const timeZone = zone()
   const presentation = snapshot.presentation

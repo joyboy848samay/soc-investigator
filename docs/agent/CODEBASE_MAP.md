@@ -100,6 +100,10 @@ Native dialog for create/edit/delete case operations. `CaseAction` identifies th
 
 React Flow investigation board. `Canvas` supplies `ReactFlowProvider`; internal `Board` maps snapshot nodes/relationships, tracks transient selection/position/editor/menu/prompt state, persists moves/viewport/connections, handles keyboard undo/redo, and opens `FloatingWindow` editors. `EventCard` renders event metadata, counts, handles, action menu, and quick child creation. Supports add-from-template, copy/duplicate, significant marking, relationship editing, node deletion, save-template, minimap, controls, and onboarding.
 
+### `src/features/canvas/selection.ts`
+
+Canvas selection interaction helper. Distinguishes ordinary node clicks, which open the floating editor, from modifier/selection clicks, which remain selection-only.
+
 ### `src/features/canvas/NodeEditor.tsx`
 
 Floating event editor. `NodeEditor` edits event type/title/time/significance and switches Properties, Observations, Attachments, and Relationships tabs. `Draft` keeps invalid/incomplete input outside the validated graph while marking feedback; `PropertyRow` edits values/IOC markers and suggestions; `EventType` edits event types; `blank` creates new fields and `section` maps semantic roles to tabs. Integrates `Timestamp`, `Extract`, `Attachments`, library definitions, and graph commands.

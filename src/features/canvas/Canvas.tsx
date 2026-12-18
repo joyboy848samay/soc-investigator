@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import {
-  Background, Controls, Handle, MarkerType, MiniMap, Position, ReactFlow, ReactFlowProvider, useReactFlow,
+  Background, Controls, Handle, MarkerType, MiniMap, Position, ReactFlow, ReactFlowProvider, SelectionMode, useReactFlow,
   type Node, type NodeProps, type OnNodesChange, type OnEdgesChange, type XYPosition,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
@@ -19,6 +19,7 @@ import { occurrenceRangeLabel } from './fields'
 import { SearchPanel } from './SearchPanel'
 import { NodeEditor } from './NodeEditor'
 import { PresentationWindow } from './PresentationWindow'
+import { shouldOpenNodeEditor } from './selection'
 import './Canvas.css'
 
 interface Props {
@@ -255,9 +256,10 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
       onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
       defaultViewport={initialViewport} minZoom={0.15} maxZoom={2.5}
       onMoveEnd={(_, viewport) => graph.viewport(viewport)}
-      onNodeClick={(_, node) => open(node.id)}
-      onNodeDoubleClick={(_, node) => open(node.id)}
-      onPaneClick={() => { for (const item of [...editors]) close(item.id) }}
+      selectionKeyCode="Shift" selectionMode={SelectionMode.Partial} multiSelectionKeyCode={['Control', 'Meta']}
+      onNodeClick={(event, node) => { if (shouldOpenNodeEditor(event)) open(node.id) }}
+      onNodeDoubleClick={(event, node) => { if (shouldOpenNodeEditor(event)) open(node.id) }}
+      onPaneClick={event => { if (!event.shiftKey) for (const item of [...editors]) close(item.id) }}
       onPaneContextMenu={e => context(e)} onNodeContextMenu={(e, node) => context(e, node.id)}
       onEdgeDoubleClick={(_, item) => ask('edge', item.id)}
       onEdgeContextMenu={(e, item) => { e.preventDefault(); ask('edge', item.id) }}

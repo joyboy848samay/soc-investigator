@@ -47,7 +47,7 @@ See [CODEBASE_MAP.md](CODEBASE_MAP.md) for file responsibilities and [UI_MAP.md]
 
 ### Board rendering and navigation
 
-`features/canvas/Canvas.tsx` renders nodes and directed relationships through React Flow, preserves the case viewport, supports pan/zoom/minimap/controls, selection, context menus, double-click editors, and keyboard Escape/undo/redo. `FloatingWindow` manages overlapping editor windows.
+`features/canvas/Canvas.tsx` renders nodes and directed relationships through React Flow, preserves the case viewport, supports pan/zoom/minimap/controls, native Ctrl/Cmd multi-selection, Shift rectangle selection, context menus, double-click editors, and keyboard Escape/undo/redo. Selection is transient and modifier-clicks do not open editors. `FloatingWindow` manages overlapping editor windows.
 
 ### Node creation and copying
 

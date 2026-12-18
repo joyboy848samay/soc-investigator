@@ -97,6 +97,7 @@ See [CODEBASE_MAP.md](CODEBASE_MAP.md) for source responsibilities and [FEATURE_
 - Location: `Board`/`EventCard` in `src/features/canvas/Canvas.tsx`.
 - Elements: React Flow nodes, handles, relationship edges, background, controls, minimap.
 - State: snapshot nodes/relationships; local transient selection, menu, editors, prompt, notice; graph feedback.
+- Selection: React Flow native selection state supports Ctrl/Cmd-click add/remove and Shift-drag rectangle selection. Modifier-clicks do not open or switch floating editors; ordinary node clicks retain editor opening. Empty-canvas clicks clear selection, while Shift selection gestures do not dismiss editors.
 - Visibility: rendered for active case when graph exists and no output/library/backup page is selected.
 
 ### Add node controls
@@ -150,7 +151,7 @@ The NodeEditor exposes occurrence count, first/last occurrence timestamp editors
 
 ### Presentation Window
 
-`PresentationWindow` is rendered on the active investigation canvas as a non-modal right-side panel. Its collapse control hides the panel to a narrow reopen rail. The Selected events section lists every active-case event with independent timeline and event-details checkboxes; expanding an event exposes inclusion actions and property/observation checkboxes. Timeline preview shows only selected events, with known chronology, occurrence/range/duration labels and a separate unknown-timestamps group. Event details preview shows only selected values and observations. Clicking an event title focuses its floating editor. All controls are disabled during graph save/conflict/replay gates.
+`PresentationWindow` is rendered on the active investigation canvas as a non-modal right-side panel, initially collapsed to a narrow reopen rail. Its collapse control hides or expands the panel without changing saved presentation selections. The canvas positions the minimap beside the panel using the expanded/collapsed panel dimensions. The Selected events section lists every active-case event with independent timeline and event-details checkboxes; expanding an event exposes inclusion actions and property/observation checkboxes. Timeline preview shows only selected events, with known chronology, occurrence/range/duration labels and a separate unknown-timestamps group. Event details preview shows only selected values and observations. Clicking an event title focuses its floating editor. All controls are disabled during graph save/conflict/replay gates.
 
 Event context menus also offer Include/Remove from presentation timeline and Include/Remove event details. The existing `Timeline` tab remains a complete case-wide derived view and is not changed by presentation selections.
 
@@ -293,4 +294,5 @@ The canvas toolbar has Search and supports Ctrl/Cmd+F outside text inputs. The s
 - `src/index.css`: global controls/dialog/popover primitives.
 - `src/App.css`: shell/sidebar/dashboard/library/output/attachment layout and responsive behavior.
 - `src/features/canvas/Canvas.css`: graph/editor/menu/dock visuals.
+- `src/features/canvas/selection.ts`: modifier-click guard for selection-only node interactions.
 - Styling does not itself change application state; availability is primarily React `disabled`, `hidden`, `inert`, `aria-current`, and conditional rendering.
