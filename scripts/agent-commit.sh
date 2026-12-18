@@ -94,9 +94,10 @@ trap staged_failure ERR
 case "$verify" in
   docs) git diff --cached --check ;;
   tools)
-    bash -n scripts/agent-usage.sh scripts/agent-state.sh scripts/agent-commit.sh scripts/test-agent-tools.sh scripts/test-agent-state.sh || verification_failure
+    bash -n scripts/agent-usage.sh scripts/agent-state.sh scripts/agent-commit.sh scripts/agent-workflow.sh scripts/test-agent-tools.sh scripts/test-agent-state.sh scripts/test-agent-workflow.sh || verification_failure
     scripts/test-agent-tools.sh || verification_failure
     scripts/test-agent-state.sh || verification_failure
+    scripts/test-agent-workflow.sh || verification_failure
     ;;
   app)
     scripts/verify.sh || verification_failure

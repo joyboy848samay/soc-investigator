@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage:
+  scripts/agent-workflow.sh admit [--state FILE] [--repo DIR]
+  scripts/agent-workflow.sh verify --profile docs|tools|app
+  scripts/agent-workflow.sh recover [--state FILE] [--repo DIR]
+
+Autonomous admission requires CODEX_SESSION_ID or an explicit reliable selector
+through the existing checkpoint/usage helpers. No task is executed by this tool.
+EOF
+}
+
+root=$(cd "$(dirname "$0")/.." && pwd -P)
+state=docs/agent/TASK_STATE.json
+repo=.
+command_name=${1:-}
+profile=
+shift || true
+while (($#)); do
+  case "$1" in
+    --state) [[ $# -ge 2 ]] || { echo "--state requires a value" >&2; exit 2; }; state=$2; shift 2 ;;
+    --repo) [[ $# -ge 2 ]] || { echo "--repo requires a value" >&2; exit 2; }; repo=$2; shift 2 ;;
+    --profile) [[ $# -ge 2 ]] || { echo "--profile requires a value" >&2; exit 2; }; profile=$2; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+fail() { echo "agent-workflow: $*" >&2; exit 1; }
+
+case "$command_name" in
+  admit)
+    "$root/scripts/agent-state.sh" validate --state "$state" >/dev/null || fail "task state is invalid"
+    usage_json=$("$root/scripts/agent-usage.sh" --json --require-identity) || fail "reliable runtime identity and usage are required"
+    decision=$(jq -r '
+      if (.session_id|type)!="string" or (.session_id|length)==0 or (.estimated_context_percent|type)!="number" or (.five_hour_remaining_percent|type)!="number" or (.weekly_remaining_percent|type)!="number" then "stop: unknown resource measurement"
+      elif .estimated_context_percent >= 80 then "stop: context threshold reached"
+      elif .estimated_context_percent >= 75 then "checkpoint: prepare recovery before new work"
+      elif ([.five_hour_remaining_percent,.weekly_remaining_percent]|min) < 10 then "stop: allowance threshold reached"
+      elif ([.five_hour_remaining_percent,.weekly_remaining_percent]|min) <= 20 then "checkpoint: allowance checkpoint threshold reached"
+      else "proceed" end' <<<"$usage_json")
+    tasks=$(jq -c '
+      . as $root |
+      [$root.tasks[] | select(.status=="approved") | {
+        id,
+        title,
+        eligible: ((.authorization.approved // false) and ((.scope // "")|length>0) and ([(.dependencies // [])[] as $dep | $root.tasks[] | select(.id==$dep) | .status | select(. != "engineering verified" and . != "accepted")] | length)==0),
+        blocked_by: [(.dependencies // [])[] as $dep | $root.tasks[] | select(.id==$dep and .status != "engineering verified" and .status != "accepted") | {id,status}],
+        authorization_approved: (.authorization.approved // false),
+        scope_present: ((.scope // "")|length>0)
+      }]' "$state")
+    eligible=$(jq -c '[.[] | select(.eligible)]' <<<"$tasks")
+    blocked=$(jq -c '[.[] | select(.eligible|not)]' <<<"$tasks")
+    if [[ "$decision" == proceed && $(jq 'length' <<<"$eligible") -gt 0 ]]; then
+      next="select the first eligible task and checkpoint before implementation"
+    elif [[ "$decision" == proceed ]]; then
+      decision="stop: no eligible approved task"
+      next="wait for authorization, dependency completion or a new approved task"
+    else
+      next="do not start substantial work; record a checkpoint or resolve the resource condition"
+    fi
+    jq -n --arg decision "$decision" --arg next "$next" --argjson usage "$usage_json" --argjson eligible "$eligible" --argjson blocked "$blocked" '{decision:$decision,next_safe_action:$next,session_id:$usage.session_id,context_percent:$usage.estimated_context_percent,allowance_remaining:{five_hour:$usage.five_hour_remaining_percent,weekly:$usage.weekly_remaining_percent},eligible_tasks:$eligible,blocked_tasks:$blocked}'
+    ;;
+  verify)
+    [[ -n "$profile" ]] || fail "--profile is required"
+    case "$profile" in
+      docs) git -C "$repo" diff --check ;;
+      tools)
+        bash -n "$root/scripts/agent-usage.sh" "$root/scripts/agent-state.sh" "$root/scripts/agent-commit.sh" "$root/scripts/agent-workflow.sh" "$root/scripts/test-agent-tools.sh" "$root/scripts/test-agent-state.sh" "$root/scripts/test-agent-workflow.sh"
+        "$root/scripts/test-agent-tools.sh"
+        "$root/scripts/test-agent-state.sh"
+        ;;
+      app) "$root/scripts/verify.sh" && npm run build:dev ;;
+      *) fail "invalid verification profile: $profile" ;;
+    esac
+    ;;
+  recover)
+    recovery=$("$root/scripts/agent-state.sh" recover --state "$state" --repo "$repo") || exit $?
+    baseline=$(jq -r .baseline <<<"$recovery")
+    if [[ $(jq -r .baseline_matches <<<"$recovery") == true ]]; then
+      classification=unchanged
+    else
+      committed_paths=$(git -C "$repo" diff --name-only "$baseline..HEAD" | jq -R -s 'split("\n")|map(select(length>0))')
+      expected_paths=$(jq -c '.active.modified_files // []' "$state")
+      if [[ $(jq --argjson committed "$committed_paths" --argjson expected "$expected_paths" '($committed|length)>0 and all($committed[]; . as $path | ($expected|index($path)) != null)' <<<"{}") == true ]]; then
+        classification=successful_task_commit
+      else
+        classification=unexpected_head_advancement
+      fi
+    fi
+    jq --arg classification "$classification" '. + {head_advance_classification:$classification}' <<<"$recovery"
+    ;;
+  *) usage >&2; exit 2 ;;
+esac

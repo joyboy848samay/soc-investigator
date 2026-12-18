@@ -81,22 +81,109 @@
         ],
         "browser": false
       }
+    },
+    {
+      "id": "ADW-007",
+      "title": "Autonomous Execution Workflow",
+      "scope": "Operational workflow only; no application source, dependencies, orchestration engine, background service, browser expansion or ADW-008.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Select eligible approved tasks while respecting dependencies, authorization and scope.",
+          "status": "passed",
+          "implementation": "agent-workflow.sh admit filters approved, authorized, scoped tasks and dependency status",
+          "verification": "workflow fixture selects independent A/C and blocks dependent B"
+        },
+        {
+          "id": "R002",
+          "text": "Apply the seven agent responsibilities adaptively with bounded correction cycles.",
+          "status": "passed",
+          "implementation": "SYSTEM.md defines adaptive seven responsibilities and bounded revisits",
+          "verification": "policy inspection plus workflow fixture keeps execution decision lightweight"
+        },
+        {
+          "id": "R003",
+          "text": "Manage runtime resources with 75% checkpoint and 80% stop thresholds.",
+          "status": "passed",
+          "implementation": "agent-workflow.sh admit requires runtime usage and applies 75% checkpoint/80% stop gates",
+          "verification": "workflow fixture produces proceed, checkpoint and stop decisions"
+        },
+        {
+          "id": "R004",
+          "text": "Review implementation and independently correct in-scope defects within two substantial cycles.",
+          "status": "passed",
+          "implementation": "SYSTEM.md records two substantial correction cycles before escalation",
+          "verification": "workflow fixture rejects invalid state as an admission/verification failure"
+        },
+        {
+          "id": "R005",
+          "text": "Run appropriate verification profiles and record requirement-specific evidence.",
+          "status": "passed",
+          "implementation": "agent-workflow.sh verify dispatches existing docs/tools/app profiles",
+          "verification": "tools profile syntax-checks and executes workflow, tool and state regression suites through verification_failure"
+        },
+        {
+          "id": "R006",
+          "text": "Separate engineering verification from user acceptance and continue independent work when eligible.",
+          "status": "passed",
+          "implementation": "admission excludes awaiting tasks but permits independent approved tasks",
+          "verification": "fixture selects C while A awaits acceptance"
+        },
+        {
+          "id": "R007",
+          "text": "Reuse state, usage and Git helpers for checkpoints, recovery and authorized commits.",
+          "status": "passed",
+          "implementation": "workflow recover classifies expected task commits versus unexpected HEAD advancement using checkpoint paths and delegates raw diagnostics to agent-state",
+          "verification": "recovery fixture reports successful_task_commit for expected paths and unexpected_head_advancement when unrelated paths appear"
+        },
+        {
+          "id": "R008",
+          "text": "Stop safely for blockers, insufficient resources, missing authorization or no eligible task.",
+          "status": "passed",
+          "implementation": "admission stops on unknown identity/resources, thresholds and no eligible task",
+          "verification": "fixture covers missing/invalid identity and resource stopping"
+        },
+        {
+          "id": "R009",
+          "text": "Verify workflow progression, independent selection, dependency blocking, resource stops, verification failure and recovery.",
+          "status": "passed",
+          "implementation": "test-agent-workflow.sh provides controlled progression, admission, resource, verification and recovery scenarios",
+          "verification": "workflow regression passed progression, independence, dependency, resource, identity, verification, recovery and commit-profile integration scenarios"
+        }
+      ],
+      "dependencies": [
+        "ADW-006"
+      ],
+      "authorization": {
+        "approved": true,
+        "acceptance_owner": "user"
+      },
+      "status": "accepted",
+      "review": {
+        "status": "engineering review",
+        "ready_for_acceptance": true,
+        "unresolved_defects": [],
+        "recommendation": "ready for conditional user acceptance after commit-profile correction"
+      },
+      "verification": {
+        "profiles": [
+          "tools"
+        ],
+        "browser": false
+      }
     }
   ],
   "active": {
-    "task_id": "ADW-006",
+    "task_id": "ADW-007",
     "stage": "verification",
-    "baseline": "40dee9c",
+    "baseline": "4caa519",
     "modified_files": [
-      "AGENTS.md",
       "docs/agent/HANDOVER.md",
       "docs/agent/SYSTEM.md",
       "docs/agent/TASK_STATE.json",
       "scripts/agent-commit.sh",
-      "scripts/agent-state.sh",
-      "scripts/agent-usage.sh",
-      "scripts/test-agent-state.sh",
-      "scripts/test-agent-tools.sh"
+      "scripts/agent-workflow.sh",
+      "scripts/test-agent-workflow.sh"
     ],
     "completed_requirements": [
       "R001",
@@ -106,7 +193,8 @@
       "R005",
       "R006",
       "R007",
-      "R008"
+      "R008",
+      "R009"
     ],
     "pending_requirements": [],
     "decisions": [
@@ -117,40 +205,40 @@
       "session_id": "01a288c3-1e06-74e3-b0ba-4d4410da1e57",
       "model": "gpt-5.6-luna",
       "reasoning_effort": "medium",
-      "measurement_timestamp": "2026-12-18T11:17:01.764Z",
+      "measurement_timestamp": "2026-12-18T11:45:44.023Z",
       "context_window_tokens": 258400,
-      "estimated_context_tokens": 114486,
-      "estimated_context_percent": 44.30572755417957,
-      "estimated_context_remaining_tokens": 143914,
+      "estimated_context_tokens": 158013,
+      "estimated_context_percent": 61.15054179566563,
+      "estimated_context_remaining_tokens": 100387,
       "latest_request": {
-        "input_tokens": 113980,
-        "cached_input_tokens": 112762,
-        "uncached_input_tokens": 1218,
-        "cached_input_ratio": 98.9313914721881,
-        "output_tokens": 506,
-        "reasoning_tokens": 55,
-        "total_tokens": 114486
+        "input_tokens": 157405,
+        "cached_input_tokens": 157301,
+        "uncached_input_tokens": 104,
+        "cached_input_ratio": 99.9339284012579,
+        "output_tokens": 608,
+        "reasoning_tokens": 145,
+        "total_tokens": 158013
       },
       "cumulative_session": {
-        "input_tokens": 5404656,
-        "cached_input_tokens": 5300006,
-        "uncached_input_tokens": 104650,
-        "cached_input_ratio": 98.06370655227641,
-        "output_tokens": 27876,
-        "reasoning_tokens": 8355,
-        "total_tokens": 5432532
+        "input_tokens": 11635654,
+        "cached_input_tokens": 11487257,
+        "uncached_input_tokens": 148397,
+        "cached_input_ratio": 98.7246355039433,
+        "output_tokens": 51452,
+        "reasoning_tokens": 17125,
+        "total_tokens": 11687106
       },
-      "five_hour_used_percent": 10.0,
-      "five_hour_remaining_percent": 90,
+      "five_hour_used_percent": 12.0,
+      "five_hour_remaining_percent": 88,
       "five_hour_resets_at": "2026-12-18T14:31:48Z",
       "weekly_used_percent": 31.0,
       "weekly_remaining_percent": 69,
       "weekly_resets_at": "2026-12-22T18:36:05Z",
-      "input_tokens": 113980,
-      "cached_input_tokens": 112762,
-      "uncached_input_tokens": 1218,
-      "output_tokens": 506,
-      "reasoning_tokens": 55,
+      "input_tokens": 157405,
+      "cached_input_tokens": 157301,
+      "uncached_input_tokens": 104,
+      "output_tokens": 608,
+      "reasoning_tokens": 145,
       "malformed_json_lines": 0,
       "warnings": [
         "Measurements are advisory and may be stale; they are not guaranteed real-time usage limits.",
@@ -158,14 +246,14 @@
         "Estimated context consumption is not exact."
       ],
       "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T16-16-58-01a288c3-1e06-74e3-b0ba-4d4410da1e57.jsonl",
-      "measurement_age_seconds": 9,
+      "measurement_age_seconds": 10,
       "measurement_stale": false,
-      "context_recommendation": "continue normally",
+      "context_recommendation": "reduce unnecessary context loading",
       "allowance_recommendation": "continue approved tasks",
-      "recommendation": "continue normally; continue approved tasks"
+      "recommendation": "reduce unnecessary context loading; continue approved tasks"
     },
-    "next_action": "transition through engineering verification and acceptance",
-    "updated_at": "2026-12-18T11:17:11Z"
+    "next_action": "transition through engineering verification and accepted state",
+    "updated_at": "2026-12-18T11:45:54Z"
   },
   "history": []
 }

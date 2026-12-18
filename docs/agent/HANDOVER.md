@@ -232,3 +232,18 @@ The implementation status above is preserved. Pending work from the recorded ses
 - **Verification:** `scripts/test-agent-tools.sh`, `scripts/test-agent-state.sh`, shell syntax checks, `scripts/agent-state.sh validate`, recovery diagnostics and `git diff --check` passed. Both regression suites were independently verified with `CODEX_SESSION_ID` and `CODEX_THREAD_ID` unset.
 - **Limitations:** Historical checkpoints have no content snapshot, so recovery reports content comparison as unknown while still preserving path warnings. Usage measurements remain advisory.
 - **Commit:** `feat: establish persistent agent task state and recovery`.
+
+## Current checkpoint: ADW-007 implementation (2026-12-18)
+
+- **Task and scope:** ADW-007; autonomous admission, resource gating, verification and recovery decisions over existing operational helpers only.
+- **Stage:** In development; no commit or user acceptance yet.
+- **Implementation:** Added `scripts/agent-workflow.sh` with admission, resource-stop/checkpoint decisions, verification-profile dispatch and recovery passthrough. Added controlled workflow fixtures covering progression, independent selection while another task awaits acceptance, dependency blocking, resource thresholds, identity failure, verification failure and recovery delegation.
+- **Policy:** `SYSTEM.md` now defines adaptive seven-role execution, runtime resource gates, bounded correction cycles, acceptance separation and safe stopping.
+- **Verification remaining:** Final tools-profile integration correction required before acceptance; user acceptance and explicit commit authorization remain separate.
+
+## Current checkpoint: ADW-007 finalization (2026-12-18)
+
+- **Status:** Engineering verified; conditional user acceptance and local commit authorization granted after correction.
+- **Correction:** `agent-commit.sh` tools verification now syntax-checks and executes the workflow regression through `verification_failure`; the workflow test asserts this integration.
+- **Verification:** Workflow, tool and state regression suites, shell syntax checks, state validation and `git diff --check` passed.
+- **Commit scope:** `docs/agent/HANDOVER.md`, `docs/agent/SYSTEM.md`, `docs/agent/TASK_STATE.json`, `scripts/agent-commit.sh`, `scripts/agent-workflow.sh`, `scripts/test-agent-workflow.sh`.
