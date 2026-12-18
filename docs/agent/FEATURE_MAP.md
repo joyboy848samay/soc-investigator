@@ -154,7 +154,7 @@ The built-in property library includes network addressing, transport, traffic, c
 
 ## Backup and restore
 
-`Backup` reads local files, validates/parses backup JSON, previews counts, exports downloadable JSON, and restores the complete workspace after the dialog confirmation. `domain/backup.ts` enforces 25 MiB, 50,000-record, nesting/text/field limits, ownership, IDs, attachment base64, and version 1/2 envelopes. `repositories.ts` performs durable export/restore.
+`Backup` reads local files, validates/parses backup JSON, previews counts, exports downloadable JSON, and restores the complete workspace after the dialog confirmation. `domain/backup.ts` enforces 25 MiB, 50,000-record, nesting/text/field limits, ownership, IDs, attachment base64, and legacy versions 1–3 plus opaque v4 dormant group records. Group ownership, duplicate membership and member-case ownership are validated; repositories preserve groups in v4 backup/restore and clean them on event/case deletion without exposing group functionality.
 
 ## Validation, persistence and safety
 
@@ -164,7 +164,7 @@ The built-in property library includes network addressing, transport, traffic, c
 
 ### Durable truth and case isolation
 
-`persistence/db.ts` defines Dexie stores and migrations. `repositories.ts` scopes case records, checks ownership, validates every write, increments case revisions, handles graph commits transactionally, and detects stale revisions.
+`persistence/db.ts` defines Dexie stores and migrations, including the dormant v4 `groups` store retained for compatibility with the deferred F003 implementation. `repositories.ts` scopes case records, checks ownership, validates every write, increments case revisions, handles graph commits transactionally, cleans dormant group membership during event deletion and removes dormant groups during case deletion, and detects stale revisions. No group UI or graph operations are exposed.
 
 ### Graph queue and history
 

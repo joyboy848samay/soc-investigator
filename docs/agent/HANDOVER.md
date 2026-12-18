@@ -272,3 +272,13 @@ The implementation status above is preserved. Pending work from the recorded ses
 - **Correction:** `agent-commit.sh` tools verification now syntax-checks and executes the workflow regression through `verification_failure`; the workflow test asserts this integration.
 - **Verification:** Workflow, tool and state regression suites, shell syntax checks, state validation and `git diff --check` passed.
 - **Commit scope:** `docs/agent/HANDOVER.md`, `docs/agent/SYSTEM.md`, `docs/agent/TASK_STATE.json`, `scripts/agent-commit.sh`, `scripts/agent-workflow.sh`, `scripts/test-agent-workflow.sh`.
+
+## F003 Stage 1 product deferral (2026-12-18)
+
+- **Decision:** Investigation Groups Stage 1 is deferred by product prioritization because its current practical value does not justify further development. This is not an engineering failure and is not user acceptance.
+- **Preserved implementation:** The complete Stage 1 source, tests, maps, decisions and task trace are preserved in `stash@{0}` with message `F003 Stage 1 deferred implementation (baseline e1907a7)`. The original `F003 first implementation backup` remains in `stash@{1}`.
+- **Baseline:** The working application source is back at accepted commit `e1907a7`.
+- **Task state:** `F003-STAGE1` is recorded as blocked/deferred by product prioritization. Its approved requirements and architectural decisions remain traceable with deferred requirement status; it is not accepted or completed.
+- **Database compatibility correction:** The accepted source now declares Dexie schema version 4 with the dormant `groups` store, without exposing group UI or graph functionality. Opaque group records are included in version 4 backup/restore, event deletion removes only the deleted member (or an empty group), and case deletion removes dormant groups. No IndexedDB data was inspected destructively, deleted, reset or downgraded.
+- **Compatibility verification:** A focused regression opened a pre-existing v4 schema, preserved group records through backup, cleaned membership after event deletion and removed groups after case deletion. Full tests, lint, TypeScript and `dist-dev` build passed.
+- **Resume boundary:** Do not restore either stash or resume F003 without renewed product prioritization. Do not begin Stage 2 or Investigation Groups work under another task.

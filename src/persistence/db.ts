@@ -1,7 +1,7 @@
 import Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type {
-  Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate,
+  Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PersistedInvestigationGroup,
   PropertyDefinition, Relationship, PresentationSelection,
 } from '../domain/model'
 import { requireValid, timestamp } from '../domain/validation'
@@ -22,6 +22,7 @@ export class InvestigationDatabase extends Dexie {
   declare contents: Table<{ id: string; blob: Blob }, string>
   declare eventTypes: Table<{ name: string }, string>
   declare nodes: Table<InvestigationNode, string>
+  declare groups: Table<PersistedInvestigationGroup, string>
   declare relationships: Table<Relationship, string>
   declare evidenceReferences: Table<EvidenceReference, string>
   declare propertyDefinitions: Table<PropertyDefinition, string>
@@ -49,6 +50,8 @@ export class InvestigationDatabase extends Dexie {
       })
 
     this.version(3).stores({ presentations: 'caseId' })
+    // F003 is deferred, but databases created by it must remain openable and preservable.
+    this.version(4).stores({ groups: 'id, caseId, [caseId+updatedAt]' })
     // Populate runs once in the schema creation transaction. Reopening preserves deletions.
     this.on('populate', transaction => {
       const now = clock()

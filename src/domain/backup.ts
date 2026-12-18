@@ -1,6 +1,6 @@
-import type { Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PresentationSelection, PropertyDefinition, Relationship } from './model'
+import type { Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PersistedInvestigationGroup, PresentationSelection, PropertyDefinition, Relationship } from './model'
 import {
-  requireValid, timestamp, validateAttachment, validateCase, validateEvidenceReference, validateNode, validateNodeTemplate,
+  requireValid, timestamp, validateAttachment, validateCase, validateEvidenceReference, validateNode, validateNodeTemplate, validatePersistedGroup,
   validatePropertyDefinition, validateRelationship, validatePresentation,
 } from './validation'
 
@@ -9,6 +9,7 @@ export interface WorkspaceData {
   eventTypes?: string[]
   cases: InvestigationCase[]
   nodes: InvestigationNode[]
+  groups?: PersistedInvestigationGroup[]
   relationships: Relationship[]
   evidenceReferences: EvidenceReference[]
   propertyDefinitions: PropertyDefinition[]
@@ -41,7 +42,7 @@ function limits(value: unknown, depth = 0) {
 
 function validateData(input: unknown, extended: boolean): asserts input is WorkspaceData {
   const source = input as object
-  exactKeys(input, extended ? [...stores, 'attachments', 'eventTypes', ...(Object.hasOwn(source, 'presentationSelections') ? ['presentationSelections'] : [])] : [...stores, ...(Object.hasOwn(source, 'presentationSelections') ? ['presentationSelections'] : [])])
+  exactKeys(input, extended ? [...stores, 'attachments', 'eventTypes', ...(Object.hasOwn(source, 'presentationSelections') ? ['presentationSelections'] : []), ...(Object.hasOwn(source, 'groups') ? ['groups'] : [])] : [...stores, ...(Object.hasOwn(source, 'presentationSelections') ? ['presentationSelections'] : []), ...(Object.hasOwn(source, 'groups') ? ['groups'] : [])])
   let count = 0
   for (const key of stores) {
     const records = input[key]
@@ -67,6 +68,16 @@ function validateData(input: unknown, extended: boolean): asserts input is Works
     validatePresentation(presentation, data.nodes)
   }
   const owners = new Map(data.nodes.map(item => [item.id, item.caseId]))
+  const groupIds = new Set<string>()
+  const groupedMembers = new Set<string>()
+  for (const group of data.groups ?? []) {
+    validatePersistedGroup(group)
+    requireValid(!groupIds.has(group.id) && cases.has(group.caseId)
+      && group.memberNodeIds.every(id => owners.get(id) === group.caseId), 'Invalid persisted group ownership or ID')
+    groupIds.add(group.id)
+    for (const memberId of group.memberNodeIds) requireValid(!groupedMembers.has(memberId), 'Event belongs to multiple persisted groups')
+    group.memberNodeIds.forEach(memberId => groupedMembers.add(memberId))
+  }
   const refs = new Map(data.evidenceReferences.map(item => [item.id, item.caseId]))
   for (const owner of refs.values()) requireValid(cases.has(owner), 'Missing evidence case')
   const fields = new Set<string>()
@@ -111,7 +122,7 @@ function checkSize(json: string) {
 }
 
 export function encodeBackup(data: WorkspaceData) {
-  const version = data.presentationSelections || data.attachments || data.eventTypes ? 3 : 1
+  const version = data.groups || data.presentationSelections || data.attachments || data.eventTypes ? (data.groups ? 4 : 3) : 1
   const normalized = version >= 2 ? { ...data, attachments: data.attachments ?? [], eventTypes: data.eventTypes ?? [] } : data
   validateData(normalized, version >= 2)
   const json = JSON.stringify({
@@ -125,7 +136,7 @@ export function parseBackup(json: string): WorkspaceData {
   checkSize(json)
   const document: unknown = JSON.parse(json)
   exactKeys(document, ['format', 'formatVersion', 'databaseSchemaVersion', 'exportedAt', 'data'])
-  requireValid(document.format === 'soc-investigator-backup' && (document.formatVersion === 1 || document.formatVersion === 2 || document.formatVersion === 3)
+  requireValid(document.format === 'soc-investigator-backup' && (document.formatVersion === 1 || document.formatVersion === 2 || document.formatVersion === 3 || document.formatVersion === 4)
     && document.databaseSchemaVersion === document.formatVersion && timestamp(document.exportedAt), 'Unsupported backup format or version')
   validateData(document.data, document.formatVersion >= 2)
   const data = document.data

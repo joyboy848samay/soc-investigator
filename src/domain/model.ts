@@ -76,6 +76,14 @@ export interface InvestigationNode extends RecordMetadata {
   provenance: { kind: 'manual' | 'template' | 'copy'; templateId?: string; sourceNodeId?: string }
 }
 
+// Persistence-only compatibility record for databases created by deferred F003.
+// The accepted UI does not expose or edit this record.
+export interface PersistedInvestigationGroup extends RecordMetadata {
+  caseId: string
+  name: string
+  memberNodeIds: string[]
+}
+
 export interface Relationship extends RecordMetadata {
   caseId: string
   sourceNodeId: string

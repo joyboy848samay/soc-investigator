@@ -1,5 +1,5 @@
 import { dataTypes, evidenceKinds, semanticRoles } from './model'
-import type { DataType, InvestigationNode, PresentationSelection, PropertyInstance, PropertyValue } from './model'
+import type { DataType, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue } from './model'
 
 export class ValidationError extends Error {}
 
@@ -177,6 +177,14 @@ export function validateNode(value: unknown, previous?: InvestigationNode): Inve
   requireValid(new Set(properties.map(property => property.id)).size === properties.length, 'Duplicate property ID')
   requireValid(properties.every(validIoc), 'Invalid IOC marker')
   return validated
+}
+
+export function validatePersistedGroup(value: unknown): PersistedInvestigationGroup {
+  requireValid(shape(value, { ...metadata, caseId: uuid, name: nonempty, memberNodeIds: arrayOf(uuid) }), 'Invalid persisted group')
+  const group = value as PersistedInvestigationGroup
+  requireValid(group.name === group.name.trim(), 'Persisted group name must not have surrounding whitespace')
+  requireValid(new Set(group.memberNodeIds).size === group.memberNodeIds.length && group.memberNodeIds.length > 0, 'Persisted group needs unique members')
+  return group
 }
 
 export function validatePresentation(value: unknown, nodes: InvestigationNode[]): PresentationSelection {

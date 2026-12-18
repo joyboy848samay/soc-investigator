@@ -362,81 +362,162 @@
           "app"
         ]
       }
+    },
+    {
+      "id": "F003-STAGE1",
+      "title": "Investigation Groups Stage 1",
+      "scope": "Persistent expanded analyst-created groups with naming, automatic sizing, group-header movement, safe ungrouping and event-deletion integrity. No Stage 2 collapse, membership editing or typed group relationships.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Create a named group from an eligible multi-selection without rearranging or changing event data.",
+          "status": "deferred",
+          "implementation": "src/application/graph.ts and src/features/canvas/Canvas.tsx preserved in the F003 Stage 1 stash",
+          "verification": "Engineering verification completed before product deferral; practical acceptance was performed and product value was judged insufficient for continuation"
+        },
+        {
+          "id": "R002",
+          "text": "Render a spacious expanded group container behind members with header, icon, name and member count.",
+          "status": "deferred",
+          "implementation": "GroupCardView and Canvas.css preserved in the F003 Stage 1 stash",
+          "verification": "Engineering verification completed before product deferral; no acceptance or completion claim"
+        },
+        {
+          "id": "R003",
+          "text": "Derive stable bounds from member positions and measured dimensions with padding and header clearance.",
+          "status": "deferred",
+          "implementation": "Canvas group projection from transient React Flow measurements preserved in the F003 Stage 1 stash",
+          "verification": "Engineering verification completed before product deferral; no acceptance or completion claim"
+        },
+        {
+          "id": "R004",
+          "text": "Move all members by a preserved relative delta from the group header while individual member movement remains independent.",
+          "status": "deferred",
+          "implementation": "Canvas onNodesChange group drag projection and Graph.move preserved in the F003 Stage 1 stash",
+          "verification": "Engineering verification completed before product deferral; no acceptance or completion claim"
+        },
+        {
+          "id": "R005",
+          "text": "Support rename and safe ungroup while preserving members and relationships.",
+          "status": "deferred",
+          "implementation": "Graph.renameGroup/ungroup and group context menu preserved in the F003 Stage 1 stash",
+          "verification": "Engineering verification completed before product deferral; no acceptance or completion claim"
+        },
+        {
+          "id": "R006",
+          "text": "Enforce case isolation, one membership, deletion cleanup, empty-group behavior, undo/redo, persistence, backup and legacy compatibility.",
+          "status": "deferred",
+          "implementation": "domain validation, Dexie v4 migration, repositories, GraphPatch and backup v4 preserved in the F003 Stage 1 stash",
+          "verification": "Engineering verification completed before product deferral; no acceptance or completion claim"
+        },
+        {
+          "id": "R007",
+          "text": "Provide a development scenario with connected and disconnected grouped events and unrelated events outside the group.",
+          "status": "deferred",
+          "implementation": "src/devtools/scenarios.ts and workspace scenario generation preserved in the F003 Stage 1 stash",
+          "verification": "Engineering verification completed before product deferral; no acceptance or completion claim"
+        }
+      ],
+      "dependencies": [
+        "CANVAS-SEL-001"
+      ],
+      "authorization": {
+        "approved": true,
+        "acceptance_owner": "user"
+      },
+      "status": "blocked",
+      "review": {
+        "status": "compatibility correction practically accepted; F003 remains deferred by product prioritization",
+        "ready_for_acceptance": false,
+        "unresolved_defects": [],
+        "recommendation": "Keep the complete Stage 1 implementation in the named stash; do not resume without renewed product prioritization. The dormant persistence compatibility correction is accepted within this maintenance task."
+      },
+      "acceptance": {
+        "status": "accepted for the persistence compatibility correction only",
+        "recorded": "User practically accepted the IndexedDB compatibility correction after F003 deferral.",
+        "scope": "Dexie v4 opening, dormant group backup preservation, legacy backup compatibility and event/case deletion cleanup; not Investigation Groups functionality."
+      },
+      "verification": {
+        "profiles": [
+          "app"
+        ],
+        "browser": false
+      }
     }
   ],
   "active": {
-    "task_id": "CANVAS-SEL-001",
-    "stage": "accepted; final engineering verification complete",
-    "baseline": "f26c9b6",
+    "task_id": "F003-STAGE1",
+    "stage": "deferred by product prioritization; implementation preserved in stash",
+    "baseline": "e1907a7",
     "modified_files": [
-      "docs/agent/CODEBASE_MAP.md",
-      "docs/agent/FEATURE_MAP.md",
+      "docs/agent/HANDOVER.md",
       "docs/agent/TASK_STATE.json",
-      "docs/agent/UI_MAP.md",
-      "src/features/canvas/Canvas.css",
-      "src/features/canvas/Canvas.tsx",
-      "src/features/canvas/PresentationWindow.tsx",
-      "src/features/canvas/selection.ts",
-      "tests/features/canvasSelection.test.ts"
+      "src/domain/backup.ts",
+      "src/domain/model.ts",
+      "src/domain/validation.ts",
+      "src/persistence/db.ts",
+      "src/persistence/repositories.ts",
+      "tests/persistence/repositories.test.ts"
     ],
-    "completed_requirements": [
+    "completed_requirements": [],
+    "pending_requirements": [
       "R001",
       "R002",
       "R003",
       "R004",
-      "IMP-01",
-      "IMP-02",
-      "IMP-03"
+      "R005",
+      "R006",
+      "R007"
     ],
-    "pending_requirements": [],
     "decisions": [
-      "Use React Flow native selection configuration and keep selection transient in controlled node state",
-      "Modifier clicks and Shift selection gestures must not open or dismiss floating editors",
-      "Reserve minimap space with responsive CSS variables matching expanded and collapsed Presentation Window dimensions",
-      "Initialize Presentation Window collapsed without changing persisted presentation selections",
-      "Use SelectionMode.Partial for intersecting-node rectangle selection"
+      "Preserve the complete F003 Stage 1 implementation in a dedicated stash rather than deleting or committing it",
+      "Keep approved requirements and architectural decisions traceable in persistent task state for possible future work",
+      "Do not downgrade or delete IndexedDB data when returning application source to accepted source baseline",
+      "Treat deferral as product prioritization, not engineering failure or acceptance",
+      "Declare Dexie v4 and preserve dormant F003 groups through backup and deletion cleanup without exposing group functionality"
     ],
     "blockers": [
-      "No blockers; practical acceptance recorded without individual scenario claims"
+      "F003 is deferred by product prioritization; no implementation work should resume without renewed prioritization",
+      "F003 remains deferred; dormant v4 records are preserved by the compatibility correction and no destructive database action was authorized"
     ],
     "latest_usage": {
       "session_id": "01a2897c-47c0-79b0-9f77-1b11ee56fb0b",
       "model": "gpt-5.6-luna",
       "reasoning_effort": "medium",
-      "measurement_timestamp": "2026-12-18T14:55:03.272Z",
+      "measurement_timestamp": "2026-12-18T16:06:15.255Z",
       "context_window_tokens": 258400,
-      "estimated_context_tokens": 138496,
-      "estimated_context_percent": 53.59752321981424,
-      "estimated_context_remaining_tokens": 119904,
+      "estimated_context_tokens": 177031,
+      "estimated_context_percent": 68.51044891640866,
+      "estimated_context_remaining_tokens": 81369,
       "latest_request": {
-        "input_tokens": 138307,
-        "cached_input_tokens": 137677,
-        "uncached_input_tokens": 630,
-        "cached_input_ratio": 99.54449160201581,
-        "output_tokens": 189,
-        "reasoning_tokens": 80,
-        "total_tokens": 138496
+        "input_tokens": 176897,
+        "cached_input_tokens": 174801,
+        "uncached_input_tokens": 2096,
+        "cached_input_ratio": 98.8151297082483,
+        "output_tokens": 134,
+        "reasoning_tokens": 71,
+        "total_tokens": 177031
       },
       "cumulative_session": {
-        "input_tokens": 4433462,
-        "cached_input_tokens": 4294873,
-        "uncached_input_tokens": 138589,
-        "cached_input_ratio": 96.87402305466924,
-        "output_tokens": 19537,
-        "reasoning_tokens": 6680,
-        "total_tokens": 4452999
+        "input_tokens": 19506130,
+        "cached_input_tokens": 19184009,
+        "uncached_input_tokens": 322121,
+        "cached_input_ratio": 98.34861656310093,
+        "output_tokens": 66804,
+        "reasoning_tokens": 19704,
+        "total_tokens": 19572934
       },
-      "five_hour_used_percent": 0.0,
-      "five_hour_remaining_percent": 100,
+      "five_hour_used_percent": 5.0,
+      "five_hour_remaining_percent": 95,
       "five_hour_resets_at": "2026-12-18T19:53:21Z",
-      "weekly_used_percent": 33.0,
-      "weekly_remaining_percent": 67,
+      "weekly_used_percent": 34.0,
+      "weekly_remaining_percent": 66,
       "weekly_resets_at": "2026-12-22T18:36:05Z",
-      "input_tokens": 138307,
-      "cached_input_tokens": 137677,
-      "uncached_input_tokens": 630,
-      "output_tokens": 189,
-      "reasoning_tokens": 80,
+      "input_tokens": 176897,
+      "cached_input_tokens": 174801,
+      "uncached_input_tokens": 2096,
+      "output_tokens": 134,
+      "reasoning_tokens": 71,
       "malformed_json_lines": 0,
       "warnings": [
         "Measurements are advisory and may be stale; they are not guaranteed real-time usage limits.",
@@ -444,14 +525,14 @@
         "Estimated context consumption is not exact."
       ],
       "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T19-39-13-01a2897c-47c0-79b0-9f77-1b11ee56fb0b.jsonl",
-      "measurement_age_seconds": 20,
+      "measurement_age_seconds": 6,
       "measurement_stale": false,
-      "context_recommendation": "continue normally",
+      "context_recommendation": "reduce unnecessary context loading",
       "allowance_recommendation": "continue approved tasks",
-      "recommendation": "continue normally; continue approved tasks"
+      "recommendation": "reduce unnecessary context loading; continue approved tasks"
     },
-    "next_action": "User manually verifies minimap placement, collapsed startup, and partial selection",
-    "updated_at": "2026-12-18T14:55:24Z"
+    "next_action": "Resume only after renewed product prioritization; inspect and apply the named F003 Stage 1 stash without changing the original stash",
+    "updated_at": "2026-12-18T16:06:23Z"
   },
   "history": []
 }

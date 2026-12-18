@@ -114,7 +114,7 @@ function createRepositories(
   clock: () => number,
   newId: () => string,
 ): InvestigationRepositories {
-  const caseTables = [db.cases, db.nodes, db.relationships, db.evidenceReferences, db.attachments, db.contents, db.eventTypes, db.presentations]
+  const caseTables = [db.cases, db.nodes, db.groups, db.relationships, db.evidenceReferences, db.attachments, db.contents, db.eventTypes, db.presentations]
   const inCase = <T extends CaseRecord>(table: Table<T, string>, caseId: string) =>
     table.where('caseId').equals(caseId)
 
@@ -302,6 +302,12 @@ function createRepositories(
     await deleteFiles(await db.attachments.where('[caseId+nodeId]').equals([caseId, id]).primaryKeys())
     await db.relationships.where('[caseId+sourceNodeId]').equals([caseId, id]).delete()
     await db.relationships.where('[caseId+targetNodeId]').equals([caseId, id]).delete()
+    const groups = await inCase(db.groups, caseId).filter(group => group.memberNodeIds.includes(id)).toArray()
+    for (const group of groups) {
+      const members = group.memberNodeIds.filter(memberId => memberId !== id)
+      if (members.length) await db.groups.put({ ...group, memberNodeIds: members, updatedAt: now() })
+      else await db.groups.delete(group.id)
+    }
   })
   const relationships = scopedRepository(db.relationships, async record => {
     validateRelationship(record)
@@ -337,12 +343,12 @@ function createRepositories(
     async exportBackup() {
       const snapshot = await db.transaction('r', db.tables, async () => {
         const [cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates,
-          attachments, contents, eventTypes, presentationSelections] = await Promise.all([
+          attachments, contents, eventTypes, presentationSelections, groups] = await Promise.all([
           db.cases.toArray(), db.nodes.toArray(), db.relationships.toArray(),
           db.evidenceReferences.toArray(), db.propertyDefinitions.toArray(), db.nodeTemplates.toArray(),
-          db.attachments.toArray(), db.contents.toArray(), db.eventTypes.toCollection().primaryKeys(), db.presentations.toArray(),
+          db.attachments.toArray(), db.contents.toArray(), db.eventTypes.toCollection().primaryKeys(), db.presentations.toArray(), db.groups.toArray(),
         ])
-        return { cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates, attachments, contents, eventTypes, presentationSelections }
+        return { cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates, attachments, contents, eventTypes, presentationSelections, groups }
       })
       const { attachments: files, contents, ...records } = snapshot
       const blobs = new Map(contents.map(row => [row.id, row.blob]))
@@ -367,6 +373,8 @@ function createRepositories(
             await table.clear()
             await table.bulkAdd(data[key])
           }
+          await db.groups.clear()
+          await db.groups.bulkAdd(data.groups ?? [])
           await db.attachments.clear()
           await db.contents.clear()
           await db.eventTypes.clear()
@@ -436,6 +444,7 @@ function createRepositories(
         return writeCase(id, expectedRevision, async () => {
           await inCase(db.relationships, id).delete()
           await inCase(db.nodes, id).delete()
+          await inCase(db.groups, id).delete()
           await inCase(db.evidenceReferences, id).delete()
           await db.presentations.delete(id)
           await deleteFiles(await inCase(db.attachments, id).primaryKeys())

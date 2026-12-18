@@ -129,6 +129,41 @@ describe('Investigation persistence', () => {
     })
   })
 
+  it('opens F003 version 4 databases, preserves dormant groups in backup, and cleans them on deletion', async () => {
+    const old = new Dexie(name)
+    old.version(4).stores({
+      cases: 'id, updatedAt', nodes: 'id, caseId, [caseId+updatedAt]', groups: 'id, caseId, [caseId+updatedAt]',
+      relationships: 'id, caseId, [caseId+sourceNodeId], [caseId+targetNodeId]',
+      evidenceReferences: 'id, caseId, [caseId+updatedAt]', propertyDefinitions: 'id, updatedAt', nodeTemplates: 'id, updatedAt',
+      attachments: 'id, caseId, [caseId+nodeId]', contents: 'id', eventTypes: 'name', presentations: 'caseId',
+    })
+    const record = { ...metadata(), name: 'Deferred groups', revision: 0, viewport: { x: 0, y: 0, zoom: 1 }, description: '', offenseReference: null }
+    const first = node(record.id)
+    const second = node(record.id)
+    const group = { ...metadata(), caseId: record.id, name: 'Dormant group', memberNodeIds: [first.id, second.id] }
+    await old.table('cases').add(record)
+    await old.table('nodes').bulkAdd([first, second])
+    await old.table('groups').add(group)
+    old.close()
+
+    await workspace(async repo => {
+      const loaded = await repo.cases.load(record.id)
+      expect(loaded?.nodes).toHaveLength(2)
+      const backup = JSON.parse(await repo.exportBackup())
+      expect(backup.formatVersion).toBe(4)
+      expect(backup.data.groups).toEqual([group])
+
+      await repo.nodes.delete(record.id, record.revision, first.id)
+      const afterNodeDelete = JSON.parse(await repo.exportBackup())
+      expect(afterNodeDelete.data.groups[0].memberNodeIds).toEqual([second.id])
+
+      const current = await repo.cases.get(record.id)
+      await repo.cases.delete(record.id, current!.revision)
+      const afterCaseDelete = JSON.parse(await repo.exportBackup())
+      expect(afterCaseDelete.data.groups).toEqual([])
+    })
+  })
+
   it('creates, reads, updates, reopens and deletes cases with revision checks', async () => {
     const initial = await workspace(async ({ cases }) => {
       await expect(cases.create({ name: '   ' })).rejects.toThrow('Invalid case')

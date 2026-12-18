@@ -160,11 +160,11 @@ Backup/settings screen. `Backup` exports through `workspace.exportBackup` and `d
 
 ### `src/persistence/db.ts`
 
-Dexie durable schema. `InvestigationDatabase` declares cases, attachments, blobs, event types, nodes, relationships, evidence, definitions, and templates; defines schema versions 1/2 and migration-derived event types; seeds the default and network property definitions on first population.
+Dexie durable schema. `InvestigationDatabase` declares cases, attachments, blobs, event types, nodes, dormant F003 groups, relationships, evidence, definitions, and templates; defines schema versions 1–4, with v4 retained for forward compatibility after F003 deferral; seeds the default and network property definitions on first population. The accepted UI does not expose the dormant group table.
 
 ### `src/persistence/repositories.ts`
 
-Repository implementation over Dexie and the workspace lock. `withInvestigationPersistence` opens the database, runs locked built-in reconciliation, then exposes repositories to the application. `ensureBuiltins` idempotently reuses/adds network properties and adds missing built-in templates, preserving same-name existing templates and user data. It validates generated records, resolves template fields by compatible name and data type, repairs malformed IDs for known built-in definitions while updating node/template references in the same transaction, and registers built-in event types. `createRepositories` also builds case-scoped repositories, library repositories, attachment/blob handling, graph commits, backup export/restore, counts and event types.
+Repository implementation over Dexie and the workspace lock. `withInvestigationPersistence` opens the database, runs locked built-in reconciliation, then exposes repositories to the application. `ensureBuiltins` idempotently reuses/adds network properties and adds missing built-in templates, preserving same-name existing templates and user data. It validates generated records, resolves template fields by compatible name and data type, repairs malformed IDs for known built-in definitions while updating node/template references in the same transaction, and registers built-in event types. `createRepositories` also handles library records, attachments/blobs, graph commits, backup export/restore, counts and event types. Dormant v4 group records are preserved in backup/restore and cleaned on event/case deletion without exposing a group repository or UI.
 
 ### `src/platform/workspaceLock.ts`
 
