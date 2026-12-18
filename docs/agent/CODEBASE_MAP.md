@@ -184,6 +184,10 @@ Canvas, React Flow, event-card, graph-tool, floating-editor, menu, dock, relatio
 
 Static assets present in source. No imports from the application files were found in the inspected implementation; their runtime use is therefore not established by `src/`.
 
+### `browser-tests/fixtures.ts` and `browser-tests/soc-investigator.spec.ts`
+
+Playwright-only browser regression infrastructure. The fixture builds an isolated temporary persistent Chromium context, loads `dist-dev` as an MV3 extension with sandbox protections enabled, validates the service-worker URL and exposes its extension ID as a typed fixture, waits on accessible application readiness conditions and cleans up the profile. The regression covers Developer Tools, the SSH synthetic scenario, React Flow nodes, floating details, broad/title-specific/no-match search, pivot layout and persistence by dashboard reopen after reload. Three approved elevated executions passed. Screenshots are written to ignored `test-results/screenshots/`; Playwright JSON output is `test-results/browser-report.json`. Visual inspection found readable spacing and no Search/Pivot/details overlap or clipping.
+
 ## Data flow
 
 `main.tsx` starts `workspace` → `bootstrap.ts` creates a locked Dexie repository session → `workspace.start()` loads cases, definitions, templates, last active case, and counts → `App` subscribes to the workspace store. Opening/creating a case attaches a `Graph`; UI edits enqueue validated patches, graph feedback publishes snapshots/status back to the workspace, and repositories commit revisions/blobs. Navigation changes only workspace view state. Backup and library commands go through workspace commands to repositories. `Graph` is the durable-edit mediator; Dexie repositories are the durable truth.

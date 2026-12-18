@@ -158,6 +158,8 @@ Presentation selection UI is intentionally not implemented in this phase; only t
 
 Development builds add a sidebar entry with scenario cards, descriptions, approximate node counts, Generate actions, progress/status feedback and automatic opening of the generated case. It is absent from production builds.
 
+Browser selectors use accessible names and existing structural classes: `Developer Tools`, scoped `Generate scenario`, `.react-flow__node`, exact `role=dialog` names for floating editors, and `.canvas-search` with scoped `Search canvas`/`Pivot value` textboxes. The global top-bar persistence status is scoped separately from Developer Tools’ transient status. Scenario readiness is based on the synthetic case breadcrumb, six rendered nodes and the top-bar `Local storage`/`Saved locally` status, not a transient generation message or fixed delay. Reload readiness returns to the dashboard, then reopens the persisted synthetic case before checking the canvas. Three browser runs passed; visual review found no Search/Pivot or details-panel clipping/overlap. Screenshots and Playwright JSON reports are generated under ignored `test-results/`.
+
 ### Canvas search and pivot
 
 The canvas toolbar has Search and supports Ctrl/Cmd+F outside text inputs. The shared side panel is a compact, independently scrollable left-side panel below the toolbar; it switches between Search and Pivot, updates as the query changes, shows one result per matching node with content-driven height and safe wrapping, and focuses the selected node/editor while remaining open. Right-clicking a nonempty property value opens Pivot on value and Copy value actions. Clicking empty canvas closes the event editor but not Search/Pivot; clicking another node switches the editor.

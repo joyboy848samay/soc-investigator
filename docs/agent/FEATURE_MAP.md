@@ -95,6 +95,8 @@ The Timeline page is a derived case view with chronological and activity-range p
 
 Development-build-only tools generate three labelled synthetic cases: SSH brute-force, phishing and incomplete telemetry. Generation creates new cases through repository APIs, opens the result, and cleans up partial cases on failure. Scenario data is synthetic and excluded from production UI/build output.
 
+Browser acceptance for the SSH scenario is implemented in `browser-tests/soc-investigator.spec.ts`. It waits for application readiness and scenario completion using the synthetic case breadcrumb, six rendered canvas nodes and scoped persistence status rather than the transient Developer Tools notification, opens/closes event details, exercises broad/title-specific/no-match Search and Pivot, checks result geometry and verifies the generated case is persisted and can be reopened after reload. Three approved elevated browser runs passed; screenshots were visually inspected. Browser execution is separate from Vitest and requires `npm run test:browser` in an environment able to launch sandboxed Chromium.
+
 ### Entity pivoting and canvas search
 
 The canvas has a shared collapsible Search/Pivot panel. Pivoting uses exact nonempty value matching across properties in the active case, regardless of property name. Search uses case-insensitive partial matching across event name/type, property names/values and observations, returning one result per event with matching reasons. Results focus existing canvas editors without persistence or relationships; panel state is case-local and derived.

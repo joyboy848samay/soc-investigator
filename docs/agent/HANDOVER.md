@@ -97,6 +97,10 @@ No fixed roadmap was approved. Future priorities are decided by the user when ne
 
 ## Documentation maintenance
 
+### Browser testing foundation
+
+`browser-tests/fixtures.ts` launches `dist-dev` in a temporary persistent Chromium context with the sandbox enabled, discovers and validates the MV3 service-worker extension ID, exposes it as a typed fixture, waits for meaningful application controls, captures screenshots and removes the profile in `finally`. The first browser run incorrectly attempted to pass that ID through an HTML data attribute before navigation; the attribute was necessarily absent. Cycle 2 classified the next failure as an ambiguous global status locator: persistence and Developer Tools each expose `role=status`, and scenario generation navigates away before its transient success message is durable. The test now synchronizes on the synthetic case breadcrumb, six rendered nodes and the scoped top-bar persistence status. The next failure classified a persistence-model mismatch: generated cases persist but are not automatically selected on reload, so the test reopens the persisted synthetic case from the dashboard before asserting its nodes. Cycle 3 verified broad search (6), title-specific search (1), no-match search (0), and pivot (4). Three approved elevated browser runs passed; screenshots were visually inspected with no clipping or overlap observed in the Search/Pivot and details states. Run `npm run test:browser` from a normal terminal or an approved elevated session; the restricted Codex sandbox may not be able to start Chromium. Reports and screenshots are written under ignored `test-results/`.
+
 `CODEBASE_MAP.md` records every source path, responsibility, exported symbol and important relationship. Add entries for new files and update entries when responsibilities change.
 
 `FEATURE_MAP.md` records current capabilities, responsible symbols, dependencies, limitations and feature status. Record user requested features even before implementation begins.
