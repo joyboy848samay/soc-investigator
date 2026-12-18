@@ -3,6 +3,9 @@ import { createGraph, type Graph } from './graph'
 import type { InvestigationCase, NodeTemplate, PropertyDefinition } from '../domain/model'
 import { RevisionConflictError, type CaseDetails, type CaseSnapshot, type InvestigationRepositories } from './ports'
 import type { ScenarioId } from '../devtools/scenarios'
+import type { AnalystConclusion } from '../domain/model'
+import { emptyConclusion } from '../domain/conclusion'
+import { validateConclusion } from '../domain/validation'
 
 type Session = (run: (repositories: InvestigationRepositories) => Promise<void>) => Promise<void>
 type Phase = 'exporting' | 'draft' | 'initializing' | 'loading' | 'ready' | 'opening' | 'saving' | 'saved' | 'failed' | 'blocked'
@@ -58,8 +61,10 @@ export function createWorkspace(session: Session, preference: Preference, startu
         cases: cases.map(item => item.id === active.case.id ? active.case : item)
           .sort((a, b) => b.updatedAt - a.updatedAt),
       })
-    }, (attachmentsPage) => !commandRunning && ((!getState().dashboard && !getState().page)
-      || (!!attachmentsPage && getState().page === 'Attachments')))
+    }, (specialPage) => specialPage === 'conclusion'
+      ? !commandRunning && !getState().conflict && ['ready', 'saved', 'failed'].includes(getState().phase)
+      : !commandRunning && ((!getState().dashboard && !getState().page)
+        || (!!specialPage && getState().page === 'Attachments')))
   }
 
   function busy() {
@@ -205,7 +210,7 @@ export function createWorkspace(session: Session, preference: Preference, startu
         // A newly committed case has no associated records yet.
         return {
           cases: updated, counts: { ...counts, [saved.id]: 0 }, dashboard: false,
-          active: { attachments: [], case: saved, nodes: [], relationships: [], evidenceReferences: [], presentation: { id: saved.id, caseId: saved.id, timelineNodeIds: [], eventDetails: [], createdAt: saved.createdAt, updatedAt: saved.updatedAt } },
+          active: { attachments: [], case: saved, nodes: [], relationships: [], evidenceReferences: [], conclusion: saved.conclusion!, presentation: { id: saved.id, caseId: saved.id, timelineNodeIds: [], eventDetails: [], createdAt: saved.createdAt, updatedAt: saved.updatedAt } },
         }
       }
       if (active?.case.id !== saved.id) return { cases: updated }
@@ -223,6 +228,29 @@ export function createWorkspace(session: Session, preference: Preference, startu
         cases: cases.filter(item => item.id !== record.id), counts: remaining, dashboard: true,
         ...(active?.case.id === record.id ? { active: undefined } : {}),
       }
+    })
+  }
+
+  function saveConclusion(record: InvestigationCase, conclusion: AnalystConclusion) {
+    validateConclusion(conclusion)
+    const active = getState().active
+    if (active?.case.id === record.id) {
+      const graph = getState().graph
+      if (!graph) return Promise.resolve(false)
+      if (!graph.conclusion(conclusion)) return Promise.resolve(false)
+      const feedback = graph.feedback
+      return (async () => {
+        await graph.flush()
+        return !feedback.getState().error
+      })()
+    }
+    return command('saving', async repo => {
+      const current = getState().cases.find(item => item.id === record.id)
+      if (!current) throw new Error('Case no longer exists')
+      const saved = await repo.commitGraph(current.id, current.revision, {
+        conclusion: { before: current.conclusion ?? emptyConclusion(), after: conclusion },
+      })
+      return { cases: getState().cases.map(item => item.id === saved.id ? saved : item) }
     })
   }
 
@@ -337,7 +365,7 @@ export function createWorkspace(session: Session, preference: Preference, startu
   }
 
   return {
-    store, start, stop, open, reloadActive, save, remove, navigate, dismissError, visit, focus,
+    store, start, stop, open, reloadActive, save, saveConclusion, remove, navigate, dismissError, visit, focus,
     eventTypes: () => repositories?.eventTypes() ?? Promise.resolve([]),
     definition, template, exportBackup, restoreBackup, generateScenario,
   }

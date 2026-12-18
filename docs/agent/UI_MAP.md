@@ -61,6 +61,7 @@ See [CODEBASE_MAP.md](CODEBASE_MAP.md) for source responsibilities and [FEATURE_
 
 - Location: `Dashboard` in `src/features/cases/Dashboard.tsx`.
 - Elements: search `SearchField`, grid/list toggle, result count, case cards.
+- Each card shows the current verdict (defaulting to `Not determined`) and, when present, a single-line truncated preview combining the summary and reasoning. Empty conclusions remain compact.
 - Handlers: query updates local `query`; layout button toggles local `list`.
 - State: local query/layout; reads workspace cases/counts/phase/error/conflict.
 
@@ -85,8 +86,9 @@ See [CODEBASE_MAP.md](CODEBASE_MAP.md) for source responsibilities and [FEATURE_
 ### Case dialog
 
 - Location: `CaseDialog` in `src/features/cases/CaseDialog.tsx`, shared `Dialog`.
-- Create/edit controls: case name, offense reference, description; submit calls `controller.save`.
+- Create/edit controls: case name, offense reference and description; edit is metadata-only. The case action menu and card context menu open the separate Analyst Conclusion dialog with verdict, three multiline fields, individual/complete copy and TXT export.
 - Delete controls: confirmation, submit calls `controller.remove`.
+- Non-active case edits use the current case revision and a locked `GraphPatch` commit; active-case edits use the existing graph queue. Both update the case list and subsequent case load.
 - Cancel/close: `controller.dismissError()` then `close`.
 - Availability: form disabled while saving; submit also disabled for conflict; name must contain non-space text.
 
@@ -160,6 +162,22 @@ Event context menus also offer Include/Remove from presentation timeline and Inc
 The sidebar exposes Timeline as an active-case tab. The page shows the case, display timezone, derived node/occurrence summary, Chronological and Activity ranges selectors, expandable event entries, canvas navigation actions, and a separate unknown-timestamps section. Activity rows allow horizontal scrolling for long spans.
 
 The Timeline tab remains the complete case-wide derived view; the canvas Presentation Window is the selected-event preview.
+
+### Analyst Conclusion dialog
+
+- Location: `ConclusionDialog` in `src/features/cases/ConclusionDialog.tsx`, opened by the `Analyst Conclusion` action in the case three-dot menu or right-click context menu; there is no dedicated navigation tab.
+- Controls: Verdict select; Investigation summary, Conclusion and reasoning, and Recommendations textareas; copy button beside each section; Copy conclusion; Export TXT.
+- Behavior: all fields are optional and controlled as a conclusion-dialog draft until Save changes. Active-case saves route through `Graph.conclusion`; non-active saves route through the workspace controller’s locked `GraphPatch` command. Save feedback uses the existing dialog/workspace status.
+- Export: stable headings in the order Verdict, Investigation summary, Conclusion and reasoning, Recommendations, separated by blank lines and ending with a newline.
+- Empty/long/narrow content: empty text is valid, textareas resize vertically and wrap long content, and the page stacks action buttons on narrow windows. Clipboard failures show a manual-copy instruction.
+- State and safety: conclusion data is embedded in the case record, isolated by case, included in workspace backup/restore, defaults for older cases, and participates in graph revision/undo/redo where edited through the graph. No automatic verdict or report generation is performed.
+- Cancel/close: if the draft differs from the saved conclusion, the dialog asks for confirmation before discarding it. Escape follows the same guard.
+
+### Case context menu
+
+- Location: `Dashboard` card `onContextMenu` and `CaseContextMenu`.
+- Controls: Analyst Conclusion, Open investigation, Rename / edit case and Delete case.
+- Behavior: right-click prevents the card’s open action, positions a keyboard-focused menu, and closes on action, outside pointer-down or Escape.
 
 ### Developer Tools
 

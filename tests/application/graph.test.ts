@@ -88,6 +88,18 @@ it('coalesces typing, validates values and restores explicit markers on undo', (
     expect((await flush()).nodes[0]?.properties[0]).toMatchObject({ value: 'other.example', ioc: null })
   }))
 
+it('persists conclusion edits and restores them with undo and redo', () =>
+  investigation(async ({ graph, flush, state }) => {
+    const initial = state().conclusion
+    const updated = { ...initial, verdict: 'Inconclusive' as const, summary: 'The available telemetry is incomplete.' }
+    graph.conclusion(updated)
+    expect((await flush()).conclusion).toEqual(updated)
+    graph.history('undo')
+    expect((await flush()).conclusion).toEqual(initial)
+    graph.history('redo')
+    expect((await flush()).conclusion).toEqual(updated)
+  }))
+
 it('creates and links shared evidence atomically, retaining unlinked references until deletion', () =>
   investigation(async ({ graph, flush, state }) => {
     const event = graph.add(origin)!

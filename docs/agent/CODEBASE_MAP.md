@@ -30,7 +30,7 @@ Wires the application singleton: `createWorkspace(withInvestigationPersistence, 
 
 ### `src/application/ports.ts`
 
-Boundary contracts between application logic and persistence. Defines `CaseSnapshot`, `CaseDetails`, repository interfaces, `Change`, `GraphPatch`, `InvestigationRepositories`, and `RevisionConflictError`. No UI logic.
+Boundary contracts between application logic and persistence. Defines `CaseSnapshot`, `CaseDetails`, repository interfaces, `Change`, `GraphPatch`, `InvestigationRepositories`, and `RevisionConflictError`. Case snapshots and graph patches include the optional case-owned analyst conclusion. No UI logic.
 
 ### `src/application/workspace.ts`
 
@@ -38,13 +38,13 @@ Workspace/session controller and Zustand store. `createWorkspace` owns lifecycle
 
 ### `src/application/graph.ts`
 
-Per-case editing controller. `createGraph` maintains a working `CaseSnapshot`, feedback Zustand store, queued `GraphPatch` writes, revision, viewport writes, undo/redo stacks, and disposal state. It exposes node editing (`update`, `property`, `add`, `copy`, `remove`, `move`), relationships (`connect`, `changeEdge`), evidence (`evidence`, `deleteEvidence`), attachments (`attach`, `changeAttachment`, `readAttachment`), history (`history`), viewport/validation (`viewport`, `invalid`), persistence (`flush`, `retry`), and `node`. `apply`, `project`, `reverse`, and `inverse` implement patch projection/history. Exports `Graph` as the return type.
+Per-case editing controller. `createGraph` maintains a working `CaseSnapshot`, feedback Zustand store, queued `GraphPatch` writes, revision, viewport/conclusion writes, undo/redo stacks, and disposal state. It exposes node editing (`update`, `property`, `add`, `copy`, `remove`, `move`), relationships (`connect`, `changeEdge`), evidence (`evidence`, `deleteEvidence`), attachments (`attach`, `changeAttachment`, `readAttachment`), conclusion editing (`conclusion`), history (`history`), viewport/validation (`viewport`, `invalid`), persistence (`flush`, `retry`), and `node`. `apply`, `project`, `reverse`, and `inverse` implement patch projection/history. Exports `Graph` as the return type.
 
 ## Domain layer
 
 ### `src/domain/model.ts`
 
-Canonical TypeScript data model and unions: data types, semantic roles, evidence kinds, metadata, cases, positions/viewports, fields/properties, event times, nodes, relationships, evidence references, property definitions, templates, attachments and case-owned presentation selections.
+Canonical TypeScript data model and unions: data types, semantic roles, evidence kinds, metadata, cases, positions/viewports, fields/properties, event times, nodes, relationships, evidence references, property definitions, templates, attachments, case-owned presentation selections and the optional `AnalystConclusion`.
 
 ### `src/domain/validation.ts`
 
@@ -72,7 +72,7 @@ Pure derived timeline helpers for known endpoints, deterministic ordering, timez
 
 ### `src/domain/backup.ts`
 
-Backup schema and validation. `WorkspaceData`, `maxBytes`, and `stores` describe the serialized workspace. `encodeBackup` validates and serializes version 1/2/3 backups; version 3 carries presentation selections while older backups remain compatible. Presentation records are checked for case ownership and uniqueness before restore.
+Backup schema and validation. `WorkspaceData`, `maxBytes`, and `stores` describe the serialized workspace. `encodeBackup` validates and serializes version 1–4 backups; case-embedded conclusions round-trip without a schema version bump, legacy cases default safely, and dormant v4 groups remain preserved. Presentation and group records are checked for ownership and uniqueness before restore.
 
 ### `src/domain/networkBuiltins.ts`
 
@@ -128,6 +128,10 @@ Attachment list/dropzone. `Attachments` accepts file selection/drop and calls `g
 
 Case output tabs. `Outputs` renders IOC collection, observations, significant events, or attachments using `outputs`; supports search/type filtering and source-node focus. Attachments additionally provide undo/redo, upload/drop, per-node files, legacy evidence references, and graph feedback.
 
+### `src/features/Conclusion.tsx`
+
+`ConclusionEditor` is the reusable case-level conclusion form; `ConclusionDialog` hosts it from the case action/context menus with draft confirmation, Save and Cancel. It provides the five verdict choices, optional multiline fields, individual/complete copy and TXT export, with no persistence authority of its own.
+
 ### `src/features/Timeline.tsx`
 
 Derived Timeline page with chronological entries, expandable properties, activity rows, summary, timezone label, unknown timestamp section and canvas navigation.
@@ -164,7 +168,7 @@ Dexie durable schema. `InvestigationDatabase` declares cases, attachments, blobs
 
 ### `src/persistence/repositories.ts`
 
-Repository implementation over Dexie and the workspace lock. `withInvestigationPersistence` opens the database, runs locked built-in reconciliation, then exposes repositories to the application. `ensureBuiltins` idempotently reuses/adds network properties and adds missing built-in templates, preserving same-name existing templates and user data. It validates generated records, resolves template fields by compatible name and data type, repairs malformed IDs for known built-in definitions while updating node/template references in the same transaction, and registers built-in event types. `createRepositories` also handles library records, attachments/blobs, graph commits, backup export/restore, counts and event types. Dormant v4 group records are preserved in backup/restore and cleaned on event/case deletion without exposing a group repository or UI.
+Repository implementation over Dexie and the workspace lock. `withInvestigationPersistence` opens the database, runs locked built-in reconciliation, then exposes repositories to the application. `ensureBuiltins` idempotently reuses/adds network properties and adds missing built-in templates, preserving same-name existing templates and user data. It validates generated records, resolves template fields by compatible name and data type, repairs malformed IDs for known built-in definitions while updating node/template references in the same transaction, and registers built-in event types. `createRepositories` also handles library records, attachments/blobs, graph commits, embedded conclusion persistence, backup export/restore, counts and event types. Older cases receive an empty conclusion on load. Dormant v4 group records are preserved in backup/restore and cleaned on event/case deletion without exposing a group repository or UI.
 
 ### `src/platform/workspaceLock.ts`
 

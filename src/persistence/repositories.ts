@@ -2,8 +2,9 @@ import { encodeBackup, parseBackup, maxBytes, stores } from '../domain/backup'
 import type { Table } from 'dexie'
 import type { Change, CaseRecordRepository, InvestigationRepositories, LibraryRepository } from '../application/ports'
 import type { InvestigationCase, PresentationSelection, RecordMetadata } from '../domain/model'
+import { emptyConclusion } from '../domain/conclusion'
 import {
-  requireValid, revision, timestamp, uuid, validateAttachment, validateCase, validateEvidenceReference, validateNode,
+  requireValid, revision, timestamp, uuid, validateAttachment, validateCase, validateConclusion, validateEvidenceReference, validateNode,
   validateNodeTemplate, validatePropertyDefinition, validateRelationship, validateViewport, validatePresentation,
 } from '../domain/validation'
 import { withWorkspaceLock } from '../platform/workspaceLock'
@@ -107,7 +108,6 @@ type CaseRecord = RecordMetadata & { caseId: string }
 function emptyPresentation(record: InvestigationCase): PresentationSelection {
   return { id: record.id, caseId: record.id, timelineNodeIds: [], eventDetails: [], createdAt: record.createdAt, updatedAt: record.updatedAt }
 }
-
 function createRepositories(
   db: InvestigationDatabase,
   writes: WorkspaceWrites,
@@ -398,7 +398,7 @@ function createRepositories(
           const time = now()
           const record: InvestigationCase = {
             id: newId(), name: typeof name === 'string' ? name.trim() : name, description, offenseReference,
-            createdAt: time, updatedAt: time, revision: 0, viewport: { x: 0, y: 0, zoom: 1 },
+            createdAt: time, updatedAt: time, revision: 0, viewport: { x: 0, y: 0, zoom: 1 }, conclusion: emptyConclusion(),
           }
           validateCase(record)
           await db.cases.add(record)
@@ -421,7 +421,7 @@ function createRepositories(
             inCase(db.evidenceReferences, id).toArray(),
             db.presentations.get(id),
           ])
-          return { case: record, nodes, relationships, evidenceReferences, presentation: presentation ?? emptyPresentation(record), attachments: await inCase(db.attachments, id).toArray() }
+          return { case: record, nodes, relationships, evidenceReferences, presentation: presentation ?? emptyPresentation(record), conclusion: record.conclusion ?? emptyConclusion(), attachments: await inCase(db.attachments, id).toArray() }
         })
       },
       update(id, expectedRevision, details) {
@@ -476,6 +476,11 @@ function createRepositories(
           const item = patch.presentation.after
           if (item) { validatePresentation(item, await inCase(db.nodes, caseId).toArray()); await db.presentations.put({ ...item, updatedAt }) }
           else await db.presentations.delete(patch.presentation.before?.id ?? caseId)
+        }
+        if (patch.conclusion) {
+          const item = patch.conclusion.after
+          if (item) validateConclusion(item)
+          current.conclusion = item
         }
         for (const change of patch.relationships ?? []) {
           if (change.after) await relationships.apply(caseId, change, updatedAt)

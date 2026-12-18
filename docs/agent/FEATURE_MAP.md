@@ -23,7 +23,7 @@ See [CODEBASE_MAP.md](CODEBASE_MAP.md) for file responsibilities and [UI_MAP.md]
 
 ### Sidebar navigation
 
-`App.Sidebar` exposes Cases, Investigation, IOC collection, Observations, Significant events, Attachments, Property library, Node templates, and Backup and settings. `workspace.navigate` selects dashboard/canvas; `workspace.visit` selects a page; `workspace.focus` returns from output to a node. Output tabs require an active case; library and backup pages do not. A shell status message explains temporary navigation gates. Graph conflicts expose a confirmed Reload case action that reloads from durable storage under the existing workspace lock.
+`App.Sidebar` exposes Cases, Investigation, IOC collection, Observations, Significant events, Attachments, Timeline, Property library, Node templates, and Backup and settings. `workspace.navigate` selects dashboard/canvas; `workspace.visit` selects a page; `workspace.focus` returns from output to a node. Output tabs require an active case; library and backup pages do not. A shell status message explains temporary navigation gates. Graph conflicts expose a confirmed Reload case action that reloads from durable storage under the existing workspace lock.
 
 ### Status and gating
 
@@ -127,6 +127,10 @@ Shows nodes marked significant and their field/IOC counts, with source-node navi
 The current UI names the fourth output page `Attachments`; legacy evidence references are still modeled, validated, persisted, included in backup, and shown on the Attachments output when present. `Graph.evidence` creates a reference and links a node with an evidence property; `deleteEvidence` requires all links to be removed first. `Outputs` computes/display legacy references, but there is no separate evidence-navigation tab in the current source.
 
 ### Attachments output
+
+### Analyst Conclusion (F-020)
+
+The case listing shows the current verdict and a one-line truncated summary/reasoning preview while remaining compact. Existing case details (`CaseDialog`) exposes the complete optional `AnalystConclusion`: verdict, summary, reasoning and recommendations, individual/complete copy, TXT export and save status. Active-case edits use `Graph.conclusion`; edits to a non-active case use the workspace-owned locked `GraphPatch` command with the current revision. Both paths update the same case record, preserving autosave/history where applicable, case isolation and backup round-trip. Older cases and legacy backups receive an empty default. No automatic determination, rich text, evidence linking, approval workflow, severity score or report generation is included.
 
 `Outputs` renders case-level and node-level attachments, upload/drop, undo/redo, graph errors, and legacy references. It is the only output page explicitly integrated with attachment editing and graph writes.
 

@@ -134,6 +134,15 @@ This document records product context, user requested features, important sessio
 
 ## Session development history
 
+### Session: F-020 Analyst Conclusion implementation (2026-12-18)
+
+- **Task and scope:** F-020; implement the approved structured Option B analyst conclusion and stop before commit pending practical acceptance.
+- **Architecture:** The optional, validated `AnalystConclusion` is embedded in `InvestigationCase`; older cases load an empty default. `GraphPatch` carries conclusion edits so existing revision checks, workspace locking, autosave and undo/redo remain authoritative. No Dexie migration or new store was introduced.
+- **UI:** Revised the placement into the existing case listing and separate case action dialog. Cards show a compact verdict and truncated summary/reasoning preview; `ConclusionDialog` opened from the three-dot or right-click menu provides the complete editable conclusion, copy actions and TXT export. `CaseDialog` is metadata-only and no dedicated navigation tab remains.
+- **Compatibility:** Existing backup/restore serializes the embedded case field; legacy cases/backups remain valid. Dormant F003 Dexie v4 group compatibility was not changed; both F003 stashes remain preserved and F003 remains deferred.
+- **Verification:** Focused conclusion, graph, persistence and workspace case-management tests were added. 14 test files/71 tests, lint, TypeScript, production/development builds, `git diff --check`, and task-state validation passed. Builds retain the existing non-blocking React compiler module-directive warning.
+- **Acceptance:** User practically reviewed and accepted the current Analyst Conclusion implementation. This is recorded at feature level only; no individual manual scenario result is being inferred. F020 is ready for its scoped authorized commit.
+
 Each session entry records its identifier/date, changes, architectural decisions, issues, confirmed causes, corrections, verification and pending work. Future agents should append or update a session entry without rewriting historical entries unnecessarily.
 
 ### Session: navigation reliability investigation and recovery (date not recorded)

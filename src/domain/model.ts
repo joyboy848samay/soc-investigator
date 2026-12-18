@@ -32,6 +32,17 @@ export interface InvestigationCase extends RecordMetadata {
   offenseReference: string | null
   revision: number
   viewport: Viewport
+  conclusion?: AnalystConclusion
+}
+
+export const conclusionVerdicts = ['Not determined', 'True Positive', 'False Positive', 'Benign True Positive', 'Inconclusive'] as const
+export type ConclusionVerdict = typeof conclusionVerdicts[number]
+
+export interface AnalystConclusion {
+  verdict: ConclusionVerdict
+  summary: string
+  reasoning: string
+  recommendations: string
 }
 
 export interface PresentationSelection extends RecordMetadata {

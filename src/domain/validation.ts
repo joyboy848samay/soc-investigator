@@ -1,5 +1,5 @@
-import { dataTypes, evidenceKinds, semanticRoles } from './model'
-import type { DataType, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue } from './model'
+import { conclusionVerdicts, dataTypes, evidenceKinds, semanticRoles } from './model'
+import type { AnalystConclusion, DataType, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue } from './model'
 
 export class ValidationError extends Error {}
 
@@ -53,6 +53,9 @@ const caseFields = {
   description: text,
   offenseReference: nullable(text),
 }
+const conclusion = (value: unknown) => shape(value, {
+  verdict: oneOf(conclusionVerdicts), summary: text, reasoning: text, recommendations: text,
+})
 const caseRecord = { ...metadata, ...caseFields, revision, viewport: (value: unknown) => shape(value, viewport) }
 const fieldStructure = { name: nonempty, dataType: oneOf(dataTypes), semanticRole: oneOf(semanticRoles) }
 const fieldSnapshot = { ...fieldStructure, definitionId: nullable(uuid) }
@@ -140,7 +143,12 @@ const isOccurrenceCount = (value: unknown) => value === null || (typeof value ==
 const isOccurrenceEnd = (value: unknown) => value === null || isEventTime(value)
 
 export function validateCase(value: unknown) {
-  requireValid(shape(value, caseRecord), 'Invalid case')
+  requireValid(shape(value, caseRecord, { conclusion }), 'Invalid case')
+}
+
+export function validateConclusion(value: unknown): AnalystConclusion {
+  requireValid(conclusion(value), 'Invalid analyst conclusion')
+  return value as AnalystConclusion
 }
 
 export function validateViewport(value: unknown) {

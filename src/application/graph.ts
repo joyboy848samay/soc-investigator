@@ -4,7 +4,7 @@ import type {
   EvidenceReference, InvestigationNode, NodeTemplate, Position, PropertyInstance, Relationship, Viewport,
 } from '../domain/model'
 import {
-  requireValid, validateAttachment, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, ValidationError,
+  requireValid, validateAttachment, validateConclusion, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, ValidationError,
 } from '../domain/validation'
 import { RevisionConflictError, type CaseSnapshot, type Change, type GraphPatch, type InvestigationRepositories } from './ports'
 
@@ -38,6 +38,7 @@ function project(snapshot: CaseSnapshot, patch: GraphPatch): CaseSnapshot {
     relationships: apply(snapshot.relationships, patch.relationships),
     evidenceReferences: apply(snapshot.evidenceReferences, patch.evidenceReferences),
     presentation: patch.presentation?.after ?? snapshot.presentation,
+    conclusion: patch.conclusion?.after ?? snapshot.conclusion,
   }
 }
 
@@ -51,6 +52,7 @@ function inverse(patch: GraphPatch): GraphPatch {
     nodes: reverse(patch.nodes), relationships: reverse(patch.relationships),
     evidenceReferences: reverse(patch.evidenceReferences),
     presentation: patch.presentation && { before: patch.presentation.after, after: patch.presentation.before },
+    conclusion: patch.conclusion && { before: patch.conclusion.after, after: patch.conclusion.before },
   }
 }
 
@@ -71,7 +73,7 @@ export function createGraph(
   repo: InvestigationRepositories,
   initial: CaseSnapshot,
   publish: (data: CaseSnapshot, status: 'saving' | 'saved' | 'failed' | 'draft') => void,
-  enabled: (attachmentsPage?: boolean) => boolean = () => true,
+  enabled: (attachmentsPage?: boolean | 'conclusion') => boolean = () => true,
 ) {
   const feedback = createStore<Feedback>(() => ({ pending: false, replaying: false, undo: false, redo: false, invalid: [] }))
   const caseId = initial.case.id
@@ -156,7 +158,8 @@ export function createGraph(
   }
 
   function enqueue(patch: GraphPatch, group?: string) {
-    if (disposed || !enabled(!!patch.attachments && !patch.nodes) || queue[0]?.history || feedback.getState().error) return false
+    const specialPage = patch.conclusion ? 'conclusion' : !!patch.attachments && !patch.nodes
+    if (disposed || !enabled(specialPage) || queue[0]?.history || feedback.getState().error) return false
     const last = queue.at(-1)
     // Only adjacent typing edits on the same node may share a history entry.
     if (group && last?.group === group && (!writing || queue.length > 1)) {
@@ -215,6 +218,11 @@ export function createGraph(
   function presentation(selection: typeof working.presentation) {
     validatePresentation(selection, working.nodes)
     return enqueue({ presentation: { before: working.presentation, after: selection } })
+  }
+
+  function conclusion(value: typeof working.conclusion) {
+    validateConclusion(value)
+    return enqueue({ conclusion: { before: working.conclusion, after: value } })
   }
 
   function relationship(sourceNodeId: string, targetNodeId: string): Relationship {
@@ -293,7 +301,7 @@ export function createGraph(
       const after = description === undefined ? undefined : { ...before, description, updatedAt: Date.now() }
       return enqueue({ attachments: [{ before, after }] })
     },
-    feedback, update, remove, property, presentation, evidence, history, node,
+    feedback, update, remove, property, presentation, conclusion, evidence, history, node,
     add(position: Position, parentId?: string, template?: NodeTemplate) {
       return add(position, parentId, template)
     },

@@ -189,7 +189,9 @@ describe('Investigation persistence', () => {
 
     await workspace(async ({ cases }) => {
       expect(await cases.load(initial.id)).toEqual({
-        case: initial, attachments: [], nodes: [], relationships: [], evidenceReferences: [], presentation: expect.objectContaining({ caseId: initial.id, timelineNodeIds: [], eventDetails: [] }),
+        case: initial, attachments: [], nodes: [], relationships: [], evidenceReferences: [],
+        conclusion: { verdict: 'Not determined', summary: '', reasoning: '', recommendations: '' },
+        presentation: expect.objectContaining({ caseId: initial.id, timelineNodeIds: [], eventDetails: [] }),
       })
       await cases.delete(initial.id, 1)
       expect(await cases.load(initial.id)).toBeUndefined()
@@ -406,6 +408,25 @@ describe('Investigation persistence', () => {
       expect((await repo.cases.load(record.id))?.presentation).toMatchObject({ eventDetails: [{ propertyIds: [unrelated.id], observationIds: [] }] })
       await repo.commitGraph(record.id, afterDelete.revision, { nodes: [{ before: propertyDeleted }], presentation: { before: afterPropertyDelete, after: { ...afterPropertyDelete, timelineNodeIds: [], eventDetails: [] } } })
       expect((await repo.cases.load(record.id))?.presentation).toMatchObject({ timelineNodeIds: [], eventDetails: [] })
+    })
+  })
+
+  it('round-trips conclusions, isolates them by case and clears them with case deletion', async () => {
+    await workspace(async repo => {
+      const first = await repo.cases.create({ name: 'Conclusion one' })
+      const second = await repo.cases.create({ name: 'Conclusion two' })
+      const snapshot = (await repo.cases.load(first.id))!
+      const conclusion = { verdict: 'True Positive' as const, summary: 'Observed repeated authentication failures.', reasoning: 'The source and timing align with the alert.', recommendations: 'Review account controls.' }
+      const saved = await repo.commitGraph(first.id, snapshot.case.revision, { conclusion: { before: snapshot.conclusion, after: conclusion } })
+      expect((await repo.cases.load(first.id))?.conclusion).toEqual(conclusion)
+      expect((await repo.cases.load(second.id))?.conclusion).toMatchObject({ verdict: 'Not determined', summary: '' })
+
+      const backup = await repo.exportBackup()
+      await repo.restoreBackup(backup)
+      expect((await repo.cases.load(first.id))?.conclusion).toEqual(conclusion)
+      await repo.cases.delete(first.id, saved.revision)
+      expect(await repo.cases.get(first.id)).toBeUndefined()
+      expect((await repo.cases.load(second.id))?.conclusion).toMatchObject({ verdict: 'Not determined' })
     })
   })
 

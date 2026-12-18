@@ -49,3 +49,19 @@ This log records durable operating or architectural decisions, not routine imple
 - **Rationale:** Preserves one durable source of truth, existing revision/history/cleanup behavior and clear separation between selected preview content and the full case timeline.
 - **Consequences:** Collapsed state is a UI preference for the current canvas session; presentation content remains case-owned and backup-compatible. Complex browser acceptance is still required.
 - **Status:** Implemented, awaiting user acceptance.
+
+## F020-001 — Embed the analyst conclusion in the case record
+
+- **Context:** F-020 needs one editable conclusion per case with revision safety, backup compatibility and safe defaults for older cases.
+- **Decision:** Store the validated conclusion as an optional embedded field on `InvestigationCase`, normalize it to an empty default when loading older records, and mutate it through the existing `GraphPatch` queue.
+- **Rationale:** This is the smallest compatible extension: no new Dexie store, migration, repository subsystem or parallel UI state is required. Existing workspace locking, revisions, autosave, undo/redo and backup flows remain authoritative.
+- **Consequences:** Conclusions are plain text only and are included with case backup data. Legacy backups/cases without the field remain restorable. F003’s v4 dormant group store and backup preservation are untouched.
+- **Status:** Implemented, awaiting user acceptance.
+
+## F020-002 — Place the conclusion in case management
+
+- **Context:** The Analyst Conclusion describes a case outcome rather than a separate investigation workspace view.
+- **Decision:** Remove the dedicated navigation entry. Show the current verdict and a one-line summary/reasoning preview on dashboard cards, and place the complete editor in the existing case edit dialog.
+- **Rationale:** This keeps case-level information visible where cases are managed, preserves the compact canvas workspace, and provides one editing surface for active and non-active cases.
+- **Consequences:** Dashboard edits to a non-active case use the workspace-owned locked `GraphPatch` command with the current revision; active-case edits use the graph queue. Both update the same embedded case field. No new store, schema or persistence authority is introduced.
+- **Status:** Implemented, awaiting user acceptance.

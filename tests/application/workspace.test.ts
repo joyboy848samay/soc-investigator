@@ -144,6 +144,25 @@ it('requires reload after a revision conflict', async () => {
   expect(await repo.cases.get(record.id)).toMatchObject({ name: 'Changed' })
 })
 
+it('saves conclusions for inactive cases through the workspace and reflects them after opening', async () => {
+  await start()
+  await workspace.save(details)
+  const first = workspace.store.getState().cases[0]!
+  workspace.navigate(true)
+  await workspace.save({ name: 'Second case', description: '', offenseReference: null })
+  const conclusion = { verdict: 'False Positive' as const, summary: 'Expected maintenance activity.', reasoning: 'The timing matches the approved change window.', recommendations: 'Close the alert with the change reference.' }
+  expect(await workspace.saveConclusion(first, conclusion)).toBe(true)
+  expect(workspace.store.getState().cases.find(item => item.id === first.id)?.conclusion).toEqual(conclusion)
+
+  await workspace.open(first.id)
+  expect(workspace.store.getState().active?.conclusion).toEqual(conclusion)
+  const revised = { ...conclusion, recommendations: 'Record the change window in the case notes.' }
+  workspace.navigate(true)
+  expect(await workspace.saveConclusion(workspace.store.getState().cases.find(item => item.id === first.id)!, revised)).toBe(true)
+  expect(workspace.store.getState().active?.conclusion).toEqual(revised)
+  expect((await repo.cases.load(first.id))?.conclusion).toEqual(revised)
+})
+
 it('reloads the active case after a graph conflict and restores navigation', async () => {
   await start()
   await workspace.save(details)
