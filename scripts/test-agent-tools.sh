@@ -83,11 +83,57 @@ make_usage_fixture "$multi/old.jsonl" old-session 1000 100 100 "2026-12-18T10:00
 make_usage_fixture "$multi/new.jsonl" new-session 1000 200 200 "2026-12-18T10:01:00Z"
 touch -d '2 minutes ago' "$multi/old.jsonl"
 touch -d '1 minute ago' "$multi/new.jsonl"
-automatic=$(CODEX_SESSION_DIR="$multi" "$root/scripts/agent-usage.sh" --json)
+automatic=$(env -u CODEX_SESSION_ID -u CODEX_THREAD_ID CODEX_SESSION_DIR="$multi" "$root/scripts/agent-usage.sh" --json)
 [[ $(jq -r .session_id <<<"$automatic") == new-session ]]
 grep -q 'Multiple sessions matched' <<<"$(jq -r '.warnings[]' <<<"$automatic")"
 explicit=$(CODEX_SESSION_DIR="$multi" "$root/scripts/agent-usage.sh" --json --session-id old-session)
 [[ $(jq -r .session_id <<<"$explicit") == old-session ]]
+
+# Runtime identity wins over a newer conflicting review session. Missing or
+# invalid runtime identity never falls back for autonomous monitoring.
+runtime="$tmp/runtime"
+mkdir -p "$runtime"
+make_usage_fixture "$runtime/development.jsonl" development-session 1000 300 300 "2026-12-18T10:00:00Z"
+make_usage_fixture "$runtime/review.jsonl" review-session 1000 900 900 "2026-12-18T10:01:00Z"
+touch -d '2 minutes ago' "$runtime/development.jsonl"
+touch -d '1 minute ago' "$runtime/review.jsonl"
+runtime_json=$(CODEX_SESSION_ID=development-session CODEX_THREAD_ID=development-session CODEX_SESSION_DIR="$runtime" "$root/scripts/agent-usage.sh" --json)
+[[ $(jq -r .session_id <<<"$runtime_json") == development-session ]]
+! grep -q 'Multiple sessions matched' <<<"$(jq -r '.warnings[]' <<<"$runtime_json")"
+set +e
+missing_identity=$(env -u CODEX_SESSION_ID -u CODEX_THREAD_ID CODEX_SESSION_DIR="$runtime" "$root/scripts/agent-usage.sh" --json --require-identity 2>/dev/null)
+missing_status=$?
+set -e
+[[ $missing_status -ne 0 ]]
+invalid_identity=$(CODEX_SESSION_ID=missing-session CODEX_THREAD_ID=missing-session CODEX_SESSION_DIR="$runtime" "$root/scripts/agent-usage.sh" --json)
+[[ $(jq -r .session_id <<<"$invalid_identity") == null ]]
+grep -q 'fallback is disabled' <<<"$(jq -r '.warnings[]' <<<"$invalid_identity")"
+set +e
+CODEX_SESSION_ID=missing-session CODEX_THREAD_ID=missing-session CODEX_SESSION_DIR="$runtime" "$root/scripts/agent-usage.sh" --json --require-identity >/dev/null 2>&1
+invalid_status=$?
+set -e
+[[ $invalid_status -ne 0 ]]
+
+# Explicit files must have a known, self-consistent identity; a duplicate
+# rollout filename is reported rather than silently treated as another session.
+duplicate="$tmp/rollout-2026-12-18T10-00-00-deadbeef.jsonl"
+make_usage_fixture "$duplicate" embedded-session 1000 100 100 "2026-12-18T10:00:00Z"
+identity=$("$root/scripts/agent-usage.sh" --json --session-file "$duplicate")
+[[ $(jq -r .session_id <<<"$identity") == embedded-session ]]
+grep -q 'file name does not match' <<<"$(jq -r '.warnings[]' <<<"$identity")"
+set +e
+"$root/scripts/agent-usage.sh" --json --session-file "$tmp/no-identity.jsonl" >/dev/null 2>&1
+unknown_status=$?
+set -e
+[[ $unknown_status -ne 0 ]]
+set +e
+"$root/scripts/agent-usage.sh" --json --session-id absent-session --session-dir "$multi" >/dev/null 2>&1
+missing_status=$?
+set -e
+[[ $missing_status -eq 0 ]]
+missing=$(CODEX_SESSION_DIR="$multi" "$root/scripts/agent-usage.sh" --json --session-id absent-session)
+[[ $(jq -r .session_id <<<"$missing") == null ]]
+grep -q 'unknown' <<<"$(jq -r '.warnings[]' <<<"$missing")"
 
 repo="$tmp/repo"
 mkdir -p "$repo/docs"

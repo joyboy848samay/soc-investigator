@@ -84,6 +84,8 @@ The usage correction reads token_count metadata, separates latest-request occupa
 
 The commit helper checks the worktree immediately before committing, but a final filesystem/commit TOCTOU race cannot be eliminated in this single-agent workflow and remains an accepted limitation.
 
+ADW-006 adds `scripts/agent-state.sh` and `TASK_STATE.json` for approved task records, compact active checkpoints, requirement traceability, guarded lifecycle transitions and read-only recovery diagnostics. Historical session detail remains here; active state does not duplicate the navigation maps.
+
 ADW-005 adds `scripts/agent-usage.sh` for read-only JSON or human-readable usage snapshots and `scripts/agent-commit.sh` for explicitly authorized, baseline-checked local commits. `scripts/test-agent-tools.sh` exercises synthetic session data and isolated temporary Git repositories. The usage report is advisory and may show unknown context or stale values. The commit helper's dry-run is the default; it preserves unrelated unstaged changes, rejects pre-staged changes, verifies only the explicit file list, and never pushes or rewrites history.
 
 ### Approved architectural directions
@@ -221,3 +223,12 @@ The implementation status above is preserved. Pending work from the recorded ses
 - **Verification:** `git diff --check` passed; final diff reviewed. Documentation size is 5,514 words and 42,247 bytes across these five files.
 - **Remaining work/blockers:** No blockers. User acceptance is separate from engineering verification. ADW-005 may implement the deferred usage/Git/task-state automation.
 - **Last stable Git checkpoint:** `930bf75`; no commit was created.
+
+## Current checkpoint: ADW-006 finalization (2026-12-18)
+
+- **Task and scope:** ADW-006; persistent operational task state, traceability, recovery diagnostics and runtime-bound context monitoring only.
+- **Status:** Accepted after explicit user acceptance and local commit authorization.
+- **Completed work:** Added validated atomic task state and lifecycle transitions; requirement-specific traceability; expected-versus-unexpected recovery diagnostics; runtime `CODEX_SESSION_ID` selection with explicit selector overrides; autonomous identity enforcement; and focused regression coverage.
+- **Verification:** `scripts/test-agent-tools.sh`, `scripts/test-agent-state.sh`, shell syntax checks, `scripts/agent-state.sh validate`, recovery diagnostics and `git diff --check` passed. Both regression suites were independently verified with `CODEX_SESSION_ID` and `CODEX_THREAD_ID` unset.
+- **Limitations:** Historical checkpoints have no content snapshot, so recovery reports content comparison as unknown while still preserving path warnings. Usage measurements remain advisory.
+- **Commit:** `feat: establish persistent agent task state and recovery`.

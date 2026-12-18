@@ -68,10 +68,14 @@ Use these status terms precisely: **Approved**, **In development**, **Implemente
 
 For future explicitly approved local commits, use `scripts/agent-commit.sh`: inspect status, identify a stable baseline, preserve unrelated work, stage only the explicit file list, review staged changes, require the applicable verification profile, and record the commit hash and results. Use `--dry-run` first. A real commit requires `--authorize`; this does not authorize unrelated changes. Never push without explicit approval and never perform destructive Git operations automatically. The helper never resets, cleans, stashes, amends, force-pushes, bypasses hooks or rewrites history.
 
-`scripts/agent-usage.sh` is read-only and advisory. It parses only session metadata, token usage and rate-limit records, supports explicit session selection, reports unknown or stale values, and never claims exact context use or real-time allowance. It does not poll, modify Codex configuration, switch models or expose conversation content.
+`scripts/agent-usage.sh` is read-only and advisory. It parses only session metadata, token usage and rate-limit records, supports explicit session selection, and uses `CODEX_SESSION_ID` by default when present. Runtime identity never falls back to another session; without runtime identity, cwd-based newest-session discovery is retained only for manual terminal diagnostics and is explicitly advisory. Autonomous checks must use reliable identity, and checkpoints obtain usage through the same identity path. The tool reports unknown or stale values and never claims exact context use or real-time allowance. It does not poll, modify Codex configuration, switch models or expose conversation content.
+
+Persistent task state lives in `docs/agent/TASK_STATE.json` and is maintained with `scripts/agent-state.sh`. Checkpoint after planning, implementation, review and verification; validate before recovery; compare the recorded baseline and working tree; and identify the next safe action. Requirement traceability is independent of test results, and user acceptance requires explicit authorization.
 
 ## Boundaries of this task
 
 ADW-004 changes agent instructions and documentation only. It does not implement application features, modify production source, expand browser tests, add dependencies, create orchestration, implement usage/Git automation, create commits or perform unrelated refactoring.
 
 ADW-005 correction: agent-usage reads observed token_count metadata when available. Context occupancy uses the latest request total against the reported model capacity; cumulative session totals are reported separately and never used as context occupancy.
+
+ADW-006 is operational state only. It does not execute tasks, orchestrate agents, add a database or run background services; those concerns remain outside this task.

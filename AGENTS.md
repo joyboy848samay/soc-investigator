@@ -23,4 +23,6 @@ Detailed operating policy, role sequence, task depth, context checkpoints, recov
 
 ## Engineering controls
 
-Use `scripts/agent-usage.sh --json` for a read-only, advisory usage snapshot; pass `--session-file` or `--session-id` when automatic selection is ambiguous. Use `scripts/agent-commit.sh --dry-run` to inspect a proposed controlled local commit. A real commit requires explicit task, message, baseline, file list, verification profile and `--authorize`; this is not blanket authorization to commit unrelated work.
+Use `scripts/agent-usage.sh --json` for a read-only, advisory usage snapshot; it uses `CODEX_SESSION_ID` when available, while `--session-file` or `--session-id` remain explicit overrides. Autonomous checks and checkpoints require reliable identity; cwd-based automatic selection is for manual diagnostics only. Use `scripts/agent-commit.sh --dry-run` to inspect a proposed controlled local commit. A real commit requires explicit task, message, baseline, file list, verification profile and `--authorize`; this is not blanket authorization to commit unrelated work.
+
+Use `scripts/agent-state.sh` and `docs/agent/TASK_STATE.json` for approved task records, compact checkpoints, requirement traceability and read-only recovery. Validate state before recovery; never infer acceptance from engineering verification.

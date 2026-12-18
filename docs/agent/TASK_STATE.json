@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "tasks": [
+    {
+      "id": "ADW-006",
+      "title": "Persistent task state, traceability and recovery",
+      "scope": "Agent operational memory only; no application source, dependencies, browser expansion, database, background service or orchestration.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Maintain explicitly approved machine-readable task records.",
+          "status": "passed",
+          "implementation": "scripts/agent-state.sh and TASK_STATE.json",
+          "verification": "state fixture accepts approved records and rejects duplicates"
+        },
+        {
+          "id": "R002",
+          "text": "Persist compact active task state and recovery fields.",
+          "status": "passed",
+          "implementation": "scripts/agent-state.sh and TASK_STATE.json",
+          "verification": "checkpoint fixture persists stage, baseline, next action and usage identity"
+        },
+        {
+          "id": "R003",
+          "text": "Trace every approved requirement to implementation and verification status.",
+          "status": "passed",
+          "implementation": "scripts/agent-state.sh and TASK_STATE.json",
+          "verification": "trace fixture records requirement-specific status and evidence"
+        },
+        {
+          "id": "R004",
+          "text": "Guard lifecycle transitions, dependencies and acceptance authorization.",
+          "status": "passed",
+          "implementation": "scripts/agent-state.sh and TASK_STATE.json",
+          "verification": "transition fixture blocks incomplete, unauthorized and dependency-invalid moves"
+        },
+        {
+          "id": "R005",
+          "text": "Provide atomic checkpoint, validation and read-only recovery diagnostics.",
+          "status": "passed",
+          "implementation": "scripts/agent-state.sh and TASK_STATE.json",
+          "verification": "recovery fixture reports baseline, expected paths and unexpected paths read-only"
+        },
+        {
+          "id": "R006",
+          "text": "Separate active state from historical development records.",
+          "status": "passed",
+          "implementation": "scripts/agent-state.sh and TASK_STATE.json",
+          "verification": "active record is separate from HANDOVER history and validates independently"
+        },
+        {
+          "id": "R007",
+          "text": "Integrate checkpoint, recovery and traceability policy compactly.",
+          "status": "passed",
+          "implementation": "scripts/agent-state.sh and TASK_STATE.json",
+          "verification": "SYSTEM and HANDOVER document checkpoint, recovery and acceptance boundaries"
+        },
+        {
+          "id": "R008",
+          "text": "Provide focused regression coverage for state and recovery safety.",
+          "status": "passed",
+          "implementation": "scripts/agent-state.sh and TASK_STATE.json",
+          "verification": "focused state regression covers runtime identity, conflicting sessions, missing/invalid identity, atomic writes and recovery classification"
+        }
+      ],
+      "dependencies": [],
+      "authorization": {
+        "approved": true,
+        "acceptance_owner": "user"
+      },
+      "status": "accepted",
+      "review": {
+        "status": "engineering review",
+        "ready_for_acceptance": true,
+        "unresolved_defects": [],
+        "recommendation": "ready for explicit user acceptance; historical content comparison remains an acknowledged limitation"
+      },
+      "verification": {
+        "profiles": [
+          "tools"
+        ],
+        "browser": false
+      }
+    }
+  ],
+  "active": {
+    "task_id": "ADW-006",
+    "stage": "verification",
+    "baseline": "40dee9c",
+    "modified_files": [
+      "AGENTS.md",
+      "docs/agent/HANDOVER.md",
+      "docs/agent/SYSTEM.md",
+      "docs/agent/TASK_STATE.json",
+      "scripts/agent-commit.sh",
+      "scripts/agent-state.sh",
+      "scripts/agent-usage.sh",
+      "scripts/test-agent-state.sh",
+      "scripts/test-agent-tools.sh"
+    ],
+    "completed_requirements": [
+      "R001",
+      "R002",
+      "R003",
+      "R004",
+      "R005",
+      "R006",
+      "R007",
+      "R008"
+    ],
+    "pending_requirements": [],
+    "decisions": [
+      "Use validated JSON with atomic same-directory replacement; keep historical records in HANDOVER.md."
+    ],
+    "blockers": [],
+    "latest_usage": {
+      "session_id": "01a288c3-1e06-74e3-b0ba-4d4410da1e57",
+      "model": "gpt-5.6-luna",
+      "reasoning_effort": "medium",
+      "measurement_timestamp": "2026-12-18T11:17:01.764Z",
+      "context_window_tokens": 258400,
+      "estimated_context_tokens": 114486,
+      "estimated_context_percent": 44.30572755417957,
+      "estimated_context_remaining_tokens": 143914,
+      "latest_request": {
+        "input_tokens": 113980,
+        "cached_input_tokens": 112762,
+        "uncached_input_tokens": 1218,
+        "cached_input_ratio": 98.9313914721881,
+        "output_tokens": 506,
+        "reasoning_tokens": 55,
+        "total_tokens": 114486
+      },
+      "cumulative_session": {
+        "input_tokens": 5404656,
+        "cached_input_tokens": 5300006,
+        "uncached_input_tokens": 104650,
+        "cached_input_ratio": 98.06370655227641,
+        "output_tokens": 27876,
+        "reasoning_tokens": 8355,
+        "total_tokens": 5432532
+      },
+      "five_hour_used_percent": 10.0,
+      "five_hour_remaining_percent": 90,
+      "five_hour_resets_at": "2026-12-18T14:31:48Z",
+      "weekly_used_percent": 31.0,
+      "weekly_remaining_percent": 69,
+      "weekly_resets_at": "2026-12-22T18:36:05Z",
+      "input_tokens": 113980,
+      "cached_input_tokens": 112762,
+      "uncached_input_tokens": 1218,
+      "output_tokens": 506,
+      "reasoning_tokens": 55,
+      "malformed_json_lines": 0,
+      "warnings": [
+        "Measurements are advisory and may be stale; they are not guaranteed real-time usage limits.",
+        "Cached tokens are separate from billing savings and allowance.",
+        "Estimated context consumption is not exact."
+      ],
+      "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T16-16-58-01a288c3-1e06-74e3-b0ba-4d4410da1e57.jsonl",
+      "measurement_age_seconds": 9,
+      "measurement_stale": false,
+      "context_recommendation": "continue normally",
+      "allowance_recommendation": "continue approved tasks",
+      "recommendation": "continue normally; continue approved tasks"
+    },
+    "next_action": "transition through engineering verification and acceptance",
+    "updated_at": "2026-12-18T11:17:11Z"
+  },
+  "history": []
+}

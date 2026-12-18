@@ -4,7 +4,7 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage: scripts/agent-usage.sh [--json] [--session-file FILE | --session-id ID]
-       [--session-dir DIR] [--max-age SECONDS] [--context-size TOKENS]
+       [--session-dir DIR] [--max-age SECONDS] [--context-size TOKENS] [--require-identity]
 EOF
 }
 
@@ -14,6 +14,7 @@ session_id=
 session_dir="${CODEX_SESSION_DIR:-${HOME:-}/.codex/sessions}"
 max_age="${AGENT_USAGE_MAX_AGE:-86400}"
 context_override=
+require_identity=false
 while (($#)); do
   case "$1" in
     --json) json_mode=true; shift ;;
@@ -22,6 +23,7 @@ while (($#)); do
     --session-dir) [[ $# -ge 2 ]] || { echo "--session-dir requires a value" >&2; exit 2; }; session_dir=$2; shift 2 ;;
     --max-age) [[ $# -ge 2 ]] || { echo "--max-age requires a value" >&2; exit 2; }; max_age=$2; shift 2 ;;
     --context-size) [[ $# -ge 2 ]] || { echo "--context-size requires a value" >&2; exit 2; }; context_override=$2; shift 2 ;;
+    --require-identity) require_identity=true; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -31,14 +33,29 @@ repo_cwd=$(pwd -P)
 now_epoch=$(date +%s)
 selected=
 selection_warning=
+requested_session_id=
+runtime_identity=false
 
 if [[ -n "$session_file" ]]; then
   selected=$session_file
 elif [[ -n "$session_id" ]]; then
+  requested_session_id=$session_id
   while IFS= read -r candidate; do
     if jq -e -R --arg id "$session_id" 'fromjson? | select(.type=="session_meta" and ((.payload.session_id // .payload.id) == $id))' "$candidate" >/dev/null 2>&1; then selected=$candidate; break; fi
   done < <(find "$session_dir" -type f -name '*.jsonl' -print 2>/dev/null | sort)
 else
+  if [[ -n "${CODEX_SESSION_ID:-}" ]]; then
+    runtime_identity=true
+    requested_session_id=$CODEX_SESSION_ID
+    session_id=$CODEX_SESSION_ID
+    while IFS= read -r candidate; do
+      if jq -e -R --arg id "$session_id" 'fromjson? | select(.type=="session_meta" and ((.payload.session_id // .payload.id) == $id))' "$candidate" >/dev/null 2>&1; then selected=$candidate; break; fi
+    done < <(find "$session_dir" -type f -name '*.jsonl' -print 2>/dev/null | sort)
+    [[ -n "$selected" ]] || selection_warning="CODEX_SESSION_ID did not match a session metadata record; automatic fallback is disabled."
+  elif $require_identity; then
+    echo "agent-usage: CODEX_SESSION_ID is required for autonomous monitoring" >&2
+    exit 1
+  else
   candidate_count=0
   while IFS= read -r candidate; do
     meta_cwd=$(jq -r -R 'fromjson? | select(.type=="session_meta") | .payload.cwd // empty' "$candidate" 2>/dev/null | head -1)
@@ -49,10 +66,21 @@ else
   done < <(find "$session_dir" -type f -name '*.jsonl' -print 2>/dev/null | sort)
   [[ $candidate_count -le 1 ]] || selection_warning="Multiple sessions matched this repository; selected the most recently modified session."
   [[ $candidate_count -gt 0 ]] || { selected=; selection_warning="No session matched the current repository cwd; automatic selection is unavailable."; }
+  fi
 fi
 
 [[ -z "$selected" || -f "$selected" ]] || { echo "agent-usage: session file not found: $selected" >&2; exit 1; }
 if [[ -n "$selected" ]]; then
+  selected_session_id=$(jq -r -R 'fromjson? | select(.type=="session_meta") | .payload.session_id // .payload.id // empty' "$selected" 2>/dev/null | head -1)
+  [[ -n "$selected_session_id" ]] || { echo "agent-usage: selected session identity is unknown: $selected" >&2; exit 1; }
+  if [[ -n "$requested_session_id" && "$selected_session_id" != "$requested_session_id" ]]; then
+    echo "agent-usage: selected session identity does not match --session-id" >&2
+    exit 1
+  fi
+  selected_basename=$(basename "$selected")
+  if [[ "$selected_basename" =~ rollout-.*-[0-9a-fA-F-]{8,}\.jsonl$ && "$selected_basename" != *-"$selected_session_id".jsonl ]]; then
+    selection_warning="Selected session file name does not match its embedded session identifier; identity is still taken from session metadata."
+  fi
   summary=$(jq -R -s --arg context_override "$context_override" '
     def records: [split("\n")[] | select(length > 0) | fromjson? | select(type == "object")];
     def last($x): ($x | sort_by(.timestamp // "") | last // {});
@@ -78,6 +106,7 @@ if [[ -n "$selected" ]]; then
     (if ($cumulative.input_tokens|type)=="number" and ($cumulative.cached_input_tokens|type)=="number" then (($cumulative.input_tokens-$cumulative.cached_input_tokens)|if . < 0 then 0 else . end) else null end) as $cumulative_uncached |
     {session_id:str($m.payload.session_id // $m.payload.id),model:str($t.payload.model // $c.payload.model),reasoning_effort:str($c.payload.effort),measurement_timestamp:($tc.timestamp // $t.timestamp // $m.timestamp),context_window_tokens:num($cw),estimated_context_tokens:count($used),estimated_context_percent:(if ($cw|type)=="number" and ($used|type)=="number" then 100*$used/$cw else null end),estimated_context_remaining_tokens:(if ($cw|type)=="number" and ($used|type)=="number" then (($cw-$used)|floor|if . < 0 then 0 else . end) else null end),latest_request:{input_tokens:count($latest.input_tokens),cached_input_tokens:count($latest.cached_input_tokens),uncached_input_tokens:count($latest_uncached),cached_input_ratio:(if ($latest.input_tokens|type)=="number" and $latest.input_tokens > 0 and ($latest.cached_input_tokens|type)=="number" and $latest.cached_input_tokens <= $latest.input_tokens then 100*$latest.cached_input_tokens/$latest.input_tokens else null end),output_tokens:count($latest.output_tokens),reasoning_tokens:count($latest.reasoning_output_tokens),total_tokens:count($latest.total_tokens)},cumulative_session:{input_tokens:count($cumulative.input_tokens),cached_input_tokens:count($cumulative.cached_input_tokens),uncached_input_tokens:count($cumulative_uncached),cached_input_ratio:(if ($cumulative.input_tokens|type)=="number" and $cumulative.input_tokens > 0 and ($cumulative.cached_input_tokens|type)=="number" and $cumulative.cached_input_tokens <= $cumulative.input_tokens then 100*$cumulative.cached_input_tokens/$cumulative.input_tokens else null end),output_tokens:count($cumulative.output_tokens),reasoning_tokens:count($cumulative.reasoning_output_tokens),total_tokens:count($cumulative.total_tokens)},five_hour_used_percent:pct($rl.primary.used_percent),five_hour_remaining_percent:rem($rl.primary.used_percent),five_hour_resets_at:reset($rl.primary.resets_at),weekly_used_percent:pct($rl.secondary.used_percent),weekly_remaining_percent:rem($rl.secondary.used_percent),weekly_resets_at:reset($rl.secondary.resets_at),input_tokens:count($latest.input_tokens),cached_input_tokens:count($latest.cached_input_tokens),uncached_input_tokens:count($latest_uncached),output_tokens:count($latest.output_tokens),reasoning_tokens:count($latest.reasoning_output_tokens),malformed_json_lines:((split("\n")|map(select(length>0))|length)-($r|length)),warnings:[]}' "$selected")
 else
+  $require_identity && { echo "agent-usage: reliable session identity could not be resolved" >&2; exit 1; }
   summary=$(jq -n --arg warning "$selection_warning" '{session_id:null,selected_session_file:null,model:null,reasoning_effort:null,measurement_timestamp:null,context_window_tokens:null,estimated_context_tokens:null,estimated_context_percent:null,estimated_context_remaining_tokens:null,latest_request:{input_tokens:null,cached_input_tokens:null,uncached_input_tokens:null,cached_input_ratio:null,output_tokens:null,reasoning_tokens:null,total_tokens:null},cumulative_session:{input_tokens:null,cached_input_tokens:null,uncached_input_tokens:null,cached_input_ratio:null,output_tokens:null,reasoning_tokens:null,total_tokens:null},five_hour_used_percent:null,five_hour_remaining_percent:null,five_hour_resets_at:null,weekly_used_percent:null,weekly_remaining_percent:null,weekly_resets_at:null,input_tokens:null,cached_input_tokens:null,uncached_input_tokens:null,output_tokens:null,reasoning_tokens:null,malformed_json_lines:null,warnings:[$warning]}')
 fi
 

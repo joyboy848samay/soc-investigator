@@ -59,7 +59,7 @@ case "$verify" in docs|tools|app) ;; *) fail "invalid verification profile: $ver
 if [[ "$verify" == docs ]]; then
   for file in "${files[@]}"; do [[ "$file" == AGENTS.md || "$file" == docs/* ]] || fail "docs profile cannot verify application/tool paths"; done
 elif [[ "$verify" == tools ]]; then
-  for file in "${files[@]}"; do [[ "$file" == scripts/* || "$file" == tests/* || "$file" == docs/* || "$file" == AGENTS.md ]] || fail "tools profile cannot verify application paths"; done
+  for file in "${files[@]}"; do [[ "$file" == scripts/* || "$file" == docs/* || "$file" == AGENTS.md ]] || fail "tools profile cannot verify application paths"; done
 fi
 
 echo "Repository: $repo"
@@ -94,8 +94,9 @@ trap staged_failure ERR
 case "$verify" in
   docs) git diff --cached --check ;;
   tools)
-    bash -n scripts/agent-usage.sh scripts/agent-commit.sh scripts/test-agent-tools.sh || verification_failure
+    bash -n scripts/agent-usage.sh scripts/agent-state.sh scripts/agent-commit.sh scripts/test-agent-tools.sh scripts/test-agent-state.sh || verification_failure
     scripts/test-agent-tools.sh || verification_failure
+    scripts/test-agent-state.sh || verification_failure
     ;;
   app)
     scripts/verify.sh || verification_failure
