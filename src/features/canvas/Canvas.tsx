@@ -6,7 +6,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import { useStore } from 'zustand'
 import {
-  Bookmark, Clock3, Crosshair, Ellipsis, FileText, Network, Paperclip, Plus, Redo2, Save, Undo2,
+  Bookmark, CheckSquare, Clock3, Crosshair, Ellipsis, FileText, Network, Paperclip, Plus, Redo2, Save, Undo2,
 } from 'lucide-react'
 import type { Graph } from '../../application/graph'
 import type { CaseSnapshot } from '../../application/ports'
@@ -19,6 +19,7 @@ import { occurrenceRangeLabel } from './fields'
 import { SearchPanel } from './SearchPanel'
 import { NodeEditor } from './NodeEditor'
 import { PresentationWindow } from './PresentationWindow'
+import { ChecklistPanel } from './ChecklistPanel'
 import { shouldOpenNodeEditor } from './selection'
 import './Canvas.css'
 
@@ -68,6 +69,7 @@ const EventCard = memo(function EventCard({ data, selected }: NodeProps<Card>) {
 const nodeTypes = { event: EventCard }
 type Transient = Pick<Card, 'selected' | 'measured' | 'dragging'> & { position?: XYPosition }
 type Editor = { id: string; minimized: boolean; layer: number }
+type ChecklistWindow = { open: boolean; minimized: boolean; layer: number }
 type Prompt = { kind: 'rename' | 'remove' | 'edge'; id: string }
 
 function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
@@ -79,6 +81,8 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
   const [selected, setSelected] = useState<Record<string, boolean>>({})
   const [menu, setMenu] = useState<Menu>()
   const [editors, setEditors] = useState<Editor[]>(focusId ? [{ id: focusId, minimized: false, layer: 0 }] : [])
+  const [checklistWindow, setChecklistWindow] = useState<ChecklistWindow>({ open: false, minimized: false, layer: 0 })
+  const layerCounter = useRef(focusId ? 0 : -1)
   const [source, setSource] = useState<InvestigationNode>()
   const [prompt, setPrompt] = useState<Prompt>()
   const [notice, setNotice] = useState('')
@@ -101,15 +105,25 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
   }, [])
 
   function open(id: string) {
+    const layer = ++layerCounter.current
     setEditors(items => {
       const current = items.find(item => item.id === id)
-      if (!current) return [...items, { id, minimized: false, layer: items.length }]
-      if (current.layer === items.length - 1 && !current.minimized) return items
-      return items.map(item => {
-        if (item.id === id) return { id, minimized: false, layer: items.length - 1 }
-        return item.layer > current.layer ? { ...item, layer: item.layer - 1 } : item
-      })
+      if (!current) return [...items, { id, minimized: false, layer }]
+      return items.map(item => item.id === id ? { ...item, minimized: false, layer } : item)
     })
+  }
+
+  function focusChecklist() {
+    const layer = ++layerCounter.current
+    setChecklistWindow(current => ({ ...current, open: true, minimized: false, layer }))
+  }
+
+  function toggleChecklist() {
+    if (!checklistWindow.open || checklistWindow.minimized) {
+      focusChecklist()
+      return
+    }
+    setChecklistWindow(current => ({ ...current, open: false }))
   }
 
   function close(id: string) {
@@ -275,6 +289,7 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
     </ReactFlow>
     <div className="graph-tools">
       <Button onClick={() => setSearch({})}>Search</Button>
+      <Button aria-pressed={checklistWindow.open && !checklistWindow.minimized} onClick={toggleChecklist}><CheckSquare />Checklist {snapshot.checklist.filter(task => task.completed).length}/{snapshot.checklist.length}</Button>
       <Button primary disabled={locked} onClick={() => add()}><Plus />Add node</Button>
       {!!templates.length && <select aria-label="Create from template" value="" disabled={locked}
         onChange={e => add(undefined, undefined, templates.find(item => item.id === e.target.value))}>
@@ -290,6 +305,12 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
         <Button key={item.id} onClick={() => ask('edge', item.id)}>Edit relationship</Button>)}
     </div>
     {search && <SearchPanel nodes={snapshot.nodes} caseId={snapshot.case.id} pivot={search.value} close={() => setSearch(undefined)} focus={id => { open(id); setTransient(current => ({ ...current, [id]: { selected: true } })) }} />}
+    {checklistWindow.open && <FloatingWindow title="Checklist" layer={checklistWindow.layer} minimized={checklistWindow.minimized}
+      className="checklist-window" bodyClassName="checklist-window-body" initialBounds={{ x: 18, y: 18, width: 430, height: 620 }}
+      focus={focusChecklist} minimize={() => setChecklistWindow(current => ({ ...current, minimized: true }))}
+      close={() => setChecklistWindow(current => ({ ...current, open: false }))} closeLabel="Close checklist">
+      <ChecklistPanel tasks={snapshot.checklist} graph={graph} disabled={locked} close={() => setChecklistWindow(current => ({ ...current, open: false }))} />
+    </FloatingWindow>}
     {!nodes.length && <div className="onboard"><Message icon={Network} title="Start your investigation">
       <p>Create your first node to begin connecting events.</p>
       <Button primary disabled={locked} onClick={() => add()}><Plus />Create first node</Button>
@@ -306,7 +327,8 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
         </fieldset>
       </FloatingWindow>
     })}
-    <div className="dock">
+    <div className="dock" hidden={!checklistWindow.open && !editors.some(item => item.minimized && byId.has(item.id))}>
+      {checklistWindow.open && checklistWindow.minimized && <Button onClick={focusChecklist}><CheckSquare /><span className="truncate">Checklist</span></Button>}
       {editors.filter(item => item.minimized && byId.has(item.id)).map(({ id }) =>
         <Button key={id} onClick={() => open(id)}><span className="truncate">{byId.get(id)?.title}</span></Button>)}
     </div>

@@ -4,7 +4,7 @@ import type {
   EvidenceReference, InvestigationNode, NodeTemplate, Position, PropertyInstance, Relationship, Viewport,
 } from '../domain/model'
 import {
-  requireValid, validateAttachment, validateConclusion, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, ValidationError,
+  requireValid, validateAttachment, validateChecklist, validateConclusion, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, ValidationError,
 } from '../domain/validation'
 import { RevisionConflictError, type CaseSnapshot, type Change, type GraphPatch, type InvestigationRepositories } from './ports'
 
@@ -39,6 +39,7 @@ function project(snapshot: CaseSnapshot, patch: GraphPatch): CaseSnapshot {
     evidenceReferences: apply(snapshot.evidenceReferences, patch.evidenceReferences),
     presentation: patch.presentation?.after ?? snapshot.presentation,
     conclusion: patch.conclusion?.after ?? snapshot.conclusion,
+    checklist: patch.checklist?.after ?? snapshot.checklist,
   }
 }
 
@@ -53,6 +54,7 @@ function inverse(patch: GraphPatch): GraphPatch {
     evidenceReferences: reverse(patch.evidenceReferences),
     presentation: patch.presentation && { before: patch.presentation.after, after: patch.presentation.before },
     conclusion: patch.conclusion && { before: patch.conclusion.after, after: patch.conclusion.before },
+    checklist: patch.checklist && { before: patch.checklist.after, after: patch.checklist.before },
   }
 }
 
@@ -225,6 +227,11 @@ export function createGraph(
     return enqueue({ conclusion: { before: working.conclusion, after: value } })
   }
 
+  function checklist(tasks: typeof working.checklist) {
+    validateChecklist(tasks)
+    return enqueue({ checklist: { before: working.checklist, after: tasks } })
+  }
+
   function relationship(sourceNodeId: string, targetNodeId: string): Relationship {
     const now = Date.now()
     const edge = {
@@ -301,7 +308,7 @@ export function createGraph(
       const after = description === undefined ? undefined : { ...before, description, updatedAt: Date.now() }
       return enqueue({ attachments: [{ before, after }] })
     },
-    feedback, update, remove, property, presentation, conclusion, evidence, history, node,
+    feedback, update, remove, property, presentation, conclusion, checklist, evidence, history, node,
     add(position: Position, parentId?: string, template?: NodeTemplate) {
       return add(position, parentId, template)
     },

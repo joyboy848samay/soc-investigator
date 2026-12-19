@@ -77,6 +77,17 @@ The following capabilities are outside the Version 1 implementation scope:
 
 The architecture should accommodate future capabilities without unnecessarily implementing them in Version 1.
 
+## Discussed future concepts — not authorized
+
+The following concepts were discussed alongside F-023 but are intentionally not implemented and have no finalized architecture or delivery authorization:
+
+- Playbook templates and reusable playbook authoring.
+- Playbook import/export.
+- Conditional instructions.
+- Instruction-to-event linking.
+- Automatic checklist task generation.
+- Additional investigation-playbook features.
+
 ## Definition of completion
 
 Version 1 is complete when:

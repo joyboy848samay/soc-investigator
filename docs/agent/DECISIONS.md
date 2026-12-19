@@ -50,6 +50,30 @@ This log records durable operating or architectural decisions, not routine imple
 - **Consequences:** Collapsed state is a UI preference for the current canvas session; presentation content remains case-owned and backup-compatible. Complex browser acceptance is still required.
 - **Status:** Implemented, awaiting user acceptance.
 
+## F023-001 — Embed checklist tasks in the case record
+
+- **Context:** F-023 needs a small, ordered, case-specific checklist with the existing persistence and history guarantees.
+- **Decision:** Store validated checklist tasks as an optional ordered array on `InvestigationCase`, normalize missing data to an empty array, and mutate the array through `GraphPatch`.
+- **Rationale:** This reuses the existing case/revision/backup/undo pipeline without a new Dexie store, schema migration or parallel persistence authority. Stable UUID task IDs preserve identity while array order represents task order.
+- **Consequences:** Checklist data is included in ordinary case backup/restore and deletion flows. Playbook architecture remains undecided and no automatic task generation is introduced.
+- **Status:** Implemented, awaiting user acceptance.
+
+## F023-002 — Use an external floating checklist panel
+
+- **Context:** The approved UI is a compact canvas toolbar action, while React Flow interaction must remain available around it.
+- **Decision:** Render a transient, initially closed panel beside the toolbar rather than a React Flow node or graph state. Isolate its controls with scoped event handling and React Flow interaction classes.
+- **Rationale:** The panel is workspace chrome, not investigation data; keeping it outside the graph avoids remounts, selection interference and accidental persistence of visibility state.
+- **Consequences:** Panel visibility resets closed when the canvas mounts, while task data remains durable and case-owned. Layout rules account for Search/Pivot coexistence and narrow windows.
+- **Status:** Implemented, awaiting user acceptance.
+
+## F023-003 — Scope navigation CSS and establish panel layout boundaries
+
+- **Context:** The first checklist render exposed the app-wide `aside button` rule: the checklist Add task button expanded to full row width and squeezed its input.
+- **Decision:** Scope navigation selectors to `.workspace-sidebar`, keep feature panels responsible for their own layout, and give the checklist an explicit `border-box` and contained control reset. Add focused rendered assertions for dimensions, containment, overflow and task creation.
+- **Rationale:** This removes the confirmed leakage without redesigning unrelated CSS, preserves Search/Pivot/Presentation component overrides, and makes the layout contract testable.
+- **Consequences:** Other semantic `<aside>` panels no longer inherit navigation dimensions. Rendered verification remains distinct from code verification and must be reported separately when browser infrastructure is unavailable.
+- **Status:** Implemented, awaiting user acceptance.
+
 ## F020-001 — Embed the analyst conclusion in the case record
 
 - **Context:** F-020 needs one editable conclusion per case with revision safety, backup compatibility and safe defaults for older cases.
@@ -65,3 +89,27 @@ This log records durable operating or architectural decisions, not routine imple
 - **Rationale:** This keeps case-level information visible where cases are managed, preserves the compact canvas workspace, and provides one editing surface for active and non-active cases.
 - **Consequences:** Dashboard edits to a non-active case use the workspace-owned locked `GraphPatch` command with the current revision; active-case edits use the graph queue. Both update the same embedded case field. No new store, schema or persistence authority is introduced.
 - **Status:** Implemented, awaiting user acceptance.
+
+## F023-004 — Reuse FloatingWindow for checklist and event editors
+
+- **Context:** The approved F023 prototype requires independent movable Checklist and Event Editor windows with a shared dock, while existing event editors already use `FloatingWindow`.
+- **Decision:** Extend `src/components/FloatingWindow.tsx` with feature-specific class/body/initial-bound/close-label props and render the Checklist through the same shell. `Canvas` owns only transient open/minimized/layer state; `FloatingWindow` owns geometry and maximized state; `Graph.checklist` remains the sole durable checklist authority.
+- **Rationale:** Reusing the established window boundary keeps focus, resize, minimization and viewport constraints consistent without creating a parallel window-management or persistence subsystem.
+- **Trade-offs:** Window geometry is session-local and resets when the Canvas mounts. Hidden windows remain mounted during minimization to preserve local editing state. The bottom dock is a lightweight projection of minimized window state rather than a persisted workspace preference.
+- **Status:** Implemented and practically accepted at feature level.
+
+## F023-005 — Keep checklist task interaction outside React Flow
+
+- **Context:** Checklist task editing and drag reordering must not compete with node selection, panning, zooming, connections or node dragging.
+- **Decision:** Keep the Checklist as workspace chrome inside `FloatingWindow`, stop pointer/wheel/keyboard propagation at the panel, use `nodrag`/`nopan`/`nowheel`, and use a dedicated draggable handle plus before/after indicators for task ordering. Keyboard move-up/down actions remain available in the contextual menu.
+- **Rationale:** This follows React Flow interaction boundaries while making reordering explicit and accessible; completion changes only the task flag and never changes array order.
+- **Known limitation:** The prototype and implementation use native HTML drag events for pointer reordering; touch-specific drag affordances remain a future refinement if required by practical acceptance.
+- **Status:** Implemented and practically accepted at feature level.
+
+## UI-001 — UI-first prototyping for substantial interfaces
+
+- **Context:** Practical rendered review found that source-level checks alone can miss important layout and workflow problems in new analyst-facing interfaces.
+- **Decision:** For future substantial UI features, create an isolated interactive webpage prototype first. Base it on approved requirements and analyst workflow, reuse existing visual conventions where practical, include realistic synthetic data and surrounding mock interactions, keep it independent of persistence and real investigation data, allow local inspection, refine from feedback, obtain explicit design approval, and only then integrate the approved design into production architecture.
+- **Rationale:** This gives the analyst an early, low-risk way to evaluate interaction and visual hierarchy before domain mutations and persistence are introduced.
+- **Consequences:** Prototyping is required for substantial new interfaces but not minor UI corrections. Existing Playwright regression infrastructure remains retained. Further Chrome DevTools MCP integration experiments are deferred until explicitly authorized. No new prototype framework, dependency or permanent subsystem is authorized by this decision.
+- **Status:** Approved.

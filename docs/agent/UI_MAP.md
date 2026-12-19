@@ -124,12 +124,14 @@ See [CODEBASE_MAP.md](CODEBASE_MAP.md) for source responsibilities and [FEATURE_
 - Availability: node dragging/connecting disabled when graph feedback has error/replaying; history buttons disabled for pending/invalid work.
 - Conflict recovery: graph alert offers Reload case only for revision conflicts. It asks for confirmation that unsaved edits will be discarded, then calls `workspace.reloadActive()` to reload under the current repository session and clear the conflict on success.
 
-### Floating node windows
+### Floating workspace windows
 
-- Location: `FloatingWindow` in `src/components/FloatingWindow.tsx`, created by `Board`.
-- Controls: drag header, resize corner, minimize, maximize/restore, close, focus.
-- State: local editor order/layer/minimized state in `Board`; node edits go to `Graph`.
-- Conditions: close is prevented when that node has invalid pending fields; minimized editors appear in the dock.
+- Location: shared `FloatingWindow` in `src/components/FloatingWindow.tsx`, created by `Board` in `src/features/canvas/Canvas.tsx`.
+- Structure: `role=dialog` window, draggable header, title, minimize/maximize/restore/close icon controls, `.editor-body`, and `.resize-corner`.
+- Controls: pointer-drag the header; use the lower-right resize corner; click inside to foreground the window; Minimize hides it without unmounting; Restore uses the bottom dock; Close removes it. Event editor close retains the existing invalid-draft guard.
+- State: `Board` owns open/minimized/layer state for event editors and the checklist. `FloatingWindow` owns local geometry/maximized state and constrains it to `.board`; window geometry is not persisted. `NodeEditor` and `ChecklistPanel` own their local draft/menu state; investigation data continues through `Graph`.
+- Interaction boundary: window content uses `nodrag`, `nopan` and `nowheel` where controls are embedded in the canvas. Window pointer/wheel/keyboard handling stays outside React Flow selection, panning, zoom, connections and node dragging.
+- Dock: `.dock` in `Canvas.tsx` renders only when a checklist or event editor is minimized. Each tab restores and foregrounds its window; the dock is positioned above the canvas bottom edge and existing minimap/control area.
 
 ## Node editor
 
@@ -188,6 +190,13 @@ Browser selectors use accessible names and existing structural classes: `Develop
 ### Canvas search and pivot
 
 The canvas toolbar has Search and supports Ctrl/Cmd+F outside text inputs. The shared side panel is a compact, independently scrollable left-side panel below the toolbar; it switches between Search and Pivot, updates as the query changes, shows one result per matching node with content-driven height and safe wrapping, and focuses the selected node/editor while remaining open. Right-clicking a nonempty property value opens Pivot on value and Copy value actions. Clicking empty canvas closes the event editor but not Search/Pivot; clicking another node switches the editor.
+
+### Investigation Checklist
+
+The canvas toolbar includes a compact `Checklist` button showing completed/total tasks. It starts closed and opens a `FloatingWindow` with `className="checklist-window"` and `initialBounds` in `Canvas.tsx`; its content is `ChecklistPanel` in `src/features/canvas/ChecklistPanel.tsx`. The window has a header, progress count/bar, internally scrolling task list, empty state, editable titles, expandable notes, completion checkboxes, dedicated drag handles, before/after drop indicators, contextual actions, keyboard move-up/down controls, delete and add-task controls. Blank titles are rejected, valid edits autosave through `Graph.checklist`, and Escape or the close button closes the window without clearing persisted data.
+- Window actions: `FloatingWindow` handles drag, resize, focus, minimize, restore and close. `Board` tracks checklist `open`, `minimized` and `layer`; the bottom `.dock` restores it while preserving the mounted `ChecklistPanel` editing state during minimization. The event editor can remain visible simultaneously.
+- Task actions: `.checklist-drag-handle` starts HTML drag reorder; `.checklist-task.drop-before/drop-after` shows insertion placement. The More actions menu offers title focus, Move up, Move down and Delete task. Completion changes only the task flag, so ordering is preserved. Notes use native `details` disclosure and a textarea.
+- Interaction boundary: the panel uses `nodrag`, `nopan` and `nowheel` classes and stops pointer/wheel/keyboard propagation so canvas selection, dragging, connections, zoom and shortcuts remain available. `Canvas.css` establishes `border-box`, flexible controls, scoped menu sizing, contained scrolling and no horizontal overflow. The navigation sidebar uses `.workspace-sidebar`; its dimensions are not inherited by canvas asides.
 
 ### Editor tabs
 

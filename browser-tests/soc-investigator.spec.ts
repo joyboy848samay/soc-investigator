@@ -92,7 +92,7 @@ test('presentation window fits a narrow canvas without horizontal overflow', asy
   await page.setViewportSize({ width: 430, height: 760 })
   const panel = page.locator('.presentation-window').first()
   await expect(panel).toBeVisible()
-  await panel.locator('.presentation-expand').first().click()
+  await panel.locator('.presentation-collapse').first().click()
   const metrics = await panel.evaluate(element => {
     const scroller = element.querySelector('.presentation-scroll')!
     const panelBox = element.getBoundingClientRect()
@@ -111,4 +111,88 @@ test('presentation window fits a narrow canvas without horizontal overflow', asy
   expect(metrics.scrollerScrollWidth).toBeLessThanOrEqual(metrics.scrollerWidth + 1)
   expect(metrics.rows.every(row => row.nameBox.right <= row.rowBox.right + 1 && !row.overlaps && row.whiteSpace === 'normal' && row.overflowWrap === 'anywhere')).toBe(true)
   expect(metrics.rows.every(row => row.controls.every(control => control.right <= row.rowBox.right + 1))).toBe(true)
+})
+
+test('checklist panel keeps controls contained and creates a task', async ({ page, extensionId }) => {
+  await page.goto(`chrome-extension://${extensionId}/index.html`)
+  await waitForApplication(page)
+  await page.getByRole('button', { name: 'Developer Tools', exact: true }).click()
+  const scenario = page.getByRole('article').filter({ hasText: 'SSH brute-force investigation' })
+  await scenario.getByRole('button', { name: 'Generate scenario', exact: true }).click()
+  await expect(page.locator('.react-flow__node')).toHaveCount(6)
+  await waitForWorkspaceReady(page)
+
+  await page.setViewportSize({ width: 430, height: 760 })
+  await page.getByRole('button', { name: /^Checklist 0\/0$/ }).click()
+  const panel = page.locator('.checklist-panel')
+  await expect(panel).toBeVisible()
+  const metrics = await panel.evaluate(element => {
+    const panelBox = element.getBoundingClientRect()
+    const addRow = element.querySelector<HTMLElement>('.checklist-add')!
+    const input = addRow.querySelector('input')!.getBoundingClientRect()
+    const button = addRow.querySelector('button')!.getBoundingClientRect()
+    return {
+      panelBox,
+      addRow: addRow.getBoundingClientRect(),
+      input,
+      button,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    }
+  })
+  expect(metrics.input.width).toBeGreaterThan(40)
+  expect(metrics.button.width).toBeLessThan(metrics.addRow.width)
+  expect(metrics.button.right).toBeLessThanOrEqual(metrics.addRow.right + 1)
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1)
+  expect(metrics.button.right).toBeLessThanOrEqual(metrics.panelBox.right + 1)
+
+  await panel.getByRole('textbox', { name: 'New checklist task' }).fill('Review authentication events')
+  await panel.getByRole('button', { name: 'Add task', exact: true }).click()
+  await expect(panel.getByRole('textbox', { name: 'Task title' })).toHaveValue('Review authentication events')
+})
+
+test('checklist and event editor share floating window lifecycle and task reordering', async ({ page, extensionId }) => {
+  await page.goto(`chrome-extension://${extensionId}/index.html`)
+  await waitForApplication(page)
+  await page.getByRole('button', { name: 'Developer Tools', exact: true }).click()
+  const scenario = page.getByRole('article').filter({ hasText: 'SSH brute-force investigation' })
+  await scenario.getByRole('button', { name: 'Generate scenario', exact: true }).click()
+  await expect(page.locator('.react-flow__node')).toHaveCount(6)
+  await waitForWorkspaceReady(page)
+
+  await page.locator('.react-flow__node').filter({ hasText: 'SSH failures' }).click()
+  const editor = page.getByRole('dialog', { name: 'SSH failures' })
+  await expect(editor).toBeVisible()
+  await page.getByRole('button', { name: /^Checklist 0\/0$/ }).click()
+  const checklist = page.getByRole('dialog', { name: 'Checklist' })
+  await expect(checklist).toBeVisible()
+  await expect(editor).toBeVisible()
+
+  const add = checklist.getByRole('textbox', { name: 'New checklist task' })
+  await add.fill('Inspect successful login')
+  await checklist.getByRole('button', { name: 'Add task', exact: true }).click()
+  await add.fill('Review shell activity')
+  await checklist.getByRole('button', { name: 'Add task', exact: true }).click()
+  await expect(checklist.locator('.checklist-title')).toHaveCount(2)
+  await checklist.locator('.checklist-drag-handle').nth(1).dragTo(checklist.locator('.checklist-drag-handle').nth(0))
+  await expect(checklist.locator('.checklist-title').nth(0)).toHaveValue('Review shell activity')
+
+  const before = await checklist.boundingBox()
+  expect(before?.width).toBeGreaterThan(0)
+  await checklist.locator('.resize-corner').hover()
+  await page.mouse.down()
+  await page.mouse.move((before?.x ?? 0) + (before?.width ?? 0) + 35, (before?.y ?? 0) + (before?.height ?? 0) + 25)
+  await page.mouse.up()
+  const after = await checklist.boundingBox()
+  expect(after?.width).toBeGreaterThan(before?.width ?? 0)
+
+  await checklist.getByRole('button', { name: 'Minimize' }).click()
+  await expect(checklist).toBeHidden()
+  const dock = page.locator('.dock')
+  await expect(dock).toBeVisible()
+  await dock.getByRole('button', { name: 'Checklist' }).click()
+  await expect(checklist).toBeVisible()
+  await expect(checklist.locator('.checklist-title').nth(0)).toHaveValue('Review shell activity')
+  await checklist.getByRole('button', { name: 'Close checklist' }).click()
+  await expect(checklist).toBeHidden()
 })

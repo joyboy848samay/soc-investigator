@@ -20,7 +20,7 @@ Entry point. Creates the React root at `#root`, renders `App` inside `StrictMode
 
 ### `src/App.tsx`
 
-Top-level application shell. `App` subscribes to `workspace.store`, derives loading/blocked/enabled/current-page state, renders the top bar, `Sidebar`, status and a navigation status message while actions are temporarily gated. `Sidebar` calls `workspace.navigate()` or `workspace.visit()`; case-dependent tabs require `active`. Canvas is lazy-loaded.
+Top-level application shell. `App` subscribes to `workspace.store`, derives loading/blocked/enabled/current-page state, renders the top bar, `Sidebar`, status and a navigation status message while actions are temporarily gated. `Sidebar` uses the `workspace-sidebar` class so navigation-only CSS cannot leak into canvas `<aside>` panels; it calls `workspace.navigate()` or `workspace.visit()`, and case-dependent tabs require `active`. Canvas is lazy-loaded.
 
 ### `src/app/bootstrap.ts`
 
@@ -30,7 +30,7 @@ Wires the application singleton: `createWorkspace(withInvestigationPersistence, 
 
 ### `src/application/ports.ts`
 
-Boundary contracts between application logic and persistence. Defines `CaseSnapshot`, `CaseDetails`, repository interfaces, `Change`, `GraphPatch`, `InvestigationRepositories`, and `RevisionConflictError`. Case snapshots and graph patches include the optional case-owned analyst conclusion. No UI logic.
+Boundary contracts between application logic and persistence. Defines `CaseSnapshot`, `CaseDetails`, repository interfaces, `Change`, `GraphPatch`, `InvestigationRepositories`, and `RevisionConflictError`. Case snapshots and graph patches include optional case-owned analyst conclusion and ordered checklist tasks. No UI logic.
 
 ### `src/application/workspace.ts`
 
@@ -38,7 +38,7 @@ Workspace/session controller and Zustand store. `createWorkspace` owns lifecycle
 
 ### `src/application/graph.ts`
 
-Per-case editing controller. `createGraph` maintains a working `CaseSnapshot`, feedback Zustand store, queued `GraphPatch` writes, revision, viewport/conclusion writes, undo/redo stacks, and disposal state. It exposes node editing (`update`, `property`, `add`, `copy`, `remove`, `move`), relationships (`connect`, `changeEdge`), evidence (`evidence`, `deleteEvidence`), attachments (`attach`, `changeAttachment`, `readAttachment`), conclusion editing (`conclusion`), history (`history`), viewport/validation (`viewport`, `invalid`), persistence (`flush`, `retry`), and `node`. `apply`, `project`, `reverse`, and `inverse` implement patch projection/history. Exports `Graph` as the return type.
+Per-case editing controller. `createGraph` maintains a working `CaseSnapshot`, feedback Zustand store, queued `GraphPatch` writes, revision, viewport/conclusion/checklist writes, undo/redo stacks, and disposal state. It exposes node editing (`update`, `property`, `add`, `copy`, `remove`, `move`), relationships (`connect`, `changeEdge`), evidence (`evidence`, `deleteEvidence`), attachments (`attach`, `changeAttachment`, `readAttachment`), conclusion editing (`conclusion`), checklist editing (`checklist`), history (`history`), viewport/validation (`viewport`, `invalid`), persistence (`flush`, `retry`), and `node`. `apply`, `project`, `reverse`, and `inverse` implement patch projection/history. Exports `Graph` as the return type.
 
 ## Domain layer
 
@@ -86,7 +86,7 @@ Reusable controls: `Button`, `IconButton`, `SearchField`, `Message`, modal `Dial
 
 ### `src/components/FloatingWindow.tsx`
 
-Movable/resizable node editor window. `FloatingWindow` constrains geometry to its host, supports focus layering, minimize/maximize/close, pointer drag and resize.
+Movable/resizable workspace window. `FloatingWindow` constrains geometry to its parent `.board`, supports `initialBounds`, focus layering, minimize/maximize/close, pointer drag and resize, and accepts `className`, `bodyClassName` and `closeLabel` for feature-specific shells. Hidden windows remain mounted so local editing state survives minimization. Event editors and the Checklist both use this component; it owns presentation geometry only, not investigation data.
 
 ### `src/features/cases/Dashboard.tsx`
 
@@ -98,7 +98,7 @@ Native dialog for create/edit/delete case operations. `CaseAction` identifies th
 
 ### `src/features/canvas/Canvas.tsx`
 
-React Flow investigation board. `Canvas` supplies `ReactFlowProvider`; internal `Board` maps snapshot nodes/relationships, tracks transient selection/position/editor/menu/prompt state, persists moves/viewport/connections, handles keyboard undo/redo, and opens `FloatingWindow` editors. `EventCard` renders event metadata, counts, handles, action menu, and quick child creation. Supports add-from-template, copy/duplicate, significant marking, relationship editing, node deletion, save-template, minimap, controls, and onboarding.
+React Flow investigation board. `Canvas` supplies `ReactFlowProvider`; internal `Board` maps snapshot nodes/relationships, tracks transient selection/position/editor/checklist-window/menu/prompt state, persists moves/viewport/connections, handles keyboard undo/redo, and opens shared `FloatingWindow` shells. Event editors and the checklist have independent open/minimized/layer state; the bottom dock restores minimized windows. `EventCard` renders event metadata, counts, handles, action menu, and quick child creation. Supports add-from-template, copy/duplicate, significant marking, relationship editing, node deletion, save-template, minimap, controls, and onboarding. Window controls stop at the workspace chrome boundary and do not mutate React Flow state.
 
 ### `src/features/canvas/selection.ts`
 
@@ -140,6 +140,10 @@ Derived Timeline page with chronological entries, expandable properties, activit
 
 Persistent right-side canvas presentation panel. Manages independent timeline/event-detail selections through `Graph.presentation`, individual property/observation selection, selected-event timeline preview, event-details preview, unknown timestamps and focus navigation. Styles are scoped to the panel and coexist with Search/Pivot and floating editors.
 
+### `src/features/canvas/ChecklistPanel.tsx`
+
+Checklist content rendered inside the shared `FloatingWindow` by `Board`. It edits ordered tasks through `Graph.checklist`, with progress, title editing, expandable notes, completion, dedicated HTML drag handles with before/after insertion indicators, contextual actions, keyboard move-up/down controls, deletion, validation and internal scrolling. Pointer, wheel, keyboard and drag interaction is isolated from React Flow with scoped handlers and `nodrag`/`nopan`/`nowheel` classes. The component owns only transient draft/menu/drag state; task data remains graph-owned.
+
 ### `src/devtools/scenarios.ts` and `src/features/DeveloperTools.tsx`
 
 Development-only synthetic scenario definitions/builders and their minimal generation UI. Workspace generation uses repository case/node/relationship commands, validation and cleanup on failure.
@@ -168,7 +172,7 @@ Dexie durable schema. `InvestigationDatabase` declares cases, attachments, blobs
 
 ### `src/persistence/repositories.ts`
 
-Repository implementation over Dexie and the workspace lock. `withInvestigationPersistence` opens the database, runs locked built-in reconciliation, then exposes repositories to the application. `ensureBuiltins` idempotently reuses/adds network properties and adds missing built-in templates, preserving same-name existing templates and user data. It validates generated records, resolves template fields by compatible name and data type, repairs malformed IDs for known built-in definitions while updating node/template references in the same transaction, and registers built-in event types. `createRepositories` also handles library records, attachments/blobs, graph commits, embedded conclusion persistence, backup export/restore, counts and event types. Older cases receive an empty conclusion on load. Dormant v4 group records are preserved in backup/restore and cleaned on event/case deletion without exposing a group repository or UI.
+Repository implementation over Dexie and the workspace lock. `withInvestigationPersistence` opens the database, runs locked built-in reconciliation, then exposes repositories to the application. `ensureBuiltins` idempotently reuses/adds network properties and adds missing built-in templates, preserving same-name existing templates and user data. It validates generated records, resolves template fields by compatible name and data type, repairs malformed IDs for known built-in definitions while updating node/template references in the same transaction, and registers built-in event types. `createRepositories` also handles library records, attachments/blobs, graph commits, embedded conclusion/checklist persistence, backup export/restore, counts and event types. Older cases receive empty conclusion and checklist defaults on load. Dormant v4 group records are preserved in backup/restore and cleaned on event/case deletion without exposing a group repository or UI.
 
 ### `src/platform/workspaceLock.ts`
 
@@ -198,7 +202,7 @@ Static assets present in source. No imports from the application files were foun
 
 ### `browser-tests/fixtures.ts` and `browser-tests/soc-investigator.spec.ts`
 
-Playwright-only browser regression infrastructure. The fixture builds an isolated temporary persistent Chromium context, loads `dist-dev` as an MV3 extension with sandbox protections enabled, validates the service-worker URL and exposes its extension ID as a typed fixture, waits on accessible application readiness conditions and cleans up the profile. The regression covers Developer Tools, the SSH synthetic scenario, React Flow nodes, floating details, broad/title-specific/no-match search, pivot layout and persistence by dashboard reopen after reload. Three approved elevated executions passed. Screenshots are written to ignored `test-results/screenshots/`; Playwright JSON output is `test-results/browser-report.json`. Visual inspection found readable spacing and no Search/Pivot/details overlap or clipping.
+Playwright-only browser regression infrastructure. The fixture builds an isolated temporary persistent Chromium context, loads `dist-dev` as an MV3 extension with sandbox protections enabled, validates the service-worker URL and exposes its extension ID as a typed fixture, waits on accessible application readiness conditions and cleans up the profile. The regression covers Developer Tools, the SSH synthetic scenario, React Flow nodes, floating details, broad/title-specific/no-match search, pivot layout, persistence by dashboard reopen after reload, checklist containment/task creation, and shared event-editor/checklist window lifecycle, drag reordering, resizing, minimization/restoration and closing. Four focused tests passed in the latest run. Screenshots are written to ignored `test-results/screenshots/`; Playwright JSON output is `test-results/browser-report.json`.
 
 ## Data flow
 

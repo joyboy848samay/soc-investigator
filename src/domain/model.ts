@@ -33,6 +33,7 @@ export interface InvestigationCase extends RecordMetadata {
   revision: number
   viewport: Viewport
   conclusion?: AnalystConclusion
+  checklist?: InvestigationChecklistTask[]
 }
 
 export const conclusionVerdicts = ['Not determined', 'True Positive', 'False Positive', 'Benign True Positive', 'Inconclusive'] as const
@@ -43,6 +44,13 @@ export interface AnalystConclusion {
   summary: string
   reasoning: string
   recommendations: string
+}
+
+export interface InvestigationChecklistTask {
+  id: string
+  title: string
+  notes: string
+  completed: boolean
 }
 
 export interface PresentationSelection extends RecordMetadata {

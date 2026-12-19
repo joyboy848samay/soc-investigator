@@ -28,6 +28,8 @@ Later roles may return to an earlier concern when evidence requires it, but use 
 
 For routine approved application work, prioritize functional feature implementation and delegate ordinary UI and interaction design decisions to Codex within the approved product scope and UI standards. Use lightweight visual design and rendered inspection when it materially reduces usability risk, but do not require multiple mockups for every UI task. Defer non-critical visual refinement and extensive manual acceptance to a dedicated testing phase. Engineering verification, architecture boundaries, data integrity, persistence safety and approved product behavior remain mandatory. Continue eligible independent approved tasks without waiting for routine UI feedback; stop only for the existing approval, dependency, resource, safety or product-direction blockers.
 
+For future features with substantial UI changes, use a UI-first prototyping workflow: understand the approved requirements and analyst workflow; create an isolated interactive webpage prototype using existing styles, components and layout conventions where practical; include realistic synthetic data, surrounding panels and mock interactions; keep the prototype independent of persistence, real investigation data and domain mutations; let the user inspect it locally; refine it from feedback; obtain explicit design approval; then integrate the approved design into the application architecture and perform normal engineering verification and practical acceptance. This workflow applies to substantial new interfaces, not every minor UI correction. Do not create a new framework, install dependencies or make a permanent prototype subsystem without approval.
+
 ## Adaptive task depth
 
 Classify before planning:

@@ -4,7 +4,7 @@ import type { Change, CaseRecordRepository, InvestigationRepositories, LibraryRe
 import type { InvestigationCase, PresentationSelection, RecordMetadata } from '../domain/model'
 import { emptyConclusion } from '../domain/conclusion'
 import {
-  requireValid, revision, timestamp, uuid, validateAttachment, validateCase, validateConclusion, validateEvidenceReference, validateNode,
+  requireValid, revision, timestamp, uuid, validateAttachment, validateCase, validateChecklist, validateConclusion, validateEvidenceReference, validateNode,
   validateNodeTemplate, validatePropertyDefinition, validateRelationship, validateViewport, validatePresentation,
 } from '../domain/validation'
 import { withWorkspaceLock } from '../platform/workspaceLock'
@@ -398,7 +398,7 @@ function createRepositories(
           const time = now()
           const record: InvestigationCase = {
             id: newId(), name: typeof name === 'string' ? name.trim() : name, description, offenseReference,
-            createdAt: time, updatedAt: time, revision: 0, viewport: { x: 0, y: 0, zoom: 1 }, conclusion: emptyConclusion(),
+            createdAt: time, updatedAt: time, revision: 0, viewport: { x: 0, y: 0, zoom: 1 }, conclusion: emptyConclusion(), checklist: [],
           }
           validateCase(record)
           await db.cases.add(record)
@@ -421,7 +421,7 @@ function createRepositories(
             inCase(db.evidenceReferences, id).toArray(),
             db.presentations.get(id),
           ])
-          return { case: record, nodes, relationships, evidenceReferences, presentation: presentation ?? emptyPresentation(record), conclusion: record.conclusion ?? emptyConclusion(), attachments: await inCase(db.attachments, id).toArray() }
+          return { case: record, nodes, relationships, evidenceReferences, presentation: presentation ?? emptyPresentation(record), conclusion: record.conclusion ?? emptyConclusion(), checklist: record.checklist ?? [], attachments: await inCase(db.attachments, id).toArray() }
         })
       },
       update(id, expectedRevision, details) {
@@ -481,6 +481,9 @@ function createRepositories(
           const item = patch.conclusion.after
           if (item) validateConclusion(item)
           current.conclusion = item
+        }
+        if (patch.checklist) {
+          current.checklist = validateChecklist(patch.checklist.after)
         }
         for (const change of patch.relationships ?? []) {
           if (change.after) await relationships.apply(caseId, change, updatedAt)

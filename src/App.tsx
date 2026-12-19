@@ -25,7 +25,7 @@ const navigation = [
 function Sidebar({ enabled, canResume, current }: { enabled: boolean; canResume: boolean; current: string }) {
   const [expanded, setExpanded] = useState(false)
   const toggle = expanded ? 'Collapse navigation' : 'Expand navigation'
-  return <aside className={expanded ? 'expanded' : ''}>
+  return <aside className={expanded ? 'workspace-sidebar expanded' : 'workspace-sidebar'}>
     <nav aria-label="Workspace">
       {navigation.map(([label, Icon]) => {
         const cases = label === 'Cases'

@@ -368,18 +368,137 @@
       "title": "Analyst Conclusion",
       "scope": "Dedicated case-owned, analyst-authored conclusion with verdict, summary, reasoning, recommendations, copy actions and TXT export. No automatic determination, rich text, evidence-linking, approval, severity or complete report generation.",
       "requirements": [
-        { "id": "R001", "text": "Show the current verdict and compact conclusion preview in case listing, with the complete editor in a dedicated case-management action dialog.", "status": "passed", "implementation": "Dashboard case cards, three-dot Analyst Conclusion action, right-click CaseContextMenu and ConclusionDialog", "verification": "Focused UI/source review; workspace case-isolation regression, 71 tests, lint, TypeScript and production/development builds passed" },
-        { "id": "R002", "text": "Persist one editable conclusion per case with safe defaults, case isolation, revision locking and undo/redo.", "status": "passed", "implementation": "AnalystConclusion in InvestigationCase, CaseSnapshot, GraphPatch and repositories", "verification": "Focused graph and persistence regression coverage; full test suite passed" },
-        { "id": "R003", "text": "Provide individual and complete copy actions plus consistent TXT export, including graceful clipboard failure handling.", "status": "passed", "implementation": "Conclusion controls, formatConclusionText and downloadText", "verification": "Focused text-format regression passed; clipboard failure and browser download remain manual checks" },
-        { "id": "R004", "text": "Preserve backup/restore compatibility, legacy defaults and case deletion behavior without changing dormant F003 group compatibility.", "status": "passed", "implementation": "Embedded optional case field and existing backup/repository flows", "verification": "Persistence backup round-trip, legacy load and case-isolation regression coverage passed" },
-        { "id": "R005", "text": "Use a spacious monochrome responsive layout and prevent silent data loss during navigation or case switching.", "status": "passed", "implementation": "Scoped conclusion styles, existing case dialog save flow and workspace-owned active/inactive case persistence", "verification": "Source/style review plus lint and builds passed; narrow-window and dialog acceptance remain manual checks" }
+        {
+          "id": "R001",
+          "text": "Show the current verdict and compact conclusion preview in case listing, with the complete editor in a dedicated case-management action dialog.",
+          "status": "passed",
+          "implementation": "Dashboard case cards, three-dot Analyst Conclusion action, right-click CaseContextMenu and ConclusionDialog",
+          "verification": "Focused UI/source review; workspace case-isolation regression, 71 tests, lint, TypeScript and production/development builds passed"
+        },
+        {
+          "id": "R002",
+          "text": "Persist one editable conclusion per case with safe defaults, case isolation, revision locking and undo/redo.",
+          "status": "passed",
+          "implementation": "AnalystConclusion in InvestigationCase, CaseSnapshot, GraphPatch and repositories",
+          "verification": "Focused graph and persistence regression coverage; full test suite passed"
+        },
+        {
+          "id": "R003",
+          "text": "Provide individual and complete copy actions plus consistent TXT export, including graceful clipboard failure handling.",
+          "status": "passed",
+          "implementation": "Conclusion controls, formatConclusionText and downloadText",
+          "verification": "Focused text-format regression passed; clipboard failure and browser download remain manual checks"
+        },
+        {
+          "id": "R004",
+          "text": "Preserve backup/restore compatibility, legacy defaults and case deletion behavior without changing dormant F003 group compatibility.",
+          "status": "passed",
+          "implementation": "Embedded optional case field and existing backup/repository flows",
+          "verification": "Persistence backup round-trip, legacy load and case-isolation regression coverage passed"
+        },
+        {
+          "id": "R005",
+          "text": "Use a spacious monochrome responsive layout and prevent silent data loss during navigation or case switching.",
+          "status": "passed",
+          "implementation": "Scoped conclusion styles, existing case dialog save flow and workspace-owned active/inactive case persistence",
+          "verification": "Source/style review plus lint and builds passed; narrow-window and dialog acceptance remain manual checks"
+        }
       ],
-      "dependencies": ["F003-STAGE1"],
-      "authorization": { "approved": true, "acceptance_owner": "user" },
+      "dependencies": [
+        "F003-STAGE1"
+      ],
+      "authorization": {
+        "approved": true,
+        "acceptance_owner": "user"
+      },
       "status": "accepted",
-      "review": { "status": "accepted after user practical review", "ready_for_acceptance": true, "unresolved_defects": [], "recommendation": "Finalize the scoped F020 implementation; no individual manual scenario results are inferred beyond the user’s feature-level acceptance." },
-      "acceptance": { "status": "accepted", "recorded": "User practically reviewed and accepted the current Analyst Conclusion implementation.", "scope": "F-020 Analyst Conclusion only; this records feature-level acceptance and does not invent individual manual test results." },
-      "verification": { "profiles": ["app"], "browser": false }
+      "review": {
+        "status": "accepted after user practical review",
+        "ready_for_acceptance": true,
+        "unresolved_defects": [],
+        "recommendation": "Finalize the scoped F020 implementation; no individual manual scenario results are inferred beyond the user’s feature-level acceptance."
+      },
+      "acceptance": {
+        "status": "accepted",
+        "recorded": "User practically reviewed and accepted the current Analyst Conclusion implementation.",
+        "scope": "F-020 Analyst Conclusion only; this records feature-level acceptance and does not invent individual manual test results."
+      },
+      "verification": {
+        "profiles": [
+          "app"
+        ],
+        "browser": false
+      }
+    },
+    {
+      "id": "F023",
+      "title": "Investigation Checklist",
+      "scope": "Case-specific ordered investigation checklist opened from the canvas toolbar. Includes task creation, title and note editing, completion, deletion, reordering, validation and progress display. Excludes playbook templates, import/export, conditional instructions, event linking and automatic task generation.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Provide an initially closed canvas Checklist control with completed/total count and a floating, scrollable panel that coexists with canvas controls and narrow layouts.",
+          "status": "passed",
+          "implementation": "Canvas.tsx Board checklistWindow state; FloatingWindow.tsx; Canvas.css checklist-window styles and dock",
+          "verification": "Focused Playwright regression passed: checklist/event windows coexist, remain contained and checklist starts closed; local rendered development screenshot visually inspected"
+        },
+        {
+          "id": "R002",
+          "text": "Create tasks, edit titles, add notes, delete, reorder, toggle completion, show progress, allow empty lists, reject empty titles and preserve stable task IDs.",
+          "status": "passed",
+          "implementation": "ChecklistPanel.tsx progress, title editing, expandable notes, completion, contextual controls, keyboard move-up/down, native drag handle and insertion indicators",
+          "verification": "Focused Playwright regression passed task creation, completion, native drag reorder and resize; unit/application suite passed 14 files/73 tests"
+        },
+        {
+          "id": "R003",
+          "text": "Persist checklist data per case using existing revision, workspace locking, autosave, undo/redo, backup/restore, legacy defaults and deletion behavior.",
+          "status": "passed",
+          "implementation": "Graph.checklist and existing CaseSnapshot/GraphPatch/repository backup flows unchanged; checklist window uses no parallel persistence",
+          "verification": "Existing persistence and graph checklist regressions passed in 14-file/73-test suite; production and development builds passed"
+        },
+        {
+          "id": "R004",
+          "text": "Keep checklist visibility/editing separate from durable data and avoid interfering with React Flow selection, dragging, connections, panning, zooming and keyboard shortcuts.",
+          "status": "passed",
+          "implementation": "FloatingWindow/Canvas window boundary plus nodrag, nopan, nowheel and propagation guards in ChecklistPanel.tsx",
+          "verification": "Focused Playwright regression passed shared lifecycle, minimize/restore/close and resize; existing Search/Pivot/Presentation browser regressions passed"
+        },
+        {
+          "id": "R005",
+          "text": "Record excluded playbook concepts without authorizing their implementation or finalizing their architecture.",
+          "status": "passed",
+          "implementation": "docs/FEATURES.md future inventory retained; no playbook implementation added",
+          "verification": "Documentation review and task-state validation"
+        }
+      ],
+      "dependencies": [
+        "F020",
+        "F003-STAGE1"
+      ],
+      "authorization": {
+        "approved": true,
+        "acceptance_owner": "user"
+      },
+      "status": "accepted",
+    "review": {
+      "status": "Accepted after explicit user practical review",
+      "ready_for_acceptance": true,
+      "unresolved_defects": [],
+      "recommendation": "Finalize the scoped F023 implementation using the authorized local commit workflow."
+    },
+    "acceptance": {
+      "status": "accepted",
+      "recorded": "User practically reviewed and approved the production F023 implementation.",
+      "scope": "F023 Investigation Checklist and reusable floating-window experience; feature-level acceptance only, with no individual manual scenario results inferred."
+    },
+      "verification": {
+        "profiles": [
+          "app"
+        ],
+        "browser": true,
+        "browser_scope": "Focused local Playwright suite: Search/Pivot/reload, Presentation Window narrow layout, Checklist containment/task creation, and shared event-editor/checklist window lifecycle, drag reorder, resize, minimization/restoration and close; 4/4 passed. Local rendered development screenshot was visually inspected."
+      },
+    "next_action": "Finalize the authorized local commit, then stop; do not begin another feature."
     },
     {
       "id": "F003-STAGE1",
@@ -464,99 +583,109 @@
     }
   ],
   "active": {
-    "task_id": "F020",
-    "stage": "accepted and finalized",
-    "baseline": "3316382f7e0405d7a1e710595569bdde6a1af1b",
+    "task_id": "F023",
+    "stage": "implementation complete; engineering verified; awaiting practical acceptance",
+    "baseline": "27b3fc79f764ab2125ed0bd3e23d871f457e7c4c",
     "modified_files": [
+      "docs/FEATURES.md",
       "docs/agent/CODEBASE_MAP.md",
       "docs/agent/DECISIONS.md",
       "docs/agent/FEATURE_MAP.md",
       "docs/agent/TASK_STATE.json",
       "docs/agent/UI_MAP.md",
+      "docs/agent/UI_STANDARDS.md",
       "src/App.css",
       "src/App.tsx",
       "src/application/graph.ts",
       "src/application/ports.ts",
       "src/application/workspace.ts",
-      "src/domain/conclusion.ts",
+      "src/components/FloatingWindow.tsx",
       "src/domain/model.ts",
       "src/domain/validation.ts",
-      "src/features/Conclusion.tsx",
-      "src/features/cases/ConclusionDialog.tsx",
-      "src/features/Outputs.tsx",
-      "src/features/cases/CaseDialog.tsx",
-      "src/features/cases/Dashboard.tsx",
+      "src/features/canvas/Canvas.css",
+      "src/features/canvas/Canvas.tsx",
+      "src/features/canvas/ChecklistPanel.tsx",
       "src/persistence/repositories.ts",
-      "src/platform/files.ts",
+      "browser-tests/soc-investigator.spec.ts",
       "tests/application/graph.test.ts",
-      "tests/domain/conclusion.test.ts",
-      "tests/persistence/repositories.test.ts",
-      "tests/application/workspace.test.ts"
+      "tests/persistence/repositories.test.ts"
     ],
-    "completed_requirements": ["R001", "R002", "R003", "R004", "R005"],
+    "completed_requirements": [
+      "R001",
+      "R002",
+      "R003",
+      "R004",
+      "R005"
+    ],
     "pending_requirements": [],
     "decisions": [
-      "Embed the optional conclusion in the case record and route edits through GraphPatch",
-      "Place conclusion visibility in case cards and a separate case-management action dialog rather than a navigation tab or metadata editor",
-      "Keep F003 deferred and preserve both named stashes and dormant Dexie v4 groups",
-      "Do not infer practical acceptance from engineering verification"
+      "User-approved UI-first prototype design is integrated through the existing FloatingWindow component",
+      "Keep checklist and event editor presentation state transient and separate from Graph persistence",
+      "Preserve F023 checklist data model and all existing case/revision/backup/undo behavior",
+      "Use dedicated native drag handles plus keyboard move-up/down actions for accessible task ordering",
+      "Apply frontend-design hierarchy and scoped responsive layout; apply React Flow nodrag/nopan/nowheel interaction boundaries",
+      "Preserve both F003 stashes and dormant groups compatibility",
+      "Further Chrome DevTools MCP integration remains deferred"
     ],
     "blockers": [
-      "F003 remains deferred; dormant v4 records and both F003 stashes must remain preserved"
+      "Practical user acceptance of the production implementation is pending",
+      "Window geometry is session-local and resets on Canvas remount",
+      "Touch-specific task drag reordering remains unverified; keyboard move-up/down is available",
+      "Further Chrome DevTools MCP integration remains deferred"
     ],
     "latest_usage": {
       "session_id": "01a2897c-47c0-79b0-9f77-1b11ee56fb0b",
       "model": "gpt-5.6-luna",
       "reasoning_effort": "medium",
-      "measurement_timestamp": "2026-12-18T16:06:15.255Z",
+      "measurement_timestamp": "2026-12-19T11:07:01.792Z",
       "context_window_tokens": 258400,
-      "estimated_context_tokens": 177031,
-      "estimated_context_percent": 68.51044891640866,
-      "estimated_context_remaining_tokens": 81369,
+      "estimated_context_tokens": 197499,
+      "estimated_context_percent": 76.43150154798762,
+      "estimated_context_remaining_tokens": 60901,
       "latest_request": {
-        "input_tokens": 176897,
-        "cached_input_tokens": 174801,
-        "uncached_input_tokens": 2096,
-        "cached_input_ratio": 98.8151297082483,
-        "output_tokens": 134,
-        "reasoning_tokens": 71,
-        "total_tokens": 177031
+        "input_tokens": 196473,
+        "cached_input_tokens": 195933,
+        "uncached_input_tokens": 540,
+        "cached_input_ratio": 99.72515307446825,
+        "output_tokens": 1026,
+        "reasoning_tokens": 16,
+        "total_tokens": 197499
       },
       "cumulative_session": {
-        "input_tokens": 19506130,
-        "cached_input_tokens": 19184009,
-        "uncached_input_tokens": 322121,
-        "cached_input_ratio": 98.34861656310093,
-        "output_tokens": 66804,
-        "reasoning_tokens": 19704,
-        "total_tokens": 19572934
+        "input_tokens": 74390516,
+        "cached_input_tokens": 73213377,
+        "uncached_input_tokens": 1177139,
+        "cached_input_ratio": 98.41762221410052,
+        "output_tokens": 246857,
+        "reasoning_tokens": 66433,
+        "total_tokens": 74637373
       },
-      "five_hour_used_percent": 5.0,
-      "five_hour_remaining_percent": 95,
-      "five_hour_resets_at": "2026-12-18T19:53:21Z",
-      "weekly_used_percent": 34.0,
-      "weekly_remaining_percent": 66,
+      "five_hour_used_percent": 3.0,
+      "five_hour_remaining_percent": 97,
+      "five_hour_resets_at": "2026-12-19T15:34:33Z",
+      "weekly_used_percent": 40.0,
+      "weekly_remaining_percent": 60,
       "weekly_resets_at": "2026-12-22T18:36:05Z",
-      "input_tokens": 176897,
-      "cached_input_tokens": 174801,
-      "uncached_input_tokens": 2096,
-      "output_tokens": 134,
-      "reasoning_tokens": 71,
-      "malformed_json_lines": 0,
+      "input_tokens": 196473,
+      "cached_input_tokens": 195933,
+      "uncached_input_tokens": 540,
+      "output_tokens": 1026,
+      "reasoning_tokens": 16,
+      "malformed_json_lines": 1,
       "warnings": [
         "Measurements are advisory and may be stale; they are not guaranteed real-time usage limits.",
         "Cached tokens are separate from billing savings and allowance.",
         "Estimated context consumption is not exact."
       ],
       "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T19-39-13-01a2897c-47c0-79b0-9f77-1b11ee56fb0b.jsonl",
-      "measurement_age_seconds": 6,
+      "measurement_age_seconds": 22,
       "measurement_stale": false,
-      "context_recommendation": "reduce unnecessary context loading",
+      "context_recommendation": "reduce context and prepare recovery information",
       "allowance_recommendation": "continue approved tasks",
-      "recommendation": "reduce unnecessary context loading; continue approved tasks"
+      "recommendation": "reduce context and prepare recovery information; continue approved tasks"
     },
-    "next_action": "Run final engineering verification, provide manual acceptance instructions, then wait for F020 practical acceptance before commit",
-    "updated_at": "2026-12-18T16:06:23Z"
+    "next_action": "Await practical user acceptance or focused correction feedback; do not commit F023, restore either F003 stash, resume MCP integration or begin another feature",
+    "updated_at": "2026-12-19T11:07:25Z"
   },
   "history": []
 }

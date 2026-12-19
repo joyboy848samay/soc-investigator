@@ -191,6 +191,7 @@ describe('Investigation persistence', () => {
       expect(await cases.load(initial.id)).toEqual({
         case: initial, attachments: [], nodes: [], relationships: [], evidenceReferences: [],
         conclusion: { verdict: 'Not determined', summary: '', reasoning: '', recommendations: '' },
+        checklist: [],
         presentation: expect.objectContaining({ caseId: initial.id, timelineNodeIds: [], eventDetails: [] }),
       })
       await cases.delete(initial.id, 1)
@@ -427,6 +428,26 @@ describe('Investigation persistence', () => {
       await repo.cases.delete(first.id, saved.revision)
       expect(await repo.cases.get(first.id)).toBeUndefined()
       expect((await repo.cases.load(second.id))?.conclusion).toMatchObject({ verdict: 'Not determined' })
+    })
+  })
+
+  it('round-trips checklists, preserves stable order and isolates case-owned tasks', async () => {
+    await workspace(async repo => {
+      const first = await repo.cases.create({ name: 'Checklist one' })
+      const second = await repo.cases.create({ name: 'Checklist two' })
+      const tasks = [
+        { id: id(), title: 'Review evidence', notes: 'Keep the original timestamps.', completed: false },
+        { id: id(), title: 'Record conclusion', notes: '', completed: true },
+      ]
+      const saved = await repo.commitGraph(first.id, first.revision, { checklist: { before: [], after: tasks } })
+      expect((await repo.cases.load(first.id))?.checklist).toEqual(tasks)
+      expect((await repo.cases.load(second.id))?.checklist).toEqual([])
+
+      await repo.restoreBackup(await repo.exportBackup())
+      expect((await repo.cases.load(first.id))?.checklist).toEqual(tasks)
+      await repo.cases.delete(first.id, saved.revision)
+      expect(await repo.cases.get(first.id)).toBeUndefined()
+      expect((await repo.cases.load(second.id))?.checklist).toEqual([])
     })
   })
 

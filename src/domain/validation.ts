@@ -1,5 +1,5 @@
 import { conclusionVerdicts, dataTypes, evidenceKinds, semanticRoles } from './model'
-import type { AnalystConclusion, DataType, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue } from './model'
+import type { AnalystConclusion, DataType, InvestigationChecklistTask, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue } from './model'
 
 export class ValidationError extends Error {}
 
@@ -56,6 +56,7 @@ const caseFields = {
 const conclusion = (value: unknown) => shape(value, {
   verdict: oneOf(conclusionVerdicts), summary: text, reasoning: text, recommendations: text,
 })
+const checklistTask = { id: uuid, title: nonempty, notes: text, completed: boolean }
 const caseRecord = { ...metadata, ...caseFields, revision, viewport: (value: unknown) => shape(value, viewport) }
 const fieldStructure = { name: nonempty, dataType: oneOf(dataTypes), semanticRole: oneOf(semanticRoles) }
 const fieldSnapshot = { ...fieldStructure, definitionId: nullable(uuid) }
@@ -143,12 +144,31 @@ const isOccurrenceCount = (value: unknown) => value === null || (typeof value ==
 const isOccurrenceEnd = (value: unknown) => value === null || isEventTime(value)
 
 export function validateCase(value: unknown) {
-  requireValid(shape(value, caseRecord, { conclusion }), 'Invalid case')
+  requireValid(shape(value, caseRecord, { conclusion, checklist: value => Array.isArray(value) && value.every(item => shape(item, checklistTask)) }), 'Invalid case')
+  const record = value as { checklist?: InvestigationChecklistTask[] }
+  if (record.checklist) {
+    const ids = new Set<string>()
+    for (const task of record.checklist) {
+      requireValid(!ids.has(task.id), 'Duplicate checklist task ID')
+      ids.add(task.id)
+    }
+  }
 }
 
 export function validateConclusion(value: unknown): AnalystConclusion {
   requireValid(conclusion(value), 'Invalid analyst conclusion')
   return value as AnalystConclusion
+}
+
+export function validateChecklist(value: unknown): InvestigationChecklistTask[] {
+  requireValid(Array.isArray(value), 'Invalid investigation checklist')
+  const ids = new Set<string>()
+  for (const task of value) {
+    requireValid(shape(task, checklistTask), 'Invalid checklist task')
+    requireValid(!ids.has(task.id), 'Duplicate checklist task ID')
+    ids.add(task.id)
+  }
+  return value as InvestigationChecklistTask[]
 }
 
 export function validateViewport(value: unknown) {

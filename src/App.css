@@ -1,4 +1,4 @@
-.topbar, .brand, .crumb, .status, .shell, aside button, .page-head, .search-row, .search, .case-heading, .case-footer {
+.topbar, .brand, .crumb, .status, .shell, .workspace-sidebar button, .page-head, .search-row, .search, .case-heading, .case-footer {
   display: flex;
   align-items: center;
 }
@@ -18,17 +18,17 @@
 .status { margin-left: auto; color: #686868; font-size: 12px; gap: 7px; white-space: nowrap }
 .status svg { width: 15px; height: 15px }
 .shell { height: calc(100dvh - 67px); padding: 12px; gap: 12px; align-items: stretch }
-aside, main { border: 1px solid var(--line); background: white; border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden }
-aside { flex: none; width: 72px; padding: 12px 9px }
-aside.expanded { width: 228px }
-aside nav { overflow-y: auto; scrollbar-width: none; flex: 1 }
-aside button { width: 100%; height: 46px; border-radius: 11px; padding: 0 15px; gap: 13px; margin: 4px 0; color: #505050; font-size: 13px; white-space: nowrap }
-aside button:focus-visible { outline-offset: -2px }
-aside button[aria-current] { background: var(--ink); color: white; opacity: 1 }
-aside button[aria-current]:enabled:hover { background: #252525 }
-aside button[aria-current]:focus-visible { outline-color: #aaa }
-aside nav button:is(:nth-child(7), :nth-child(9)), aside > button { position: relative; margin-top: 30px }
-aside nav button:is(:nth-child(7), :nth-child(9))::before, aside > button::before {
+.workspace-sidebar, main { border: 1px solid var(--line); background: white; border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden }
+.workspace-sidebar { flex: none; width: 72px; padding: 12px 9px }
+.workspace-sidebar.expanded { width: 228px }
+.workspace-sidebar nav { overflow-y: auto; scrollbar-width: none; flex: 1 }
+.workspace-sidebar button { width: 100%; height: 46px; border-radius: 11px; padding: 0 15px; gap: 13px; margin: 4px 0; color: #505050; font-size: 13px; white-space: nowrap }
+.workspace-sidebar button:focus-visible { outline-offset: -2px }
+.workspace-sidebar button[aria-current] { background: var(--ink); color: white; opacity: 1 }
+.workspace-sidebar button[aria-current]:enabled:hover { background: #252525 }
+.workspace-sidebar button[aria-current]:focus-visible { outline-color: #aaa }
+.workspace-sidebar nav button:is(:nth-child(7), :nth-child(9)), .workspace-sidebar > button { position: relative; margin-top: 30px }
+.workspace-sidebar nav button:is(:nth-child(7), :nth-child(9))::before, .workspace-sidebar > button::before {
   content: '';
   position: absolute;
   top: -15px;

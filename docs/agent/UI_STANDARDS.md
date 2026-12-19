@@ -28,6 +28,31 @@ These are durable interaction standards for future work. They preserve the exist
 ## CSS and scalability
 
 - Scope feature styles to their component or feature. Check inherited global rules, especially generic `aside`, `button`, overflow, height and whitespace rules.
+- Before adding a UI component, inspect global selectors and establish an explicit style boundary for the component. Navigation rules must target the navigation sidebar class, not semantic elements such as every `aside`.
+- Floating and scrollable panels must define deliberate box sizing, control sizing, flexible children and overflow behavior. Verify long content and narrow layouts, including that action rows remain contained.
 - Ensure panels coexist with editors, search/pivot, minimaps and canvas controls without overlap or accidental dismissal.
 - Design for small and complex investigations: repeated activity, incomplete timestamps, conflicting evidence, many relationships and large values.
 - Use a lightweight HTML/SVG layout reference for a substantial new interface only when useful. Image generation is optional and never a substitute for existing product conventions.
+
+## Reusable floating-window conventions
+
+- Use the shared `FloatingWindow` for movable workspace chrome. Keep durable investigation data in the existing domain/Graph path and keep open, minimized, layer and geometry state transient.
+- A window header is the drag target; controls in the header must remain clickable and keyboard accessible. Foreground a window on pointer/focus, constrain it to the host, and provide an explicit lower-right resize handle.
+- Minimize by hiding the mounted window rather than unmounting its form content. Show the bottom dock only when minimized windows exist; dock tabs must be labelled, keyboard accessible and positioned away from essential canvas controls.
+- Give each window one internal scroll region, `min-width: 0`, explicit `box-sizing: border-box`, flexible form controls and a minimum usable size. Test long titles, large notes and narrow hosts for containment.
+- For canvas-adjacent controls, use `nodrag`, `nopan` and `nowheel` where appropriate and stop local pointer/wheel/keyboard propagation so window interaction cannot trigger React Flow selection, panning, zooming, connections or node dragging.
+- Feature-specific windows may add scoped content classes, initial bounds and close labels, but should not introduce a parallel window-management or persistence subsystem.
+
+## UI-first prototyping for substantial interfaces
+
+- Before production implementation of a substantial new interface, build an isolated interactive webpage prototype.
+- Base the prototype on the approved requirements and analyst workflow, using existing styles, components, layout conventions, realistic synthetic data, surrounding panels and mock interactions where practical.
+- Keep prototypes independent of production persistence, real investigation data and domain mutations. The user must be able to open and inspect the prototype locally.
+- Refine the prototype from user feedback and obtain explicit design approval before integrating it into production architecture.
+- This workflow does not apply to every minor UI correction. Do not introduce a new framework, dependency or permanent prototype subsystem without explicit approval.
+
+## UI verification boundary
+
+- Code verification (tests, lint, TypeScript and builds) does not establish rendered layout correctness.
+- New or substantially changed UI requires focused rendered verification when the local browser/Playwright infrastructure is available. Inspect computed dimensions, containment, overflow, focus and representative long/narrow content.
+- Record local browser availability separately from unavailable remote or cloud browser access. If rendered verification is blocked, report the exact blocker and do not claim it passed.

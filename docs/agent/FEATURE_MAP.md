@@ -108,6 +108,12 @@ Backup validation also enforces one selection record per case and rejects orphan
 
 Canvas usability corrections keep event-editor dismissal/switching separate from the non-modal Search/Pivot panel. The panel remains open during result focus and has compact, overflow-safe controls.
 
+### Investigation Checklist (F-023)
+
+The canvas toolbar exposes a case-local `Checklist` button with completed/total counts. It opens a shared `FloatingWindow` that starts closed, remains outside the React Flow graph, supports dragging, resizing, focus layering, minimization/restoration through the conditional bottom dock and independent closing, and scrolls internally without horizontal overflow. `ChecklistPanel` provides progress, title editing, expandable notes, completion, dedicated drag-and-drop reordering with insertion indicators, contextual controls, keyboard move-up/down controls, deletion and quick creation. Tasks are an ordered, validated array embedded in the case record; all durable edits route through `Graph.checklist`, preserving revision checks, autosave, undo/redo, case isolation and backup compatibility. Older cases default to an empty checklist. The event editor uses the same window lifecycle without changing its graph editing authority. Playbook templates, imports, conditional instructions, event linking and automatic task generation remain unimplemented future concepts.
+
+**Requirement trace:** toolbar/count/closed startup and window coexistence → `Canvas.tsx`, `FloatingWindow.tsx`, `Canvas.css`; drag/resize/focus/minimize/dock/close → `FloatingWindow.tsx` and `Board` window state; tasks, notes, progress, validation, contextual and keyboard actions → `ChecklistPanel.tsx`; persistence, isolation, backup and undo/redo → `Graph.checklist`, `repositories.ts`, existing checklist tests; rendered layout and interaction regression → `browser-tests/soc-investigator.spec.ts` focused checklist and shared-window tests. **Status: Implemented and practically accepted at feature level; individual manual scenario results are not inferred.**
+
 ## Outputs and evidence
 
 ### IOC collection

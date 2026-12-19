@@ -100,6 +100,22 @@ it('persists conclusion edits and restores them with undo and redo', () =>
     expect((await flush()).conclusion).toEqual(updated)
   }))
 
+it('persists checklist task edits, ordering, completion, deletion and undo', () =>
+  investigation(async ({ graph, flush, state }) => {
+    const first = { id: crypto.randomUUID(), title: 'Review authentication events', notes: 'Check source and timing.', completed: false }
+    const second = { id: crypto.randomUUID(), title: 'Document the outcome', notes: '', completed: false }
+    expect(() => graph.checklist([{ ...first, title: '' }])).toThrow('Invalid checklist task')
+    graph.checklist([first, second])
+    expect((await flush()).checklist).toEqual([first, second])
+    graph.checklist([{ ...second, completed: true }, first])
+    expect((await flush()).checklist).toEqual([{ ...second, completed: true }, first])
+    graph.history('undo')
+    expect((await flush()).checklist).toEqual([first, second])
+    graph.checklist([second])
+    expect((await flush()).checklist).toEqual([second])
+    expect(state().checklist[0]?.id).toBe(second.id)
+  }))
+
 it('creates and links shared evidence atomically, retaining unlinked references until deletion', () =>
   investigation(async ({ graph, flush, state }) => {
     const event = graph.add(origin)!

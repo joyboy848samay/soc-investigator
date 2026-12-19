@@ -1,6 +1,6 @@
 import type { WorkspaceData } from '../domain/backup'
 import type {
-  AnalystConclusion, Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PresentationSelection,
+  AnalystConclusion, Attachment, EvidenceReference, InvestigationCase, InvestigationChecklistTask, InvestigationNode, NodeTemplate, PresentationSelection,
   PropertyDefinition, Relationship, Viewport,
 } from '../domain/model'
 
@@ -14,6 +14,7 @@ export interface CaseSnapshot {
   evidenceReferences: EvidenceReference[]
   presentation: PresentationSelection
   conclusion: AnalystConclusion
+  checklist: InvestigationChecklistTask[]
 }
 
 export interface CaseDetails {
@@ -57,6 +58,7 @@ export interface GraphPatch {
   evidenceReferences?: Change<EvidenceReference>[]
   presentation?: Change<PresentationSelection>
   conclusion?: Change<AnalystConclusion>
+  checklist?: Change<InvestigationChecklistTask[]>
 }
 
 export interface InvestigationRepositories {
