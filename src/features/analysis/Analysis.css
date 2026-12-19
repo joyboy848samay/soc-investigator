@@ -1,0 +1,23 @@
+.analysis-inner { max-width: 1120px; margin: auto; }
+.analysis-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 28px; }
+.analysis-heading .eyebrow { color: #57788b; margin: 0 0 9px; font-size: 10px; letter-spacing: .13em; font-weight: 700; }
+.analysis-heading h1 { margin-bottom: 7px; }
+.analysis-heading p { margin: 0; }
+.analysis-case-meta { display: grid; gap: 5px; min-width: 210px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); font-size: 12px; }
+.analysis-case-meta span { color: var(--muted); font-size: 11px; }
+.analysis-alert { padding: 10px 13px; border: 1px solid #dca99d; border-radius: 8px; background: #fff6f3; }
+.analysis-tabs { display: flex; gap: 3px; border-bottom: 1px solid #cbd5db; }
+.analysis-tabs button { min-width: 160px; padding: 13px 17px 11px; color: #71808a; border: 0; border-bottom: 2px solid transparent; background: transparent; text-align: left; font-size: 13px; font-weight: 650; }
+.analysis-tabs button.selected { color: #244f66; border-bottom-color: #387695; }
+.analysis-tabs span { display: block; margin-top: 4px; color: #93a0a7; font-size: 10px; font-weight: 450; }
+.analysis-card { margin-top: 17px; overflow: hidden; border: 1px solid #cdd7dc; border-radius: 12px; background: var(--surface); box-shadow: 0 3px 12px #00000008; }
+.analysis-card > header { display: flex; justify-content: space-between; gap: 16px; padding: 21px 25px 17px; border-bottom: 1px solid #e0e6e9; }
+.analysis-card h2 { margin: 0 0 5px; font-size: 17px; }
+.analysis-card header p { margin: 0; font-size: 12px; }
+.analysis-native-label { align-self: start; padding: 5px 8px; color: #5b7989; border: 1px solid #c9dbe3; border-radius: 4px; background: #f1f7f9; font-size: 10px; white-space: nowrap; }
+.analysis-editor-shell { min-height: 540px; }
+.analysis-editor-shell .bn-container { min-height: 490px; padding: 18px 25px 35px; }
+.analysis-editor-footer { display: flex; justify-content: space-between; gap: 15px; padding: 8px 25px; color: #87949b; border-top: 1px solid #e7ecef; background: #fafcfc; font-size: 10px; }
+.analysis-editor-footer [role=alert] { color: #923020; }
+.analysis-help { padding: 13px 2px; color: #7e8c94; font-size: 10px; }
+@media (max-width: 700px) { .analysis-heading { align-items: start; flex-direction: column; } .analysis-case-meta { width: 100%; } .analysis-card > header { align-items: start; flex-direction: column; } .analysis-editor-footer { align-items: start; flex-direction: column; } }

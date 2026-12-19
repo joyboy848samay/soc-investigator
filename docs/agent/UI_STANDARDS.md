@@ -56,3 +56,23 @@ These are durable interaction standards for future work. They preserve the exist
 - Code verification (tests, lint, TypeScript and builds) does not establish rendered layout correctness.
 - New or substantially changed UI requires focused rendered verification when the local browser/Playwright infrastructure is available. Inspect computed dimensions, containment, overflow, focus and representative long/narrow content.
 - Record local browser availability separately from unavailable remote or cloud browser access. If rendered verification is blocked, report the exact blocker and do not claim it passed.
+
+## Investigation Analysis editor conventions
+
+- Use the shared native BlockNote editor for case-owned free-form writing; do not add custom formatting controls or parallel rich-text state.
+- Keep independent documents in independent mounted editor instances when tab switching would otherwise risk losing an in-flight draft. Hide inactive panes rather than remounting them.
+- Keep the editor surface spacious, left aligned, readable on narrow windows and bounded by one internal scrolling region. Preserve visible save/error status and keep long untrusted text as text.
+- Restrict native block schemas when local media/file persistence is not available. Do not enable external uploads, collaboration, telemetry or remote content as a shortcut.
+
+## Approved future theme palette — documentation only
+
+Global Ivory Light and Charcoal Dark themes are approved for the next dedicated task. Do not implement them as part of F024. Future implementation should centralize these tokens and persist a Light/Dark/System preference.
+
+| Token | Ivory Light | Charcoal Dark |
+| --- | --- | --- |
+| Application background | `#F5F3EB` | `#121212` |
+| Panel/editor background | `#FCFAF4` | `#1B1B1B` |
+| Sidebar | `#ECE9DF` | `#181818` |
+| Borders | `#D9D5C9` | `#363636` |
+| Primary text | `#292824` | `#E6E6E6` |
+| Secondary text | `#6E6B63` | `#999999` |

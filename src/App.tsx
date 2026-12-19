@@ -15,9 +15,10 @@ const DeveloperTools = import.meta.env.VITE_DEVTOOLS ? (await import('./features
 import './App.css'
 
 const Canvas = lazy(() => import('./features/canvas/Canvas'))
+const InvestigationAnalysis = lazy(() => import('./features/analysis/InvestigationAnalysis').then(module => ({ default: module.InvestigationAnalysis })))
 
 const navigation = [
-  ['Cases', Folder], ['Investigation', Network], ['IOC collection', Crosshair],
+  ['Cases', Folder], ['Investigation', Network], ['Investigation Analysis', NotebookPen], ['IOC collection', Crosshair],
   ['Observations', NotebookPen], ['Significant events', Bookmark], ['Attachments', Paperclip], ['Timeline', Clock3],
   ['Property library', BookOpen], ['Node templates', LayoutTemplate], ['Backup and settings', Settings], ...(DeveloperTools ? [['Developer Tools', FlaskConical] as const] : []),
 ] as const
@@ -92,8 +93,9 @@ export default function App() {
           : page === 'Backup and settings' ? <Backup />
           : library ? <Library key={page} templates={page === 'Node templates'} />
           : page === 'Timeline' && active && graph ? <Timeline snapshot={active} />
+          : page === 'Investigation Analysis' && active && graph ? <Suspense fallback={<Message icon={LoaderCircle} title="Loading analysis editor…" />}><InvestigationAnalysis snapshot={active} graph={graph} /></Suspense>
           : page === 'Developer Tools' && DeveloperTools ? <DeveloperTools />
-          : page && page !== 'Developer Tools' && page !== 'Timeline' && active && graph ? <Outputs graph={graph} key={page} page={page} snapshot={active} />
+          : page && page !== 'Developer Tools' && page !== 'Timeline' && page !== 'Investigation Analysis' && active && graph ? <Outputs graph={graph} key={page} page={page} snapshot={active} />
           : record && active && graph ? <Suspense fallback={<Message icon={LoaderCircle} title="Loading canvas…" />}>
             <Canvas focusId={focusId} key={record.id} snapshot={active} graph={graph} definitions={definitions} templates={templates} />
           </Suspense> : <Dashboard controller={workspace} />}

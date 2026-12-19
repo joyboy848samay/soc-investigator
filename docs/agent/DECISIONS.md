@@ -10,6 +10,34 @@ This log records durable operating or architectural decisions, not routine imple
 - **Consequences:** Reports may remain concise; evidence from later review can reopen an earlier concern. Two additional substantial correction cycles are the default limit.
 - **Status:** Approved.
 
+## F024-001 — Unify free-form investigation writing
+
+- **Context:** The product owner replaced separate notebook, hypotheses and findings proposals with a single case-level writing workspace.
+- **Decision:** Evaluate two independent free-form documents, Analysis and Rough Work, in an Investigation Analysis workspace. Rough Work persists but is excluded from future reports by default. Analyst Conclusion and Recommendations remain separate; Investigation Statistics is removed from the current roadmap; query properties and the global Query Library remain separate work.
+- **Consequences:** No predefined analytical structure, custom event/timeline/IOC blocks or report generation are part of this task. Production integration remains gated on explicit approval after an isolated prototype review.
+- **Status:** Approved product direction; isolated prototype is ready for practical review. Production integration remains unapproved.
+
+## F024-002 — Embed native analysis documents in the case record
+
+- **Context:** Analysis and Rough Work need case isolation, revision safety, backup compatibility and deletion cleanup without introducing a second persistence authority.
+- **Decision:** Store native BlockNote JSON arrays as optional `InvestigationCase.analysisDocuments`, normalize legacy cases to empty paragraphs, validate a restricted safe schema and route edits through `GraphPatch.documents` and `commitGraph`.
+- **Rationale:** Embedded case data reuses the existing Dexie case transaction, workspace lock, revision conflict handling, backup and deletion flows. No Dexie migration or parallel document store is needed.
+- **Trade-offs:** Documents contribute to the case/backup size and are bounded at 5 MiB per pair. Unsupported media/file blocks are intentionally unavailable. Native BlockNote undo/redo remains separate; document patches do not create graph history entries.
+- **Status:** Implemented, awaiting practical acceptance.
+
+## F024-003 — Restrict BlockNote media and lazy-load the editor
+
+- **Context:** The MV3 extension has no approved local asset boundary for editor media and BlockNote materially increases bundle size.
+- **Decision:** Construct a BlockNote schema from safe built-in text/list/table/code/toggle specs only, excluding image/file/audio/video, and lazy-load the Investigation Analysis page.
+- **Rationale:** This prevents active external media/upload behavior while preserving the approved writing capabilities; lazy loading keeps the normal application entry chunk small.
+- **Consequences:** The Analysis chunk is approximately 1.03 MB uncompressed / 315 KB gzip and still emits a chunk warning, but normal application startup avoids it. Media blocks remain an explicit limitation.
+- **Status:** Implemented, awaiting practical acceptance.
+
+## UI-002 — Approved future theme palette
+
+- **Decision:** Record Ivory Light (`#F5F3EB`, `#FCFAF4`, `#ECE9DF`, `#D9D5C9`, `#292824`, `#6E6B63`) and Charcoal Dark (`#121212`, `#1B1B1B`, `#181818`, `#363636`, `#E6E6E6`, `#999999`) as the next dedicated theme task.
+- **Boundary:** F024 only keeps the editor compatible with future tokenization. No global theme implementation or preference persistence is included.
+
 ## ADW-004-002 — Adaptive depth
 
 - **Context:** Minor fixes should not incur heavyweight process, while schema and cross-cutting changes need compatibility analysis.
@@ -113,3 +141,15 @@ This log records durable operating or architectural decisions, not routine imple
 - **Rationale:** This gives the analyst an early, low-risk way to evaluate interaction and visual hierarchy before domain mutations and persistence are introduced.
 - **Consequences:** Prototyping is required for substantial new interfaces but not minor UI corrections. Existing Playwright regression infrastructure remains retained. Further Chrome DevTools MCP integration experiments are deferred until explicitly authorized. No new prototype framework, dependency or permanent subsystem is authorized by this decision.
 - **Status:** Approved.
+
+## UI-002 — Global Ivory Light and Charcoal Dark themes
+
+- **Decision:** The global Ivory Light and Charcoal Dark theme implementation is the next approved product task.
+- **Boundary:** This task is recorded for prioritization only and was not started during F024 finalization.
+- **Status:** Approved next task; not implemented.
+
+## TOOLING-001 — Persistent Node REPL plus Playwright experiment
+
+- **Decision:** Record a persistent Node REPL plus Playwright browser experiment as a separate proposed tooling task.
+- **Boundary:** It is not approved for implementation and does not authorize browser tooling changes or experiments.
+- **Status:** Proposed; not authorized.

@@ -207,3 +207,15 @@ Playwright-only browser regression infrastructure. The fixture builds an isolate
 ## Data flow
 
 `main.tsx` starts `workspace` → `bootstrap.ts` creates a locked Dexie repository session → `workspace.start()` loads cases, definitions, templates, last active case, and counts → `App` subscribes to the workspace store. Opening/creating a case attaches a `Graph`; UI edits enqueue validated patches, graph feedback publishes snapshots/status back to the workspace, and repositories commit revisions/blobs. Navigation changes only workspace view state. Backup and library commands go through workspace commands to repositories. `Graph` is the durable-edit mediator; Dexie repositories are the durable truth.
+
+### `src/features/analysis/InvestigationAnalysis.tsx`
+
+Case-level Investigation Analysis page. Provides Analysis and Rough Work tabs, case metadata, save/error status and the shared editor integration. Both editor instances remain mounted while tabs switch so native drafts cannot be lost during a parent snapshot rerender; only the visible pane is shown. Rough Work is durable case data but has no report/output consumer.
+
+### `src/features/analysis/BlockNoteEditor.tsx` and `src/features/analysis/types.ts`
+
+`BlockNoteEditor` creates the native BlockNote editor with a restricted safe schema containing paragraphs, headings, lists, quotes, tables, code blocks and toggles. Image, file, audio and video blocks are intentionally omitted because the application has no safe local document-asset boundary for them. `onChange` is debounced before calling `Graph.documents`; editor undo/redo remains native and document patches are excluded from graph undo history. `Analysis.css` defines the scoped spacious monochrome layout and narrow-window behavior.
+
+### Analysis persistence boundary
+
+`InvestigationCase.analysisDocuments` stores native BlockNote JSON arrays for `analysis` and `roughWork`; `CaseSnapshot.documents`, `GraphPatch.documents`, `Graph.documents` and `repositories.commitGraph` carry the same case-owned value. `domain/validation.ts` accepts only the restricted built-in block types, JSON-safe values, bounded nesting/count and a 5 MiB document pair. Legacy cases default to one empty paragraph per document. Embedded case storage means backup/restore and case deletion use existing case flows without a Dexie schema version or parallel store.

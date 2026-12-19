@@ -11,7 +11,7 @@ type Session = (run: (repositories: InvestigationRepositories) => Promise<void>)
 type Phase = 'exporting' | 'draft' | 'initializing' | 'loading' | 'ready' | 'opening' | 'saving' | 'saved' | 'failed' | 'blocked'
 
 export type OutputPage = 'IOC collection' | 'Observations' | 'Significant events' | 'Attachments' | 'Timeline'
-export type Page = OutputPage | 'Property library' | 'Node templates' | 'Backup and settings' | 'Developer Tools'
+export type Page = OutputPage | 'Investigation Analysis' | 'Property library' | 'Node templates' | 'Backup and settings' | 'Developer Tools'
 
 interface Workspace {
   page?: Page
@@ -63,6 +63,8 @@ export function createWorkspace(session: Session, preference: Preference, startu
       })
     }, (specialPage) => specialPage === 'conclusion'
       ? !commandRunning && !getState().conflict && ['ready', 'saved', 'failed'].includes(getState().phase)
+      : specialPage === 'analysis'
+        ? !commandRunning && !getState().conflict && getState().page === 'Investigation Analysis' && ['ready', 'saved', 'failed'].includes(getState().phase)
       : !commandRunning && ((!getState().dashboard && !getState().page)
         || (!!specialPage && getState().page === 'Attachments')))
   }
@@ -210,7 +212,7 @@ export function createWorkspace(session: Session, preference: Preference, startu
         // A newly committed case has no associated records yet.
         return {
           cases: updated, counts: { ...counts, [saved.id]: 0 }, dashboard: false,
-          active: { attachments: [], case: saved, nodes: [], relationships: [], evidenceReferences: [], conclusion: saved.conclusion!, checklist: saved.checklist ?? [], presentation: { id: saved.id, caseId: saved.id, timelineNodeIds: [], eventDetails: [], createdAt: saved.createdAt, updatedAt: saved.updatedAt } },
+        active: { attachments: [], case: saved, nodes: [], relationships: [], evidenceReferences: [], conclusion: saved.conclusion!, checklist: saved.checklist ?? [], documents: saved.analysisDocuments!, presentation: { id: saved.id, caseId: saved.id, timelineNodeIds: [], eventDetails: [], createdAt: saved.createdAt, updatedAt: saved.updatedAt } },
         }
       }
       if (active?.case.id !== saved.id) return { cases: updated }

@@ -192,10 +192,27 @@ describe('Investigation persistence', () => {
         case: initial, attachments: [], nodes: [], relationships: [], evidenceReferences: [],
         conclusion: { verdict: 'Not determined', summary: '', reasoning: '', recommendations: '' },
         checklist: [],
+        documents: { analysis: [{ type: 'paragraph', content: '' }], roughWork: [{ type: 'paragraph', content: '' }] },
         presentation: expect.objectContaining({ caseId: initial.id, timelineNodeIds: [], eventDetails: [] }),
       })
       await cases.delete(initial.id, 1)
       expect(await cases.load(initial.id)).toBeUndefined()
+    })
+  })
+
+  it('persists isolated analysis documents, preserves them in backup round-trips, and rejects media blocks', async () => {
+    await workspace(async repo => {
+      const first = await repo.cases.create({ name: 'Analysis one' })
+      const second = await repo.cases.create({ name: 'Analysis two' })
+      const firstSnapshot = (await repo.cases.load(first.id))!
+      const secondSnapshot = (await repo.cases.load(second.id))!
+      const documents = { analysis: [{ type: 'table', content: { type: 'tableContent', rows: [{ cells: ['Evidence', 'Assessment'] }] } }], roughWork: [{ type: 'codeBlock', content: 'scratch' }] }
+      const saved = await repo.commitGraph(first.id, first.revision, { documents: { before: firstSnapshot.documents, after: documents } })
+      expect((await repo.cases.load(first.id))?.documents).toEqual(documents)
+      expect((await repo.cases.load(second.id))?.documents).toEqual(secondSnapshot.documents)
+      await repo.restoreBackup(await repo.exportBackup())
+      expect((await repo.cases.load(first.id))?.documents).toEqual(documents)
+      await expect(repo.commitGraph(first.id, saved.revision, { documents: { before: documents, after: { analysis: [{ type: 'image', props: {} }], roughWork: [] } } })).rejects.toThrow('Invalid investigation analysis document')
     })
   })
 

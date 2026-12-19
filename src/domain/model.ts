@@ -34,6 +34,7 @@ export interface InvestigationCase extends RecordMetadata {
   viewport: Viewport
   conclusion?: AnalystConclusion
   checklist?: InvestigationChecklistTask[]
+  analysisDocuments?: InvestigationDocuments
 }
 
 export const conclusionVerdicts = ['Not determined', 'True Positive', 'False Positive', 'Benign True Positive', 'Inconclusive'] as const
@@ -51,6 +52,14 @@ export interface InvestigationChecklistTask {
   title: string
   notes: string
   completed: boolean
+}
+
+// Native BlockNote JSON is kept as case-owned data. Unsupported custom/media blocks
+// are rejected by validation rather than silently rewritten or executed.
+export type InvestigationDocumentBlock = Record<string, unknown>
+export interface InvestigationDocuments {
+  analysis: InvestigationDocumentBlock[]
+  roughWork: InvestigationDocumentBlock[]
 }
 
 export interface PresentationSelection extends RecordMetadata {

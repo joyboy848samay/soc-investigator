@@ -88,6 +88,10 @@ The following concepts were discussed alongside F-023 but are intentionally not 
 - Automatic checklist task generation.
 - Additional investigation-playbook features.
 
+The approved direction supersedes separate notebook, hypotheses and findings proposals: use one case-owned Investigation Analysis workspace with independent Analysis and Rough Work documents. Rough Work is persistent but excluded from future reports by default. Analyst Conclusion and Recommendations remain separate retained functionality. Investigation Statistics is removed from the current roadmap. Query properties and the global Query Library remain separate future work. The BlockNote prototype was approved, production integration was practically accepted at feature level, and F024 is finalized.
+
+The next approved product task is implementation of the global Ivory Light and Charcoal Dark themes. A persistent Node REPL plus Playwright browser experiment is recorded separately as proposed tooling work only; it is not an approved implementation task.
+
 ## Definition of completion
 
 Version 1 is complete when:

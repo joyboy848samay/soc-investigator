@@ -1,5 +1,5 @@
 import { conclusionVerdicts, dataTypes, evidenceKinds, semanticRoles } from './model'
-import type { AnalystConclusion, DataType, InvestigationChecklistTask, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue } from './model'
+import type { AnalystConclusion, DataType, InvestigationChecklistTask, InvestigationDocuments, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue } from './model'
 
 export class ValidationError extends Error {}
 
@@ -57,6 +57,24 @@ const conclusion = (value: unknown) => shape(value, {
   verdict: oneOf(conclusionVerdicts), summary: text, reasoning: text, recommendations: text,
 })
 const checklistTask = { id: uuid, title: nonempty, notes: text, completed: boolean }
+const documentBlockTypes = new Set(['paragraph', 'heading', 'bulletListItem', 'numberedListItem', 'checkListItem', 'quote', 'codeBlock', 'table', 'toggleListItem'])
+const documentValue = (value: unknown, depth = 0): boolean => {
+  if (depth > 8) return false
+  if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return true
+  if (Array.isArray(value)) return value.length <= 1000 && value.every(item => documentValue(item, depth + 1))
+  if (typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return false
+  return Object.keys(value).every(key => key !== '__proto__' && key !== 'constructor' && documentValue((value as Record<string, unknown>)[key], depth + 1))
+}
+const documentBlock = (value: unknown): value is Record<string, unknown> => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const block = value as Record<string, unknown>
+  return typeof block.type === 'string' && documentBlockTypes.has(block.type) && documentValue(block)
+}
+const documentArray = (value: unknown): value is Record<string, unknown>[] => Array.isArray(value) && value.length <= 1000 && value.every(documentBlock)
+const documents = (value: unknown): value is InvestigationDocuments => {
+  if (!shape(value, { analysis: documentArray, roughWork: documentArray })) return false
+  try { return new TextEncoder().encode(JSON.stringify(value)).length <= 5 * 1024 * 1024 } catch { return false }
+}
 const caseRecord = { ...metadata, ...caseFields, revision, viewport: (value: unknown) => shape(value, viewport) }
 const fieldStructure = { name: nonempty, dataType: oneOf(dataTypes), semanticRole: oneOf(semanticRoles) }
 const fieldSnapshot = { ...fieldStructure, definitionId: nullable(uuid) }
@@ -144,7 +162,7 @@ const isOccurrenceCount = (value: unknown) => value === null || (typeof value ==
 const isOccurrenceEnd = (value: unknown) => value === null || isEventTime(value)
 
 export function validateCase(value: unknown) {
-  requireValid(shape(value, caseRecord, { conclusion, checklist: value => Array.isArray(value) && value.every(item => shape(item, checklistTask)) }), 'Invalid case')
+  requireValid(shape(value, caseRecord, { conclusion, checklist: value => Array.isArray(value) && value.every(item => shape(item, checklistTask)), analysisDocuments: documents }), 'Invalid case')
   const record = value as { checklist?: InvestigationChecklistTask[] }
   if (record.checklist) {
     const ids = new Set<string>()
@@ -153,6 +171,11 @@ export function validateCase(value: unknown) {
       ids.add(task.id)
     }
   }
+}
+
+export function validateDocuments(value: unknown): InvestigationDocuments {
+  requireValid(documents(value), 'Invalid investigation analysis document')
+  return value as InvestigationDocuments
 }
 
 export function validateConclusion(value: unknown): AnalystConclusion {

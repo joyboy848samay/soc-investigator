@@ -323,3 +323,12 @@ The canvas toolbar includes a compact `Checklist` button showing completed/total
 - `src/features/canvas/Canvas.css`: graph/editor/menu/dock visuals.
 - `src/features/canvas/selection.ts`: modifier-click guard for selection-only node interactions.
 - Styling does not itself change application state; availability is primarily React `disabled`, `hidden`, `inert`, `aria-current`, and conditional rendering.
+
+### Investigation Analysis tab
+
+- Location: `Investigation Analysis` navigation entry in `src/App.tsx`; page component `src/features/analysis/InvestigationAnalysis.tsx`.
+- Visibility: active-case only. The page is lazy-loaded so the BlockNote bundle is not part of the normal application entry chunk.
+- Controls: `Analysis` and `Rough Work` tab buttons. Analysis is marked as included in future reports; Rough Work is marked persistent and excluded by default.
+- Editor: `src/features/analysis/BlockNoteEditor.tsx` renders native BlockNote formatting, slash menu, side menu, block movement, tables and code blocks. `BlockNoteView` is the only editing surface; no custom rich-text controls are added.
+- State and persistence: two editor instances are kept mounted and visibility toggles on tab selection. Native editor state is local to each mounted instance; debounced document changes route to `Graph.documents`, then the existing revision-checked repository commit. Native editor undo/redo is separate from graph undo/redo and document patches do not create graph history entries.
+- Boundaries: the safe BlockNote schema excludes image/file/audio/video blocks and external uploads. Content is validated as bounded JSON before persistence. Invalid save attempts leave the editor draft visible and show an error. The page uses the existing workspace lock, save status and conflict handling.

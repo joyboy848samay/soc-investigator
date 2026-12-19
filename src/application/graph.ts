@@ -1,10 +1,10 @@
 import { createStore } from 'zustand/vanilla'
 import { createNode } from '../domain/nodeFactory'
 import type {
-  EvidenceReference, InvestigationNode, NodeTemplate, Position, PropertyInstance, Relationship, Viewport,
+  EvidenceReference, InvestigationDocuments, InvestigationNode, NodeTemplate, Position, PropertyInstance, Relationship, Viewport,
 } from '../domain/model'
 import {
-  requireValid, validateAttachment, validateChecklist, validateConclusion, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, ValidationError,
+  requireValid, validateAttachment, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, ValidationError,
 } from '../domain/validation'
 import { RevisionConflictError, type CaseSnapshot, type Change, type GraphPatch, type InvestigationRepositories } from './ports'
 
@@ -40,6 +40,7 @@ function project(snapshot: CaseSnapshot, patch: GraphPatch): CaseSnapshot {
     presentation: patch.presentation?.after ?? snapshot.presentation,
     conclusion: patch.conclusion?.after ?? snapshot.conclusion,
     checklist: patch.checklist?.after ?? snapshot.checklist,
+    documents: patch.documents?.after ?? snapshot.documents,
   }
 }
 
@@ -55,6 +56,7 @@ function inverse(patch: GraphPatch): GraphPatch {
     presentation: patch.presentation && { before: patch.presentation.after, after: patch.presentation.before },
     conclusion: patch.conclusion && { before: patch.conclusion.after, after: patch.conclusion.before },
     checklist: patch.checklist && { before: patch.checklist.after, after: patch.checklist.before },
+    documents: patch.documents && { before: patch.documents.after, after: patch.documents.before },
   }
 }
 
@@ -75,7 +77,7 @@ export function createGraph(
   repo: InvestigationRepositories,
   initial: CaseSnapshot,
   publish: (data: CaseSnapshot, status: 'saving' | 'saved' | 'failed' | 'draft') => void,
-  enabled: (attachmentsPage?: boolean | 'conclusion') => boolean = () => true,
+  enabled: (specialPage?: boolean | 'conclusion' | 'analysis') => boolean = () => true,
 ) {
   const feedback = createStore<Feedback>(() => ({ pending: false, replaying: false, undo: false, redo: false, invalid: [] }))
   const caseId = initial.case.id
@@ -122,7 +124,7 @@ export function createGraph(
           revision = saved.revision
           if (entry.history === 'undo') redo.push(undo.pop()!)
           else if (entry.history === 'redo') undo.push(redo.pop()!)
-          else {
+          else if (!entry.patch.documents) {
             undo.push(entry.patch)
             if (undo.length > 50) undo.shift()
             redo.length = 0
@@ -160,7 +162,7 @@ export function createGraph(
   }
 
   function enqueue(patch: GraphPatch, group?: string) {
-    const specialPage = patch.conclusion ? 'conclusion' : !!patch.attachments && !patch.nodes
+    const specialPage = patch.conclusion ? 'conclusion' : patch.documents ? 'analysis' : !!patch.attachments && !patch.nodes
     if (disposed || !enabled(specialPage) || queue[0]?.history || feedback.getState().error) return false
     const last = queue.at(-1)
     // Only adjacent typing edits on the same node may share a history entry.
@@ -230,6 +232,11 @@ export function createGraph(
   function checklist(tasks: typeof working.checklist) {
     validateChecklist(tasks)
     return enqueue({ checklist: { before: working.checklist, after: tasks } })
+  }
+
+  function documents(value: InvestigationDocuments) {
+    validateDocuments(value)
+    return enqueue({ documents: { before: working.documents, after: value } })
   }
 
   function relationship(sourceNodeId: string, targetNodeId: string): Relationship {
@@ -308,7 +315,7 @@ export function createGraph(
       const after = description === undefined ? undefined : { ...before, description, updatedAt: Date.now() }
       return enqueue({ attachments: [{ before, after }] })
     },
-    feedback, update, remove, property, presentation, conclusion, checklist, evidence, history, node,
+    feedback, update, remove, property, presentation, conclusion, checklist, documents, evidence, history, node,
     add(position: Position, parentId?: string, template?: NodeTemplate) {
       return add(position, parentId, template)
     },

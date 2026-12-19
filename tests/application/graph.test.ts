@@ -116,6 +116,21 @@ it('persists checklist task edits, ordering, completion, deletion and undo', () 
     expect(state().checklist[0]?.id).toBe(second.id)
   }))
 
+it('persists independent analysis documents without adding them to graph undo history', () =>
+  investigation(async ({ graph, flush, state }) => {
+    const initial = state().documents
+    const analysis = { analysis: [{ type: 'heading', props: { level: 1 }, content: 'Working analysis' }], roughWork: initial.roughWork }
+    graph.documents(analysis)
+    expect((await flush()).documents).toEqual(analysis)
+    expect(graph.feedback.getState().undo).toBe(false)
+    graph.history('undo')
+    expect((await flush()).documents).toEqual(analysis)
+    const roughWork = { analysis: analysis.analysis, roughWork: [{ type: 'paragraph', content: 'Separate scratchpad' }] }
+    graph.documents(roughWork)
+    expect((await flush()).documents).toEqual(roughWork)
+    expect(() => graph.documents({ analysis: [{ type: 'image', props: {} }], roughWork: [] })).toThrow('Invalid investigation analysis document')
+  }))
+
 it('creates and links shared evidence atomically, retaining unlinked references until deletion', () =>
   investigation(async ({ graph, flush, state }) => {
     const event = graph.add(origin)!

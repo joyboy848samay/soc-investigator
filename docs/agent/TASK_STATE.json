@@ -580,54 +580,70 @@
         ],
         "browser": false
       }
+    },
+    {
+      "id": "F024",
+      "title": "Investigation Analysis BlockNote integration",
+      "scope": "Approved production integration of the reviewed BlockNote prototype; no unrelated feature, global theme, database reset or deferred F003 stash changes.",
+      "requirements": [
+        {"id":"R001","text":"Record the approved unified Analysis/Rough Work product direction and superseded roadmap items.","status":"passed","implementation":"docs/FEATURES.md and docs/agent/DECISIONS.md","verification":"Documentation review"},
+        {"id":"R002","text":"Evaluate BlockNote compatibility with the current React, Vite, TypeScript and Manifest V3 environment.","status":"passed","implementation":"Isolated prototype uses React 19.3.1, Vite 8.4.0, TypeScript 7.0.2 and BlockNote 0.58.0","verification":"Prototype TypeScript/Vite build passed; native editor loaded in the served prototype"},
+        {"id":"R003","text":"Build the production Analysis and Rough Work workspace with native BlockNote editing.","status":"passed","implementation":"src/features/analysis/InvestigationAnalysis.tsx and BlockNoteEditor.tsx; reviewed prototype preserved","verification":"Focused Playwright extension test passed for navigation, editing, tab switching and reopen persistence"},
+        {"id":"R004","text":"Check vulnerabilities, offline operation, CSP compatibility, bundle size and safe untrusted-text rendering.","status":"passed","implementation":"Restricted native schema excludes media/file blocks; bundled MV3 editor has no external runtime URLs","verification":"npm audit passed with 0 vulnerabilities; MV3 runtime test passed with no page/console errors; bundle sizes recorded; CSP runtime path exercised"}
+      ],
+      "dependencies": [],
+      "authorization": {"approved": true, "acceptance_owner": "user"},
+      "status": "accepted",
+      "review": {"status":"user practically accepted at feature level","ready_for_acceptance":false,"unresolved_defects":[],"recommendation":"Finalize through the authorized local commit workflow."},
+      "acceptance": {"status":"accepted","recorded":"User practically tested and approved the integrated Investigation Analysis editor.","scope":"F024 Investigation Analysis production integration at feature level; no individual manual scenario results inferred."},
+      "verification": {"profiles":["app","browser"],"browser":true}
     }
   ],
   "active": {
-    "task_id": "F023",
-    "stage": "finalized; accepted and committed",
-    "baseline": "5398b6e90ca1a26f71a47b8e9aa98909f2d467a1",
+    "task_id": "F024",
+    "stage": "accepted; finalized through authorized local commit workflow",
+    "baseline": "0f5039b486f8b89f7442b37401a3c8b502c2699f",
     "modified_files": [
-      "docs/FEATURES.md",
-      "docs/agent/CODEBASE_MAP.md",
       "docs/agent/DECISIONS.md",
-      "docs/agent/FEATURE_MAP.md",
       "docs/agent/TASK_STATE.json",
+      "docs/agent/HANDOVER.md",
+      "docs/agent/CODEBASE_MAP.md",
+      "docs/agent/FEATURE_MAP.md",
       "docs/agent/UI_MAP.md",
       "docs/agent/UI_STANDARDS.md",
-      "src/App.css",
+      "docs/FEATURES.md",
+      "package.json",
+      "package-lock.json",
       "src/App.tsx",
       "src/application/graph.ts",
       "src/application/ports.ts",
       "src/application/workspace.ts",
-      "src/components/FloatingWindow.tsx",
       "src/domain/model.ts",
       "src/domain/validation.ts",
-      "src/features/canvas/Canvas.css",
-      "src/features/canvas/Canvas.tsx",
-      "src/features/canvas/ChecklistPanel.tsx",
       "src/persistence/repositories.ts",
-      "browser-tests/soc-investigator.spec.ts",
+      "src/features/analysis/BlockNoteEditor.tsx",
+      "src/features/analysis/InvestigationAnalysis.tsx",
+      "src/features/analysis/Analysis.css",
+      "src/features/analysis/types.ts",
       "tests/application/graph.test.ts",
-      "tests/persistence/repositories.test.ts"
+      "tests/persistence/repositories.test.ts",
+      "browser-tests/soc-investigator.spec.ts"
     ],
-    "completed_requirements": [
-      "R001",
-      "R002",
-      "R003",
-      "R004",
-      "R005"
-    ],
+    "completed_requirements": ["R001", "R002", "R003", "R004"],
     "pending_requirements": [],
     "decisions": [
-      "F023 production implementation was practically accepted at feature level and committed",
-      "Preserve session-local window geometry limitation and touch drag limitation",
+      "Use a unified case-owned Analysis and Rough Work workspace",
+      "Use native BlockNote packages in production through a restricted safe schema",
+      "Embed documents in the case record and keep editor history separate from graph history",
       "Preserve both F003 stashes and deferred Chrome DevTools MCP work",
-      "No additional F023 improvements or feature work are authorized"
+      "Global Ivory Light and Charcoal Dark theme implementation is the next approved product task; it is not started",
+      "Persistent Node REPL plus Playwright experiment is a separate proposed tooling task and is not authorized"
     ],
     "blockers": [
-      "Window geometry is session-local and resets on Canvas remount",
-      "Touch-specific task drag reordering remains unverified; keyboard move-up/down is available",
-      "Further Chrome DevTools MCP integration remains deferred"
+      "Analysis chunk remains material: approximately 1.03 MB uncompressed / 315 KB gzip",
+      "Media/file blocks remain intentionally unsupported",
+      "Global theming is the next approved product task",
+      "Persistent Node REPL plus Playwright remains proposed tooling work, not authorized"
     ],
     "latest_usage": {
       "session_id": "01a2897c-47c0-79b0-9f77-1b11ee56fb0b",
@@ -680,8 +696,8 @@
       "allowance_recommendation": "continue approved tasks",
       "recommendation": "checkpoint: finish the safe operation; continue approved tasks"
     },
-    "next_action": "No further F023 work. Begin only a separately approved new task; preserve both F003 stashes and deferred MCP work.",
-    "updated_at": "2026-12-19T11:19:14Z"
+    "next_action": "No further F024 work; begin the separately approved global theme task only after this commit. Keep the Node REPL/Playwright experiment proposed and unstarted.",
+    "updated_at": "2026-12-19T22:00:00Z"
   },
   "history": []
 }
