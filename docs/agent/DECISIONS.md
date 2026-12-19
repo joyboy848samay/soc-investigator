@@ -153,3 +153,17 @@ This log records durable operating or architectural decisions, not routine imple
 - **Decision:** Record a persistent Node REPL plus Playwright browser experiment as a separate proposed tooling task.
 - **Boundary:** It is not approved for implementation and does not authorize browser tooling changes or experiments.
 - **Status:** Proposed; not authorized.
+
+## F024-004 — Prototype event/property insertion before production integration
+
+- **Context:** Analysts need to retrieve existing event properties while writing without leaving the BlockNote workspace.
+- **Decision:** Prototype a lightweight `@` property suggestion flow and a `/event` structured snapshot flow in an isolated webpage before changing production code. Insertions are editable snapshots, case-specific, and available in Analysis and Rough Work.
+- **Boundary:** Query insertion, IOC/observation/timeline/attachment insertion, live references and report generation remain out of scope. No production source, persistence or dependencies are changed by this prototype.
+- **Status:** Prototype design explicitly approved; production integration recorded under F024-005.
+
+## F024-005 — Derive insertion suggestions from the current case snapshot
+
+- **Context:** Analysts need evidence values while writing, but suggestions must remain case-isolated and must not create a read or live-reference subsystem.
+- **Decision:** Build an in-memory insertion index from `CaseSnapshot.nodes` and use it for value-first `@` autocomplete and searchable `/event` insertion. Recompute from the current snapshot rather than reading persistence on every keystroke.
+- **Trade-offs:** The index is rebuilt when the node snapshot changes and long values remain bounded by the popover’s wrapping/scroll rules. Inserted text and native blocks are snapshots; later event edits or deletion do not mutate existing writing.
+- **Status:** Implemented and engineering verified; awaiting practical acceptance.

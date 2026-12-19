@@ -68,6 +68,13 @@ These are durable interaction standards for future work. They preserve the exist
 
 Global Ivory Light and Charcoal Dark themes are approved for the next dedicated task. Do not implement them as part of F024. Future implementation should centralize these tokens and persist a Light/Dark/System preference.
 
+### Investigation Analysis insertion conventions
+
+- Keep evidence insertion as a compact, editor-anchored popover; the writing surface remains visually dominant.
+- Inline autocomplete searches values first, ranks exact/prefix/substring, deduplicates repeated values and shows source context without live-reference styling.
+- Structured insertion exposes event search before property search, preserves selections while filtering, previews the chosen native output and keeps long values inside an internal scroll region.
+- Treat all source values as untrusted literal text. Do not add custom inline blocks, active HTML, external requests or a new persistence authority for insertion.
+
 | Token | Ivory Light | Charcoal Dark |
 | --- | --- | --- |
 | Application background | `#F5F3EB` | `#121212` |

@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import { buildInsertionEvents, filterInsertionEvents, filterInsertionProperties, rankValueSuggestions } from '../../../src/features/analysis/insertion'
+import type { InvestigationNode } from '../../../src/domain/model'
+
+const nodes: InvestigationNode[] = [
+  {
+    id: 'one', caseId: 'case-a', title: 'Windows logon', eventType: 'Authentication', properties: [
+      { id: 'host-1', definitionId: null, name: 'Host', dataType: 'hostname', semanticRole: 'entity', value: 'WIN-DC01', ioc: null },
+      { id: 'ip-1', definitionId: null, name: 'Source IP', dataType: 'ip', semanticRole: 'attribute', value: '192.168.1.45', ioc: null },
+      { id: 'empty', definitionId: null, name: 'Ticket', dataType: 'text', semanticRole: 'attribute', value: '', ioc: null },
+    ], position: { x: 0, y: 0 }, eventTime: { kind: 'unknown' }, occurrenceCount: null, lastOccurrenceTime: null, significant: false, provenance: { kind: 'manual' }, createdAt: 0, updatedAt: 0,
+  },
+  {
+    id: 'two', caseId: 'case-a', title: 'Process start', eventType: 'Process', properties: [
+      { id: 'host-2', definitionId: null, name: 'Host', dataType: 'hostname', semanticRole: 'entity', value: 'WIN-DC02', ioc: null },
+      { id: 'ip-2', definitionId: null, name: 'Destination IP', dataType: 'ip', semanticRole: 'attribute', value: '192.168.1.45', ioc: null },
+      { id: 'proc', definitionId: null, name: 'Process', dataType: 'text', semanticRole: 'attribute', value: 'powershell.exe', ioc: null },
+    ], position: { x: 0, y: 0 }, eventTime: { kind: 'exact', utcMs: 0 }, occurrenceCount: 1, lastOccurrenceTime: null, significant: false, provenance: { kind: 'manual' }, createdAt: 0, updatedAt: 0,
+  },
+]
+
+describe('investigation insertion index', () => {
+  const events = buildInsertionEvents(nodes)
+
+  it('deduplicates values, excludes empty values and reports associated events', () => {
+    const suggestions = rankValueSuggestions(events, '192')
+    expect(suggestions).toHaveLength(1)
+    expect(suggestions[0]).toMatchObject({ value: '192.168.1.45', events: ['Windows logon', 'Process start'] })
+    expect(rankValueSuggestions(events, '').some(suggestion => suggestion.value === '')).toBe(false)
+  })
+
+  it('ranks exact before prefix before substring and matches case-insensitively', () => {
+    const ranked = rankValueSuggestions(events, 'powershell')
+    expect(ranked[0]?.value).toBe('powershell.exe')
+    expect(rankValueSuggestions(events, 'WIN-DC01')[0]?.value).toBe('WIN-DC01')
+  })
+
+  it('filters events by event, property name or property value and properties independently', () => {
+    expect(filterInsertionEvents(events, 'process')).toHaveLength(1)
+    expect(filterInsertionEvents(events, '192.168.1.45')).toHaveLength(2)
+    expect(filterInsertionProperties(events[0]!.properties, 'ip')[0]?.label).toBe('Source IP')
+  })
+})

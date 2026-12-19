@@ -597,52 +597,60 @@
       "review": {"status":"user practically accepted at feature level","ready_for_acceptance":false,"unresolved_defects":[],"recommendation":"Finalize through the authorized local commit workflow."},
       "acceptance": {"status":"accepted","recorded":"User practically tested and approved the integrated Investigation Analysis editor.","scope":"F024 Investigation Analysis production integration at feature level; no individual manual scenario results inferred."},
       "verification": {"profiles":["app","browser"],"browser":true}
+    },
+    {
+      "id": "F024-INSERTION-PROTOTYPE",
+      "title": "Investigation Analysis event and property insertion",
+      "scope": "Production integration of the explicitly approved insertion prototype; preserve existing BlockNote persistence and no global theming, query, IOC, timeline, attachment, report or browser tooling work.",
+      "requirements": [
+        {"id":"R001","text":"Provide value-first @ autocomplete across current-case property values with deduplication, ranking, context and editable insertion.","status":"passed","implementation":"src/features/analysis/insertion.ts and src/features/analysis/BlockNoteEditor.tsx","verification":"Insertion unit tests and focused extension-runtime test verified value results, context, Tab acceptance and production screenshot"},
+        {"id":"R002","text":"Provide /event event and property search with immediate filtering, preserved multi-selection, formats, preview and editable snapshot insertion.","status":"passed","implementation":"src/features/analysis/BlockNoteEditor.tsx and Analysis.css","verification":"Focused extension-runtime test verified both search fields, source filtering, preserved selection, Key-value preview and snapshot insertion"},
+        {"id":"R003","text":"Use actual current-case investigation data in both Analysis and Rough Work without live references or cross-case leakage.","status":"passed","implementation":"CaseSnapshot.nodes passed by InvestigationAnalysis.tsx; insertion snapshots remain literal BlockNote content","verification":"Code review, insertion unit tests and focused extension-runtime scenario passed"},
+        {"id":"R004","text":"Preserve document persistence, validation, undo/redo, security and layout boundaries without schema or dependency changes.","status":"passed","implementation":"Existing Graph.documents path plus restricted BlockNote schema and scoped insertion styles","verification":"Full unit suite, lint, production/development builds and focused extension-runtime test passed; audit blocked by sandbox DNS"}
+      ],
+      "dependencies": ["F024"],
+      "authorization": {"approved": true, "acceptance_owner": "user", "boundary": "production integration authorized after explicit prototype design approval; local commit authorized after practical acceptance"},
+      "status": "accepted",
+      "review": {"status":"user practically accepted at feature level","ready_for_acceptance":false,"unresolved_defects":["npm audit was blocked by sandbox DNS","Source-event modification/deletion was not separately exercised in browser verification","Analysis chunk remains approximately 1.04 MB uncompressed / 317 KB gzip"],"recommendation":"Finalize through the authorized local commit workflow."},
+      "acceptance": {"status":"accepted","recorded":"User practically tested and approved the production Investigation Analysis data insertion functionality.","scope":"Feature-level acceptance only; no individual manual test results inferred."},
+      "verification": {"profiles":["app","browser"],"browser":true}
     }
   ],
   "active": {
-    "task_id": "F024",
+    "task_id": "F024-INSERTION-PROTOTYPE",
     "stage": "accepted; finalized through authorized local commit workflow",
-    "baseline": "0f5039b486f8b89f7442b37401a3c8b502c2699f",
+    "baseline": "00e3614740de82a0473669f1f487b7e720c92e1f",
     "modified_files": [
-      "docs/agent/DECISIONS.md",
-      "docs/agent/TASK_STATE.json",
-      "docs/agent/HANDOVER.md",
-      "docs/agent/CODEBASE_MAP.md",
-      "docs/agent/FEATURE_MAP.md",
-      "docs/agent/UI_MAP.md",
-      "docs/agent/UI_STANDARDS.md",
-      "docs/FEATURES.md",
-      "package.json",
-      "package-lock.json",
-      "src/App.tsx",
-      "src/application/graph.ts",
-      "src/application/ports.ts",
-      "src/application/workspace.ts",
-      "src/domain/model.ts",
-      "src/domain/validation.ts",
-      "src/persistence/repositories.ts",
       "src/features/analysis/BlockNoteEditor.tsx",
       "src/features/analysis/InvestigationAnalysis.tsx",
+      "src/features/analysis/insertion.ts",
       "src/features/analysis/Analysis.css",
-      "src/features/analysis/types.ts",
-      "tests/application/graph.test.ts",
-      "tests/persistence/repositories.test.ts",
+      "tests/features/analysis/insertion.test.ts",
+      "docs/FEATURES.md",
+      "docs/agent/CODEBASE_MAP.md",
+      "docs/agent/DECISIONS.md",
+      "docs/agent/FEATURE_MAP.md",
+      "docs/agent/HANDOVER.md",
+      "docs/agent/TASK_STATE.json",
+      "docs/agent/UI_MAP.md",
+      "docs/agent/UI_STANDARDS.md",
       "browser-tests/soc-investigator.spec.ts"
     ],
     "completed_requirements": ["R001", "R002", "R003", "R004"],
     "pending_requirements": [],
     "decisions": [
-      "Use a unified case-owned Analysis and Rough Work workspace",
-      "Use native BlockNote packages in production through a restricted safe schema",
-      "Embed documents in the case record and keep editor history separate from graph history",
+      "F024 remains accepted and committed at 00e3614",
+      "Prototype @ and /event insertion in isolation before production integration",
+      "Insert editable snapshots with synthetic current-case data; no live references",
       "Preserve both F003 stashes and deferred Chrome DevTools MCP work",
-      "Global Ivory Light and Charcoal Dark theme implementation is the next approved product task; it is not started",
-      "Persistent Node REPL plus Playwright experiment is a separate proposed tooling task and is not authorized"
+      "Global Ivory Light and Charcoal Dark theme implementation remains the next approved product task; it is not started",
+      "Persistent Node REPL plus Playwright experiment remains proposed tooling work and is not authorized"
     ],
     "blockers": [
       "Analysis chunk remains material: approximately 1.03 MB uncompressed / 315 KB gzip",
       "Media/file blocks remain intentionally unsupported",
-      "Global theming is the next approved product task",
+      "User feature-level practical acceptance recorded; no individual manual results inferred",
+      "Global theming remains the next approved product task after this prototype decision",
       "Persistent Node REPL plus Playwright remains proposed tooling work, not authorized"
     ],
     "latest_usage": {
@@ -696,7 +704,7 @@
       "allowance_recommendation": "continue approved tasks",
       "recommendation": "checkpoint: finish the safe operation; continue approved tasks"
     },
-    "next_action": "No further F024 work; begin the separately approved global theme task only after this commit. Keep the Node REPL/Playwright experiment proposed and unstarted.",
+    "next_action": "No further insertion work; recover from this checkpoint and begin only a separately authorized task.",
     "updated_at": "2026-12-19T22:00:00Z"
   },
   "history": []

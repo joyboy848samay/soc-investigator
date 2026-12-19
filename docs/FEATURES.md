@@ -92,6 +92,14 @@ The approved direction supersedes separate notebook, hypotheses and findings pro
 
 The next approved product task is implementation of the global Ivory Light and Charcoal Dark themes. A persistent Node REPL plus Playwright browser experiment is recorded separately as proposed tooling work only; it is not an approved implementation task.
 
+## Investigation Analysis data insertion prototype — design review pending
+
+An isolated prototype at `/tmp/soc-investigator-blocknote-prototype/` explores case-specific `@` property insertion and `/event` structured event snapshots in both Analysis and Rough Work. It uses synthetic events and local browser storage only. Production integration is not authorized until the prototype receives explicit design approval.
+
+The current revision uses value-first inline autocomplete: values are deduplicated across current-case events, ranked exact/prefix/substring, and shown with property/event context. Structured insertion has dedicated event and property search fields with immediate filtering and preserved selections. The prototype remains design-review pending.
+
+The prototype design was explicitly approved for production integration. The production implementation remains engineering-verified and awaits practical acceptance; it uses current case snapshot events and does not change the database schema.
+
 ## Definition of completion
 
 Version 1 is complete when:

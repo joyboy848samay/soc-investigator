@@ -1,71 +1,48 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BlockNoteSchema, defaultBlockSpecs, type PartialBlock } from '@blocknote/core'
 import { BlockNoteView } from '@blocknote/mantine'
 import { useCreateBlockNote } from '@blocknote/react'
 import type { Graph } from '../../application/graph'
-import type { InvestigationDocumentBlock, InvestigationDocuments } from '../../domain/model'
+import type { InvestigationDocumentBlock, InvestigationDocuments, InvestigationNode } from '../../domain/model'
 import { validateDocuments } from '../../domain/validation'
 import type { DocumentKind } from './types'
+import { buildInsertionEvents, filterInsertionEvents, filterInsertionProperties, rankValueSuggestions, type InsertionEvent, type InsertionProperty, type ValueSuggestion } from './insertion'
 import '@blocknote/core/fonts/inter.css'
 import '@blocknote/mantine/style.css'
 
-const safeBlockSpecs = {
-  paragraph: defaultBlockSpecs.paragraph,
-  heading: defaultBlockSpecs.heading,
-  bulletListItem: defaultBlockSpecs.bulletListItem,
-  numberedListItem: defaultBlockSpecs.numberedListItem,
-  checkListItem: defaultBlockSpecs.checkListItem,
-  quote: defaultBlockSpecs.quote,
-  codeBlock: defaultBlockSpecs.codeBlock,
-  table: defaultBlockSpecs.table,
-  toggleListItem: defaultBlockSpecs.toggleListItem,
-}
+const safeBlockSpecs = { paragraph: defaultBlockSpecs.paragraph, heading: defaultBlockSpecs.heading, bulletListItem: defaultBlockSpecs.bulletListItem, numberedListItem: defaultBlockSpecs.numberedListItem, checkListItem: defaultBlockSpecs.checkListItem, quote: defaultBlockSpecs.quote, codeBlock: defaultBlockSpecs.codeBlock, table: defaultBlockSpecs.table, toggleListItem: defaultBlockSpecs.toggleListItem }
 const schema = BlockNoteSchema.create({ blockSpecs: safeBlockSpecs })
+type MenuState =
+  | { type: 'mention'; query: string; suggestions: ValueSuggestion[]; highlighted: number }
+  | { type: 'event'; eventQuery: string; propertyQuery: string; step: 'events' | 'properties'; event?: InsertionEvent; selected: string[]; format: 'table' | 'pairs' | 'list' }
 
-interface Props {
-  graph: Graph
-  documents: InvestigationDocuments
-  kind: DocumentKind
+interface Props { graph: Graph; documents: InvestigationDocuments; kind: DocumentKind; nodes: InvestigationNode[] }
+
+function blockText(block: PartialBlock) { return typeof block.content === 'string' ? block.content : Array.isArray(block.content) ? block.content.map(item => typeof item === 'string' ? item : 'text' in item ? item.text : '').join('') : '' }
+function snapshotBlocks(event: InsertionEvent, properties: InsertionProperty[], format: 'table' | 'pairs' | 'list'): PartialBlock[] {
+  const selected = properties.length ? properties : event.properties
+  if (format === 'table') return [{ type: 'table', content: { type: 'tableContent', rows: [{ cells: ['Property', 'Value'] }, ...selected.map(property => ({ cells: [property.label, property.value || '(empty)'] }))] } } as unknown as PartialBlock]
+  if (format === 'pairs') return [{ type: 'paragraph', content: `${event.name} · ${event.time}` }, ...selected.map(property => ({ type: 'paragraph' as const, content: `${property.label}: ${property.value || '(empty)'}` }))]
+  return [{ type: 'paragraph', content: `${event.name} · ${event.time}` }, ...selected.map(property => ({ type: 'bulletListItem' as const, content: `${property.label}: ${property.value || '(empty)'}` }))]
+}
+function SearchField({ value, placeholder, onChange, autoFocus }: { value: string; placeholder: string; onChange: (value: string) => void; autoFocus?: boolean }) { return <label className="analysis-insertion-search"><span aria-hidden="true">⌕</span><input autoFocus={autoFocus} value={value} placeholder={placeholder} onChange={event => onChange(event.target.value)} /></label> }
+
+function SuggestionMenu({ state, events, onState, onCancel, onInline, onStructured }: { state: MenuState; events: InsertionEvent[]; onState: (state: MenuState) => void; onCancel: () => void; onInline: (value: string) => void; onStructured: (event: InsertionEvent, properties: InsertionProperty[], format: 'table' | 'pairs' | 'list') => void }) {
+  if (state.type === 'mention') return <div className="analysis-insertion-popover analysis-inline-menu" role="listbox" aria-label="Property value suggestions"><div className="analysis-insertion-head"><div><strong>Insert property value</strong><span>{state.query ? `Matching values · ${state.query}` : 'Search values in this case'}</span></div><button className="analysis-insertion-close" onClick={onCancel} aria-label="Cancel">×</button></div><div className="analysis-value-results">{state.suggestions.length ? state.suggestions.map((suggestion, index) => <button className={index === state.highlighted ? 'analysis-value-result highlighted' : 'analysis-value-result'} key={suggestion.value} onMouseDown={event => event.preventDefault()} onClick={() => onInline(suggestion.value)}><strong>{suggestion.value}</strong><small>{suggestion.properties.join(', ')} · {suggestion.events.length} associated event{suggestion.events.length === 1 ? '' : 's'}</small></button>) : <div className="analysis-insertion-empty">No property values match this search.</div>}</div><div className="analysis-insertion-foot">↑↓ navigate · Tab or Enter insert · Esc cancel</div></div>
+  const filteredEvents = filterInsertionEvents(events, state.eventQuery); const properties = state.event?.properties ?? []; const visibleProperties = filterInsertionProperties(properties, state.propertyQuery); const selectedProperties = properties.filter(property => state.selected.includes(property.id));
+  const preview = state.event ? state.format === 'table' ? `${state.event.name} · ${state.event.time}\n${selectedProperties.map(property => `${property.label}: ${property.value || '(empty)'}`).join('\n')}` : snapshotBlocks(state.event, selectedProperties, state.format).map(blockText).filter(Boolean).join('\n') : ''
+  return <div className="analysis-insertion-popover analysis-event-menu" role="dialog" aria-label="Insert event snapshot"><div className="analysis-insertion-head"><div><strong>Insert event snapshot</strong><span>{state.step === 'events' ? 'Find an event or property evidence' : state.event?.name}</span></div><button className="analysis-insertion-close" onClick={onCancel} aria-label="Cancel">×</button></div>{state.step === 'events' ? <><SearchField value={state.eventQuery} placeholder="Search events, properties or values" autoFocus onChange={eventQuery => onState({ ...state, eventQuery })} /><div className="analysis-insertion-hint">Searches event names, property names and values</div><div className="analysis-insertion-event-results">{filteredEvents.length ? filteredEvents.map(event => <button className="analysis-insertion-event-result" key={event.id} onMouseDown={mouseEvent => mouseEvent.preventDefault()} onClick={() => onState({ ...state, step: 'properties', event, propertyQuery: '', selected: event.properties.map(property => property.id) })}><span><b>{event.name}</b><small>{event.kind} · {event.time} · {event.properties.length} properties</small><em>{event.properties.slice(0, 2).map(property => `${property.label}: ${property.value || '(empty)'}`).join(' · ')}</em></span><span className="analysis-insertion-chevron">›</span></button>) : <div className="analysis-insertion-empty">No matching events or properties in this case.</div>}</div></> : <><div className="analysis-insertion-selected-event"><span className="analysis-insertion-event-mark">{state.event?.kind.slice(0, 1)}</span><span><b>{state.event?.name}</b><small>{state.event?.kind} · {state.event?.time} · editable snapshot</small></span><button onClick={() => onState({ ...state, step: 'events', event: undefined, selected: [], propertyQuery: '' })}>Change</button></div><SearchField value={state.propertyQuery} placeholder="Search this event's properties" onChange={propertyQuery => onState({ ...state, propertyQuery })} /><div className="analysis-insertion-property-list"><div className="analysis-insertion-selection-actions"><button onClick={() => onState({ ...state, selected: properties.map(property => property.id) })}>Select all</button><button onClick={() => onState({ ...state, selected: [] })}>Clear</button><span>{state.selected.length} of {properties.length} selected</span></div>{visibleProperties.map(property => <label className="analysis-insertion-property-row" key={property.id}><input type="checkbox" checked={state.selected.includes(property.id)} onChange={() => onState({ ...state, selected: state.selected.includes(property.id) ? state.selected.filter(id => id !== property.id) : [...state.selected, property.id] })} /><span>{property.label}</span><code>{property.value || '(empty)'}</code></label>)}{!visibleProperties.length && <div className="analysis-insertion-empty">No properties match this search.</div>}</div><div className="analysis-insertion-format"><span>Output</span>{(['table', 'pairs', 'list'] as const).map(format => <button key={format} className={state.format === format ? 'selected' : ''} onClick={() => onState({ ...state, format })}>{format === 'pairs' ? 'Key-value' : format[0].toUpperCase() + format.slice(1)}</button>)}</div><div className="analysis-insertion-preview"><span>Preview</span><pre>{preview || 'Select at least one property'}</pre></div><button className="analysis-insertion-confirm" disabled={!state.selected.length} onClick={() => onStructured(state.event!, selectedProperties, state.format)}>Insert editable snapshot</button></>}</div>
 }
 
-export function BlockNoteEditor({ graph, documents, kind }: Props) {
-  const initial = documents[kind] as PartialBlock[]
-  const editor = useCreateBlockNote({ schema, initialContent: initial })
-  const pending = useRef<InvestigationDocuments | undefined>(undefined)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const latest = useRef(documents)
-  const [saveError, setSaveError] = useState<string>()
-
-  const flush = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = undefined
-    const next = pending.current
-    pending.current = undefined
-    if (!next) return
-    try {
-      validateDocuments(next)
-      if (!graph.documents(next)) throw new Error('The document could not be queued for saving.')
-      setSaveError(undefined)
-    } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'The document could not be saved.')
-    }
-  }, [graph])
-
+export function BlockNoteEditor({ graph, documents, kind, nodes }: Props) {
+  const editor = useCreateBlockNote({ schema, initialContent: documents[kind] as PartialBlock[] }); const events = useMemo(() => buildInsertionEvents(nodes), [nodes]); const pending = useRef<InvestigationDocuments | undefined>(undefined); const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); const latest = useRef(documents); const [saveError, setSaveError] = useState<string>(); const [menu, setMenu] = useState<MenuState | null>(null)
+  const flush = useCallback(() => { if (timer.current) clearTimeout(timer.current); timer.current = undefined; const next = pending.current; pending.current = undefined; if (!next) return; try { validateDocuments(next); if (!graph.documents(next)) throw new Error('The document could not be queued for saving.'); setSaveError(undefined) } catch (error) { setSaveError(error instanceof Error ? error.message : 'The document could not be saved.') } }, [graph])
   useEffect(() => () => flush(), [flush])
-
-  const onChange = useCallback(() => {
-    const next = { ...latest.current, [kind]: editor.document as InvestigationDocumentBlock[] }
-    latest.current = next
-    pending.current = next
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(flush, 450)
-  }, [editor, flush, kind])
-
-  return <div className="analysis-editor-shell">
-    <BlockNoteView editor={editor} theme="light" onChange={onChange} />
-    <div className="analysis-editor-footer">
-      <span>{saveError ? <span role="alert">{saveError} Your draft remains in the editor.</span> : 'Saved through the local workspace'}</span>
-      <span>Native editor history · type / for commands · Cmd/Ctrl+Z to undo</span>
-    </div>
-  </div>
+  const onChange = useCallback(() => { const next = { ...latest.current, [kind]: editor.document as InvestigationDocumentBlock[] }; latest.current = next; pending.current = next; if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(flush, 450); const text = blockText(editor.getTextCursorPosition().block as PartialBlock); const slash = text.match(/\/event$/i); const mention = text.match(/@([\w.-]*)$/); if (slash) setMenu(current => current?.type === 'event' ? current : { type: 'event', eventQuery: '', propertyQuery: '', step: 'events', selected: [], format: 'table' }); else if (mention) setMenu({ type: 'mention', query: mention[1], suggestions: rankValueSuggestions(events, mention[1]), highlighted: 0 }); else setMenu(null) }, [editor, events, flush, kind])
+  const removeTrigger = useCallback((length: number) => { const cursor = editor._tiptapEditor.state.selection.from; editor.transact((transaction: any) => transaction.delete(Math.max(1, cursor - length), cursor)) }, [editor])
+  const cancel = useCallback(() => { setMenu(null); editor._tiptapEditor.view.focus() }, [editor])
+  const insertInline = useCallback((value: string) => { const text = blockText(editor.getTextCursorPosition().block as PartialBlock); const match = text.match(/@([\w.-]*)$/); if (match) removeTrigger(match[0].length); editor.insertInlineContent(value, { updateSelection: true }); setMenu(null) }, [editor, removeTrigger])
+  const insertStructured = useCallback((event: InsertionEvent, properties: InsertionProperty[], format: 'table' | 'pairs' | 'list') => { const cursorBlock = editor.getTextCursorPosition().block; if (/\/event$/i.test(blockText(cursorBlock as PartialBlock))) removeTrigger(6); editor.insertBlocks(snapshotBlocks(event, properties, format) as any, cursorBlock, 'after'); setMenu(null) }, [editor, removeTrigger])
+  const onKeyDown = (event: React.KeyboardEvent) => { if (!menu) return; const target = event.target as HTMLElement; if (event.key === 'Escape') { event.preventDefault(); cancel() } else if (menu.type === 'mention' && target.isContentEditable) { if (event.key === 'ArrowDown' && menu.suggestions.length) { event.preventDefault(); setMenu({ ...menu, highlighted: (menu.highlighted + 1) % menu.suggestions.length }) } else if (event.key === 'ArrowUp' && menu.suggestions.length) { event.preventDefault(); setMenu({ ...menu, highlighted: (menu.highlighted - 1 + menu.suggestions.length) % menu.suggestions.length }) } else if ((event.key === 'Enter' || event.key === 'Tab') && menu.suggestions[menu.highlighted]) { event.preventDefault(); insertInline(menu.suggestions[menu.highlighted].value) } } }
+  return <div className="analysis-editor-shell" onKeyDown={onKeyDown}><BlockNoteView editor={editor} theme="light" onChange={onChange} /><div className="analysis-editor-footer"><span>{saveError ? <span role="alert">{saveError} Your draft remains in the editor.</span> : 'Saved through the local workspace'}</span><span>Native editor history · @ values · /event snapshots</span></div>{menu && <SuggestionMenu state={menu} events={events} onState={setMenu} onCancel={cancel} onInline={insertInline} onStructured={insertStructured} />}</div>
 }

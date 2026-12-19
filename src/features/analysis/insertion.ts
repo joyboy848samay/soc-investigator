@@ -1,0 +1,76 @@
+import type { InvestigationNode, PropertyValue } from '../../domain/model'
+
+export interface InsertionProperty {
+  id: string
+  label: string
+  value: string
+}
+
+export interface InsertionEvent {
+  id: string
+  name: string
+  kind: string
+  time: string
+  properties: InsertionProperty[]
+}
+
+export interface ValueSuggestion {
+  value: string
+  properties: string[]
+  events: string[]
+  rank: number
+}
+
+function displayValue(value: PropertyValue) {
+  if (value === null) return ''
+  return String(value)
+}
+
+function displayTime(node: InvestigationNode) {
+  return node.eventTime.kind === 'unknown' ? 'Time unknown' : new Date(node.eventTime.utcMs).toISOString()
+}
+
+export function buildInsertionEvents(nodes: InvestigationNode[]): InsertionEvent[] {
+  return nodes.map(node => ({
+    id: node.id,
+    name: node.title,
+    kind: node.eventType || 'Event',
+    time: displayTime(node),
+    properties: node.properties.map(property => ({
+      id: property.id,
+      label: property.name,
+      value: displayValue(property.value),
+    })),
+  }))
+}
+
+export function rankValueSuggestions(events: InsertionEvent[], query: string, limit = 12): ValueSuggestion[] {
+  const lower = query.toLowerCase()
+  const values = new Map<string, ValueSuggestion>()
+  for (const event of events) {
+    for (const property of event.properties) {
+      if (!property.value || !property.value.toLowerCase().includes(lower)) continue
+      const propertyLower = property.value.toLowerCase()
+      const rank = propertyLower === lower ? 0 : propertyLower.startsWith(lower) ? 1 : 2
+      const suggestion = values.get(property.value) ?? { value: property.value, properties: [], events: [], rank }
+      if (!suggestion.properties.includes(property.label)) suggestion.properties.push(property.label)
+      if (!suggestion.events.includes(event.name)) suggestion.events.push(event.name)
+      suggestion.rank = Math.min(suggestion.rank, rank)
+      values.set(property.value, suggestion)
+    }
+  }
+  return [...values.values()]
+    .sort((left, right) => left.rank - right.rank || left.value.localeCompare(right.value))
+    .slice(0, limit)
+}
+
+export function filterInsertionEvents(events: InsertionEvent[], query: string) {
+  const lower = query.toLowerCase()
+  return events.filter(event => [event.name, event.kind, ...event.properties.flatMap(property => [property.label, property.value])]
+    .join(' ').toLowerCase().includes(lower))
+}
+
+export function filterInsertionProperties(properties: InsertionProperty[], query: string) {
+  const lower = query.toLowerCase()
+  return properties.filter(property => `${property.label} ${property.value}`.toLowerCase().includes(lower))
+}

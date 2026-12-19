@@ -332,3 +332,10 @@ The canvas toolbar includes a compact `Checklist` button showing completed/total
 - Editor: `src/features/analysis/BlockNoteEditor.tsx` renders native BlockNote formatting, slash menu, side menu, block movement, tables and code blocks. `BlockNoteView` is the only editing surface; no custom rich-text controls are added.
 - State and persistence: two editor instances are kept mounted and visibility toggles on tab selection. Native editor state is local to each mounted instance; debounced document changes route to `Graph.documents`, then the existing revision-checked repository commit. Native editor undo/redo is separate from graph undo/redo and document patches do not create graph history entries.
 - Boundaries: the safe BlockNote schema excludes image/file/audio/video blocks and external uploads. Content is validated as bounded JSON before persistence. Invalid save attempts leave the editor draft visible and show an error. The page uses the existing workspace lock, save status and conflict handling.
+
+### Investigation Analysis insertion menus
+
+- `BlockNoteEditor.tsx` derives current-case events from the `nodes` prop through `insertion.ts`; it does not query persistence per keystroke.
+- Typing `@` opens `.analysis-inline-menu`, which ranks deduplicated property values and shows property labels plus associated-event count. Arrow keys, Tab, Enter, Escape and mouse selection are handled only while the menu is active.
+- Typing `/event` opens `.analysis-event-menu` with `Search events, properties or values`; event rows show event type/time and sample properties. Selecting an event reveals `Search this event's properties`, Select all/Clear, format controls, preview and `Insert editable snapshot`.
+- The popovers are scoped in `Analysis.css`, anchored within the editor shell, internally scrollable and overflow-safe. Inserted content is ordinary text or native paragraph/list/table blocks; it is not linked to the source event.
