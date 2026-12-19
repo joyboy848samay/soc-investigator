@@ -1,7 +1,7 @@
 import type { WorkspaceData } from '../domain/backup'
 import type {
   AnalystConclusion, Attachment, EvidenceReference, InvestigationCase, InvestigationChecklistTask, InvestigationNode, NodeTemplate, PresentationSelection,
-  PropertyDefinition, Relationship, Viewport, InvestigationDocuments,
+  PropertyDefinition, Relationship, Viewport, InvestigationDocuments, QueryLibraryRecord, RecordMetadata,
 } from '../domain/model'
 
 export class RevisionConflictError extends Error {}
@@ -76,4 +76,10 @@ export interface InvestigationRepositories {
   presentation: { get(caseId: string): Promise<PresentationSelection>; update(caseId: string, expectedRevision: number, record: PresentationSelection): Promise<InvestigationCase> }
   propertyDefinitions: LibraryRepository<PropertyDefinition>
   nodeTemplates: LibraryRepository<NodeTemplate>
+  queryLibrary: RevisionedLibraryRepository<QueryLibraryRecord>
+}
+
+export interface RevisionedLibraryRepository<T extends RecordMetadata & { revision: number }> extends LibraryRepository<T> {
+  update(record: T): Promise<T>
+  delete(id: string, expectedRevision?: number): Promise<void>
 }

@@ -40,7 +40,7 @@ export function Extract({ node, definitions, graph, close }: {
         <input type="checkbox" aria-label={'Include ' + row.name} checked={row.selected} onChange={e => edit({ selected: e.target.checked })}/>
         <input aria-label="Extracted name" value={row.name} onChange={e => edit({ name: e.target.value })}/>
         <select aria-label="Extracted type" value={row.dataType} onChange={e => edit({ dataType: e.target.value as DataType })}>
-          {dataTypes.filter(t => t !== 'evidenceRef').map(t => <option key={t}>{t}</option>)}</select></div>
+          {dataTypes.filter(t => t !== 'evidenceRef' && t !== 'query').map(t => <option key={t}>{t}</option>)}</select></div>
         {node.properties.some(p => p.name.trim().toLowerCase() === row.name.trim().toLowerCase()) &&
           <small>A field already uses this name. Rename it here or leave it unchecked.</small>}
         <pre>{row.raw}</pre></div>

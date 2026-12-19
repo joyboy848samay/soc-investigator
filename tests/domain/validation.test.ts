@@ -33,6 +33,16 @@ describe('Investigation domain', () => {
     expect(validPropertyValue('text', ['one'])).toBe(false)
   })
 
+  it('validates structured Query values without coercing drafts', () => {
+    expect(validPropertyValue('query', null)).toBe(true)
+    expect(validPropertyValue('query', { language: 'AQL', customLanguage: '', text: 'FROM events' })).toBe(true)
+    expect(validPropertyValue('query', { language: 'Other', customLanguage: 'XQL', text: 'dataset = xdr_data' })).toBe(true)
+    expect(validPropertyValue('query', { language: 'Other', customLanguage: '', text: 'dataset = xdr_data' })).toBe(false)
+    expect(validPropertyValue('query', { language: 'SPL', customLanguage: '', text: '   ' })).toBe(false)
+    expect(validPropertyValue('query', { language: 'NOPE', customLanguage: '', text: 'query' })).toBe(false)
+    expect(validPropertyValue('query', { language: 'KQL', customLanguage: '', text: 'x'.repeat(100001) })).toBe(false)
+  })
+
   it('rejects invalid role/type pairs, unsupported persisted fields and time ranges', () => {
     const node = createNode(caseId, position, { kind: 'manual', title: 'Alert' }, now, id)
     const property: PropertyInstance = {
@@ -42,6 +52,8 @@ describe('Investigation domain', () => {
     expect(() => validateNode({ ...node, properties: [{ ...property, dataType: 'boolean', value: false }] }))
       .toThrow('Invalid node')
     expect(() => validateNode({ ...node, properties: [{ ...property, ioc: { markedAt: now } }] }))
+      .toThrow('Invalid IOC marker')
+    expect(() => validateNode({ ...node, properties: [{ ...property, name: 'Hunt', dataType: 'query', semanticRole: 'attribute', value: { language: 'KQL', customLanguage: '', text: 'DeviceProcessEvents' }, ioc: { markedAt: now } }] }))
       .toThrow('Invalid IOC marker')
     expect(() => validateNode({ ...node, properties: [property, property] })).toThrow('Duplicate property ID')
     expect(() => validateNode({ ...node, selected: true })).toThrow('Invalid node')

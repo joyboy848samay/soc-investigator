@@ -1,9 +1,10 @@
-import type { InvestigationNode, PropertyValue } from '../../domain/model'
+import { propertyValueLabel, type InvestigationNode, type PropertyValue } from '../../domain/model'
 
 export interface InsertionProperty {
   id: string
   label: string
   value: string
+  dataType: string
 }
 
 export interface InsertionEvent {
@@ -22,8 +23,7 @@ export interface ValueSuggestion {
 }
 
 function displayValue(value: PropertyValue) {
-  if (value === null) return ''
-  return String(value)
+  return value === null ? '' : propertyValueLabel(value)
 }
 
 function displayTime(node: InvestigationNode) {
@@ -40,6 +40,7 @@ export function buildInsertionEvents(nodes: InvestigationNode[]): InsertionEvent
       id: property.id,
       label: property.name,
       value: displayValue(property.value),
+      dataType: property.dataType,
     })),
   }))
 }
@@ -49,6 +50,7 @@ export function rankValueSuggestions(events: InsertionEvent[], query: string, li
   const values = new Map<string, ValueSuggestion>()
   for (const event of events) {
     for (const property of event.properties) {
+      if (property.dataType === 'query') continue
       if (!property.value || !property.value.toLowerCase().includes(lower)) continue
       const propertyLower = property.value.toLowerCase()
       const rank = propertyLower === lower ? 0 : propertyLower.startsWith(lower) ? 1 : 2

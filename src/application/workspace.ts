@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla'
 import { createGraph, type Graph } from './graph'
-import type { InvestigationCase, NodeTemplate, PropertyDefinition } from '../domain/model'
+import type { InvestigationCase, NodeTemplate, PropertyDefinition, QueryLibraryRecord } from '../domain/model'
 import { RevisionConflictError, type CaseDetails, type CaseSnapshot, type InvestigationRepositories } from './ports'
 import type { ScenarioId } from '../devtools/scenarios'
 import type { AnalystConclusion } from '../domain/model'
@@ -11,7 +11,7 @@ type Session = (run: (repositories: InvestigationRepositories) => Promise<void>)
 type Phase = 'exporting' | 'draft' | 'initializing' | 'loading' | 'ready' | 'opening' | 'saving' | 'saved' | 'failed' | 'blocked'
 
 export type OutputPage = 'IOC collection' | 'Observations' | 'Significant events' | 'Attachments' | 'Timeline'
-export type Page = OutputPage | 'Investigation Analysis' | 'Property library' | 'Node templates' | 'Backup and settings' | 'Developer Tools'
+export type Page = OutputPage | 'Investigation Analysis' | 'Property library' | 'Node templates' | 'Query Library' | 'Backup and settings' | 'Developer Tools'
 
 interface Workspace {
   page?: Page
@@ -23,6 +23,7 @@ interface Workspace {
   graph?: Graph
   templates: NodeTemplate[]
   definitions: PropertyDefinition[]
+  queryLibrary: QueryLibraryRecord[]
   dashboard: boolean
   error?: string
   warning?: string
@@ -34,7 +35,7 @@ interface Preference {
   write(id?: string): void
 }
 
-const initial: Workspace = { phase: 'initializing', templates: [], definitions: [], cases: [], counts: {}, dashboard: true }
+const initial: Workspace = { phase: 'initializing', templates: [], definitions: [], queryLibrary: [], cases: [], counts: {}, dashboard: true }
 
 export function createWorkspace(session: Session, preference: Preference, startupError: (error: unknown) => string) {
   const store = createStore<Workspace>(() => initial)
@@ -110,8 +111,8 @@ export function createWorkspace(session: Session, preference: Preference, startu
           } catch {
             setState({ warning: 'Could not read the last open case preference.' })
           }
-          const [cases, definitions, templates] = await Promise.all([
-            repo.cases.list(), repo.propertyDefinitions.list(), repo.nodeTemplates.list(),
+          const [cases, definitions, templates, queryLibrary] = await Promise.all([
+            repo.cases.list(), repo.propertyDefinitions.list(), repo.nodeTemplates.list(), repo.queryLibrary.list(),
           ])
           const [active, counts] = await Promise.all([
             cases.some(item => item.id === lastId) && lastId ? repo.cases.load(lastId) : undefined,
@@ -120,7 +121,7 @@ export function createWorkspace(session: Session, preference: Preference, startu
           if (current !== generation) return
           if (lastId && !active) remember()
           repositories = repo
-          setState({ phase: 'ready', cases, definitions, templates, graph: attach(repo, active), counts: Object.fromEntries(counts), active, dashboard: !active })
+          setState({ phase: 'ready', cases, definitions, templates, queryLibrary, graph: attach(repo, active), counts: Object.fromEntries(counts), active, dashboard: !active })
           await closed
         })
       } catch (error) {
@@ -295,6 +296,15 @@ export function createWorkspace(session: Session, preference: Preference, startu
     })
   }
 
+  function query(item: QueryLibraryRecord, action: 'create' | 'update' | 'delete') {
+    return command('saving', async repo => {
+      const remaining = getState().queryLibrary.filter(record => record.id !== item.id)
+      if (action === 'delete') await repo.queryLibrary.delete(item.id, item.revision)
+      else remaining.unshift(await repo.queryLibrary[action](item))
+      return { queryLibrary: remaining }
+    })
+  }
+
   async function exportBackup() {
     const repo = repositories
     const { graph, conflict } = getState()
@@ -328,7 +338,7 @@ export function createWorkspace(session: Session, preference: Preference, startu
       const counts = Object.fromEntries(data.cases.map(item => [item.id, 0]))
       for (const node of data.nodes) counts[node.caseId]++
       return {
-        counts, cases: data.cases.sort((a, b) => b.updatedAt - a.updatedAt),
+        counts, cases: data.cases.sort((a, b) => b.updatedAt - a.updatedAt), queryLibrary: data.queryLibrary ?? getState().queryLibrary,
         active: undefined, dashboard: true, definitions: data.propertyDefinitions, templates: data.nodeTemplates,
       }
     })
@@ -369,7 +379,7 @@ export function createWorkspace(session: Session, preference: Preference, startu
   return {
     store, start, stop, open, reloadActive, save, saveConclusion, remove, navigate, dismissError, visit, focus,
     eventTypes: () => repositories?.eventTypes() ?? Promise.resolve([]),
-    definition, template, exportBackup, restoreBackup, generateScenario,
+    definition, template, query, exportBackup, restoreBackup, generateScenario,
   }
 }
 

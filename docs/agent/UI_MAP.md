@@ -42,10 +42,10 @@ See [CODEBASE_MAP.md](CODEBASE_MAP.md) for source responsibilities and [FEATURE_
 ### Navigation buttons
 
 - Location: `Sidebar` in `src/App.tsx`; layout in `src/App.css`.
-- Buttons: Cases, Investigation, IOC collection, Observations, Significant events, Attachments, Property library, Node templates, Backup and settings.
+- Buttons: Cases, Investigation, Investigation Analysis, IOC collection, Observations, Significant events, Attachments, Property library, Node templates, Query Library, Backup and settings.
 - Handler: Cases/Investigation call `workspace.navigate(cases)`; all other buttons call `workspace.visit(label)`.
 - State affected: workspace `dashboard`, `page`, `focusId`.
-- Availability: all require `enabled`; output buttons additionally require `active`; library and backup remain case-independent.
+- Availability: all require `enabled`; output buttons additionally require `active`; property/template/Query Library and backup remain case-independent.
 - Active state: `aria-current` compares button label with derived `current`.
 - Disabled explanation: shell status message identifies loading/opening/saving/exporting/draft, graph save error, or conflict. Output tabs still additionally require an active case.
 
@@ -299,6 +299,10 @@ The canvas toolbar includes a compact `Checklist` button showing completed/total
 - Flow: choose file → `readLocalFile` → `parseBackup` → preview counts → Replace workspace → `workspace.restoreBackup`.
 - Conditions: input/buttons disabled while reading/saving/exporting; confirmation warns replacement is destructive; Cancel clears preview/error and dismisses workspace error.
 
+### Query Library backup semantics
+
+Version-5 backups include global Query Library records. Restoring versions 1–4 preserves the existing library because those backups have no library section; invalid version-5 records fail before the atomic transaction.
+
 ## Shared dialogs and controls
 
 ### `Dialog`
@@ -339,3 +343,45 @@ The canvas toolbar includes a compact `Checklist` button showing completed/total
 - Typing `@` opens `.analysis-inline-menu`, which ranks deduplicated property values and shows property labels plus associated-event count. Arrow keys, Tab, Enter, Escape and mouse selection are handled only while the menu is active.
 - Typing `/event` opens `.analysis-event-menu` with `Search events, properties or values`; event rows show event type/time and sample properties. Selecting an event reveals `Search this event's properties`, Select all/Clear, format controls, preview and `Insert editable snapshot`.
 - The popovers are scoped in `Analysis.css`, anchored within the editor shell, internally scrollable and overflow-safe. Inserted content is ordinary text or native paragraph/list/table blocks; it is not linked to the source event.
+
+### Global Query Library prototype (F025 Stage 2)
+
+- **Prototype:** `/tmp/soc-investigator-query-library-prototype/src/main.tsx` and `src/styles.css`; this is not production UI.
+- **Layout:** `.library-layout` contains `.collection-pane` with search, language/category/tag filters and `.query-list`, alongside `.detail-pane` with read-mode or edit-mode query details.
+- **Interactions:** `+ New query` opens the detail form; collection rows select a query; `Edit query`, `Save query`, `Cancel`, `Duplicate`, `Copy query` and `Copy text` are local prototype actions. The prototype supports keyboard-focusable native controls and responsive stacking below 680px.
+- **State boundary:** `queries` is global prototype state persisted under `soc-investigator-query-library-prototype-v1` in localStorage. It is deliberately separate from synthetic case data and from Stage 1 case-owned Query properties.
+- **Future integration boundary:** The production page is documented below. Library-to-event exchange and `/query` insertion are not present.
+
+### Global Query Library production page (F025 Stage 2)
+
+- **Location:** `src/features/QueryLibrary.tsx`, reached from the `Query Library` sidebar button in `src/App.tsx`; styles are scoped under `.query-library-*` in `src/App.css`.
+- **Visibility:** Global page; it is enabled with no active case. It reads `workspace.store.queryLibrary` and does not read or mutate the active graph.
+- **Collection pane:** `.query-collection` contains the `Search Query Library` searchbox, language/category/tag selects, clear filters control and `.query-list-row` records. Search spans name, description, category, language, custom language, query text and tags.
+- **Detail pane:** `.query-detail` displays description, category, tags and a bounded monospace `.query-read-panel`. Copy, duplicate, edit and delete controls are in `.query-detail-actions`.
+- **Dialog:** `QueryDialog` handles create/edit/delete, standard and custom languages, metadata, tags and multiline literal text. Cancel closes the draft without persistence; delete requires the dialog confirmation action.
+- **Persistence boundary:** `workspace.query` calls the validated `queryLibrary` repository. Records have a revision; update/delete reject stale revisions. Database schema v5 adds the global store. Case deletion does not touch it.
+- **Responsive behavior:** The two panes stack below 680px; query text wraps and scrolls internally. Browser regression captures desktop and narrow screenshots and checks document width containment.
+
+### Library exchange prototype (F025 Stage 3)
+
+- **Location:** `/tmp/soc-investigator-query-exchange-prototype/src/main.tsx` and `src/styles.css`; not production UI.
+- **Save path:** Each synthetic Query property has `Save to Library`; the action opens `Save to Query Library` with name, language/custom language, category, description, tags and multiline text prefilled. Cancel discards the draft; validation feedback remains in the dialog; save prepends an independent synthetic library record.
+- **Insert path:** `Insert from Library` opens a two-pane dialog with `Search library queries`, matching name/metadata/language/text, selectable records and a readable literal preview. `Insert editable snapshot` adds a new Query property to the event; cancel leaves both collections unchanged.
+- **Boundaries:** Dialog state, drafts and notices are transient prototype state. No synchronized references, persistence, store, revision command or case mutation exists. The prototype intentionally demonstrates the UI contract and snapshot semantics before production integration.
+- **Responsive behavior:** The picker stacks on narrow windows, query text wraps within bounded previews, and the review path should include long values and narrow layout containment.
+
+### Library exchange production integration (F025 Stage 3)
+
+- **Save control:** `src/features/canvas/NodeEditor.tsx` renders `Save to Library` for committed Query property rows. `saveQuery` copies the property name and structured value into a draft; `QueryLibraryDialog` in `src/features/QueryLibrary.tsx` exposes editable name, language/custom language, description, category, tags and multiline text.
+- **Save handler:** `QueryLibraryDialog.submit` validates with `validateQueryLibraryRecord` and calls `workspace.query(item, 'create')`. The repository creates a new stable-ID record, so duplicate names remain separate. The source property is untouched and no graph history entry is created. Dialog errors remain visible; success is reported in the Event Editor status line.
+- **Insert control:** The Properties toolbar in `NodeEditor.tsx` renders `Insert from Library`. `QueryLibraryPicker` searches the current `workspace.store.queryLibrary` collection across name, metadata, language, tags and text, shows language/category/description and a bounded literal preview, and disables insertion if the selected record disappears while open.
+- **Insert handler:** `insertQuery` clones the selected `QueryValue`, creates a fresh property identity using the library name, and routes it through `graph.property`. This preserves the active case, graph revision protection and event undo/redo. The library record remains independent; deletion or later edits do not update the event property.
+- **Focus and boundaries:** Both surfaces use the existing native `Dialog`, Escape/cancel behavior and focus conventions. Query text wraps and previews scroll internally. The exchange dialog is outside the canvas event-card interaction boundary and has no React Flow state.
+
+### Query properties in the Event Editor
+
+- Location: `src/features/canvas/NodeEditor.tsx`, inside the existing Properties tab and `PropertyRow`.
+- Creation: use `Add property`, choose `query` in the existing `Data type` selector, then enter a property name, language and multiline query text. Multiple Query rows are supported like ordinary properties.
+- Editing: `QueryEditor` renders `Query language`, optional `Custom language name` for `Other`, and a monospace query textarea. Valid structured values route through `Graph.property`; incomplete drafts remain local/invalid feedback and are never coerced into strings.
+- Read mode: the row displays `language · Query`, a Copy value action that copies only the query text, and a native `<details>` disclosure for long text. The existing Edit/delete/focus conventions remain in place.
+- Boundaries: Query rows do not expose IOC marking or Pivot on value. Query text is shown as literal text in Search, Presentation, Timeline and `/event` snapshots; `@` autocomplete excludes the entire Query value. `Canvas.css` owns narrow-width grid collapse, monospace sizing and internal scrolling.

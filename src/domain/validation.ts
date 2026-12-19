@@ -1,5 +1,5 @@
-import { conclusionVerdicts, dataTypes, evidenceKinds, semanticRoles } from './model'
-import type { AnalystConclusion, DataType, InvestigationChecklistTask, InvestigationDocuments, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue } from './model'
+import { conclusionVerdicts, dataTypes, evidenceKinds, queryLanguages, semanticRoles } from './model'
+import type { AnalystConclusion, DataType, InvestigationChecklistTask, InvestigationDocuments, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue, QueryLibraryRecord, QueryValue } from './model'
 
 export class ValidationError extends Error {}
 
@@ -78,10 +78,22 @@ const documents = (value: unknown): value is InvestigationDocuments => {
 const caseRecord = { ...metadata, ...caseFields, revision, viewport: (value: unknown) => shape(value, viewport) }
 const fieldStructure = { name: nonempty, dataType: oneOf(dataTypes), semanticRole: oneOf(semanticRoles) }
 const fieldSnapshot = { ...fieldStructure, definitionId: nullable(uuid) }
+export const queryTextLimit = 100_000
+export const queryLanguageNameLimit = 100
+
+function validQueryValue(value: unknown): value is QueryValue {
+  if (!shape(value, {
+    language: oneOf(queryLanguages), customLanguage: text, text: value => text(value) && value.length <= queryTextLimit && value.trim().length > 0,
+  })) return false
+  const query = value as QueryValue
+  return query.customLanguage.length <= queryLanguageNameLimit
+    && (query.language !== 'Other' || query.customLanguage.trim().length > 0)
+}
 
 function roleMatches({ dataType, semanticRole }: Pick<PropertyInstance, 'dataType' | 'semanticRole'>) {
   return (dataType === 'evidenceRef') === (semanticRole === 'evidence')
     && (semanticRole !== 'observation' || dataType === 'text' || dataType === 'longText')
+    && (dataType !== 'query' || semanticRole !== 'observation')
 }
 
 function isIp(value: string) {
@@ -118,6 +130,7 @@ export function validPropertyValue(type: DataType, value: unknown): value is Pro
     case 'boolean': return boolean(value)
     case 'datetime': return timestamp(value)
     case 'evidenceRef': return uuid(value)
+    case 'query': return value === null || validQueryValue(value)
     default: return false
   }
 }
@@ -276,6 +289,20 @@ export function validateEvidenceReference(value: unknown) {
 export function validatePropertyDefinition(value: unknown) {
   requireValid(shape(value, { ...metadata, ...fieldStructure }) &&
     roleMatches(value as PropertyInstance), 'Invalid property definition')
+}
+
+export function validateQueryLibraryRecord(value: unknown): QueryLibraryRecord {
+  requireValid(shape(value, {
+    ...metadata, revision, name: nonempty, query: validQueryValue,
+    description: text, category: nonempty, tags: arrayOf(nonempty),
+  }), 'Invalid Query Library record')
+  const record = value as QueryLibraryRecord
+  requireValid(record.name === record.name.trim() && record.category === record.category.trim(), 'Query Library names must not have surrounding whitespace')
+  requireValid(record.name.length <= 100000 && record.description.length <= 100000 && record.category.length <= 100,
+    'Query Library metadata exceeds limits')
+  requireValid(new Set(record.tags).size === record.tags.length && record.tags.every(tag => tag === tag.trim() && tag.length <= 100),
+    'Invalid Query Library tags')
+  return record
 }
 
 export function validateNodeTemplate(value: unknown) {

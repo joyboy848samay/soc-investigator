@@ -88,7 +88,7 @@ The following concepts were discussed alongside F-023 but are intentionally not 
 - Automatic checklist task generation.
 - Additional investigation-playbook features.
 
-The approved direction supersedes separate notebook, hypotheses and findings proposals: use one case-owned Investigation Analysis workspace with independent Analysis and Rough Work documents. Rough Work is persistent but excluded from future reports by default. Analyst Conclusion and Recommendations remain separate retained functionality. Investigation Statistics is removed from the current roadmap. Query properties and the global Query Library remain separate future work. The BlockNote prototype was approved, production integration was practically accepted at feature level, and F024 is finalized.
+The approved direction supersedes separate notebook, hypotheses and findings proposals: use one case-owned Investigation Analysis workspace with independent Analysis and Rough Work documents. Rough Work is persistent but excluded from future reports by default. Analyst Conclusion and Recommendations remain separate retained functionality. Investigation Statistics is removed from the current roadmap. Query System development is approved in this order: (1) dedicated Query custom property data type, (2) global Query Library, (3) Save to Library and Insert from Library, and (4) `/query` insertion into Investigation Analysis. Stage 1 and Stage 2 production integrations are engineering-verified but practical acceptance is deferred until the complete Query System is implemented. Stage 3 exchange is now implemented and engineering-verified with practical acceptance also deferred; `/query` remains unimplemented.
 
 The next approved product task is implementation of the global Ivory Light and Charcoal Dark themes. A persistent Node REPL plus Playwright browser experiment is recorded separately as proposed tooling work only; it is not an approved implementation task.
 
@@ -98,7 +98,23 @@ An isolated prototype at `/tmp/soc-investigator-blocknote-prototype/` explores c
 
 The current revision uses value-first inline autocomplete: values are deduplicated across current-case events, ranked exact/prefix/substring, and shown with property/event context. Structured insertion has dedicated event and property search fields with immediate filtering and preserved selections. The prototype remains design-review pending.
 
+## Query System — Stage 1 prototype
+
+The isolated Stage 1 prototype is `/tmp/soc-investigator-query-prototype/`. It demonstrates a dedicated Query property containing the existing property name, one of AQL/SPL/KQL/SQL/Lucene/EQL, or a custom Other language name, and multiline query text. It supports multiple Query properties beside ordinary properties, read-mode display, copy, long-query expansion and local synthetic editing. The prototype does not add Save to Library, Query Library or `/query` insertion controls.
+
+Production Stage 1 now uses an additional `DataType` value, `query`, with a structured JSON-safe value `{ language, customLanguage, text }` while retaining the existing `PropertyInstance.name`, `definitionId`, `semanticRole` and IOC marker shape. Validation, the property editor, library definitions, templates, node duplication, search, backup, undo/redo and BlockNote insertion consumers preserve the structured value. Query is not IOC-eligible as a whole, is excluded from pivoting and `@` autocomplete, and is never executed or coerced silently into an ordinary string. The Global Query Library, exchange actions and `/query` insertion remain future stages.
+
 The prototype design was explicitly approved for production integration. The production implementation remains engineering-verified and awaits practical acceptance; it uses current case snapshot events and does not change the database schema.
+
+## Query System — Stage 2 Global Query Library
+
+The global Query Library is an independent navigation page available without an active case. Records use a dedicated Dexie v5 `queryLibrary` store and contain stable metadata, a revision, the Stage 1 structured Query value `{ language, customLanguage, text }`, description, category and optional tags. Repository validation and revision checks prevent malformed records and stale-tab overwrites. Case deletion does not affect library records.
+
+Backups containing the library use format version 5 and validate every record before the atomic restore transaction. Backups from versions 1–4 remain readable; because those files have no global-library section, restoring one preserves the existing library rather than silently erasing it. A version-5 restore explicitly replaces the library. Stage 3 exchange creates independent snapshots through existing workspace and graph commands without schema changes or references. `/query` insertion is not implemented.
+
+## Query System — Stage 3 library exchange
+
+Committed Query properties in the Event Editor expose Save to Library, which pre-fills the shared Query Library creation dialog and creates a new global record through the existing validated repository command without changing the source event or graph history. Property creation exposes Insert from Library, which searches the current global collection, previews literal query text and inserts a fresh ordinary Query property through the graph mutation path. Multiline text, language and custom language are preserved; source and destination remain independent. Practical acceptance remains deferred, and rendered runtime verification is currently blocked by the Chromium Crashpad startup restriction documented in HANDOVER.
 
 ## Definition of completion
 

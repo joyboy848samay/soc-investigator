@@ -1,11 +1,11 @@
 import { encodeBackup, parseBackup, maxBytes, stores } from '../domain/backup'
 import type { Table } from 'dexie'
 import type { Change, CaseRecordRepository, InvestigationRepositories, LibraryRepository } from '../application/ports'
-import type { InvestigationCase, InvestigationDocuments, PresentationSelection, RecordMetadata } from '../domain/model'
+import type { InvestigationCase, InvestigationDocuments, PresentationSelection, QueryLibraryRecord, RecordMetadata } from '../domain/model'
 import { emptyConclusion } from '../domain/conclusion'
 import {
   requireValid, revision, timestamp, uuid, validateAttachment, validateCase, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode,
-  validateNodeTemplate, validatePropertyDefinition, validateRelationship, validateViewport, validatePresentation,
+  validateNodeTemplate, validatePropertyDefinition, validateQueryLibraryRecord, validateRelationship, validateViewport, validatePresentation,
 } from '../domain/validation'
 import { withWorkspaceLock } from '../platform/workspaceLock'
 import type { WorkspaceLockManager, WorkspaceWrites } from '../platform/workspaceLock'
@@ -268,6 +268,39 @@ function createRepositories(
     }
   }
 
+  const queryLibrary = {
+    async get(id: string) { return db.queryLibrary.get(id) },
+    async list() { return db.queryLibrary.orderBy('updatedAt').reverse().toArray() },
+    create(record: QueryLibraryRecord) {
+      return writes.run(() => db.transaction('rw', db.queryLibrary, async () => {
+        validateQueryLibraryRecord(record)
+        const snapshot = structuredClone(record)
+        await db.queryLibrary.add(snapshot)
+        return snapshot
+      }))
+    },
+    update(record: QueryLibraryRecord) {
+      return writes.run(() => db.transaction('rw', db.queryLibrary, async () => {
+        validateQueryLibraryRecord(record)
+        const previous = await db.queryLibrary.get(record.id)
+        requireValid(previous, 'Query Library record does not exist')
+        requireValid(previous.revision === record.revision, 'Query Library record changed elsewhere')
+        const updated = { ...structuredClone(record), createdAt: previous.createdAt, updatedAt: now(), revision: previous.revision + 1 }
+        validateQueryLibraryRecord(updated)
+        await db.queryLibrary.put(updated)
+        return updated
+      }))
+    },
+    delete(id: string, expectedRevision?: number) {
+      return writes.run(() => db.transaction('rw', db.queryLibrary, async () => {
+        const previous = await db.queryLibrary.get(id)
+        requireValid(previous, 'Query Library record does not exist')
+        if (expectedRevision !== undefined) requireValid(previous.revision === expectedRevision, 'Query Library record changed elsewhere')
+        await db.queryLibrary.delete(id)
+      }))
+    },
+  }
+
   async function deleteFiles(ids: string[]) {
     await db.contents.bulkDelete(ids)
     await db.attachments.bulkDelete(ids)
@@ -346,12 +379,12 @@ function createRepositories(
     async exportBackup() {
       const snapshot = await db.transaction('r', db.tables, async () => {
         const [cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates,
-          attachments, contents, eventTypes, presentationSelections, groups] = await Promise.all([
+          attachments, contents, eventTypes, presentationSelections, groups, queryLibrary] = await Promise.all([
           db.cases.toArray(), db.nodes.toArray(), db.relationships.toArray(),
           db.evidenceReferences.toArray(), db.propertyDefinitions.toArray(), db.nodeTemplates.toArray(),
-          db.attachments.toArray(), db.contents.toArray(), db.eventTypes.toCollection().primaryKeys(), db.presentations.toArray(), db.groups.toArray(),
+          db.attachments.toArray(), db.contents.toArray(), db.eventTypes.toCollection().primaryKeys(), db.presentations.toArray(), db.groups.toArray(), db.queryLibrary.toArray(),
         ])
-        return { cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates, attachments, contents, eventTypes, presentationSelections, groups }
+        return { cases, nodes, relationships, evidenceReferences, propertyDefinitions, nodeTemplates, attachments, contents, eventTypes, presentationSelections, groups, queryLibrary }
       })
       const { attachments: files, contents, ...records } = snapshot
       const blobs = new Map(contents.map(row => [row.id, row.blob]))
@@ -378,6 +411,10 @@ function createRepositories(
           }
           await db.groups.clear()
           await db.groups.bulkAdd(data.groups ?? [])
+          if (Object.hasOwn(data, 'queryLibrary')) {
+            await db.queryLibrary.clear()
+            await db.queryLibrary.bulkAdd(data.queryLibrary ?? [])
+          }
           await db.attachments.clear()
           await db.contents.clear()
           await db.eventTypes.clear()
@@ -515,5 +552,6 @@ function createRepositories(
     },
     propertyDefinitions: libraryRepository(db.propertyDefinitions, validatePropertyDefinition),
     nodeTemplates: libraryRepository(db.nodeTemplates, validateNodeTemplate, item => item.eventType),
+    queryLibrary,
   }
 }

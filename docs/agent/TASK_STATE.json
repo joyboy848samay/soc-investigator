@@ -586,46 +586,299 @@
       "title": "Investigation Analysis BlockNote integration",
       "scope": "Approved production integration of the reviewed BlockNote prototype; no unrelated feature, global theme, database reset or deferred F003 stash changes.",
       "requirements": [
-        {"id":"R001","text":"Record the approved unified Analysis/Rough Work product direction and superseded roadmap items.","status":"passed","implementation":"docs/FEATURES.md and docs/agent/DECISIONS.md","verification":"Documentation review"},
-        {"id":"R002","text":"Evaluate BlockNote compatibility with the current React, Vite, TypeScript and Manifest V3 environment.","status":"passed","implementation":"Isolated prototype uses React 19.3.1, Vite 8.4.0, TypeScript 7.0.2 and BlockNote 0.58.0","verification":"Prototype TypeScript/Vite build passed; native editor loaded in the served prototype"},
-        {"id":"R003","text":"Build the production Analysis and Rough Work workspace with native BlockNote editing.","status":"passed","implementation":"src/features/analysis/InvestigationAnalysis.tsx and BlockNoteEditor.tsx; reviewed prototype preserved","verification":"Focused Playwright extension test passed for navigation, editing, tab switching and reopen persistence"},
-        {"id":"R004","text":"Check vulnerabilities, offline operation, CSP compatibility, bundle size and safe untrusted-text rendering.","status":"passed","implementation":"Restricted native schema excludes media/file blocks; bundled MV3 editor has no external runtime URLs","verification":"npm audit passed with 0 vulnerabilities; MV3 runtime test passed with no page/console errors; bundle sizes recorded; CSP runtime path exercised"}
+        {
+          "id": "R001",
+          "text": "Record the approved unified Analysis/Rough Work product direction and superseded roadmap items.",
+          "status": "passed",
+          "implementation": "docs/FEATURES.md and docs/agent/DECISIONS.md",
+          "verification": "Documentation review"
+        },
+        {
+          "id": "R002",
+          "text": "Evaluate BlockNote compatibility with the current React, Vite, TypeScript and Manifest V3 environment.",
+          "status": "passed",
+          "implementation": "Isolated prototype uses React 19.3.1, Vite 8.4.0, TypeScript 7.0.2 and BlockNote 0.58.0",
+          "verification": "Prototype TypeScript/Vite build passed; native editor loaded in the served prototype"
+        },
+        {
+          "id": "R003",
+          "text": "Build the production Analysis and Rough Work workspace with native BlockNote editing.",
+          "status": "passed",
+          "implementation": "src/features/analysis/InvestigationAnalysis.tsx and BlockNoteEditor.tsx; reviewed prototype preserved",
+          "verification": "Focused Playwright extension test passed for navigation, editing, tab switching and reopen persistence"
+        },
+        {
+          "id": "R004",
+          "text": "Check vulnerabilities, offline operation, CSP compatibility, bundle size and safe untrusted-text rendering.",
+          "status": "passed",
+          "implementation": "Restricted native schema excludes media/file blocks; bundled MV3 editor has no external runtime URLs",
+          "verification": "npm audit passed with 0 vulnerabilities; MV3 runtime test passed with no page/console errors; bundle sizes recorded; CSP runtime path exercised"
+        }
       ],
       "dependencies": [],
-      "authorization": {"approved": true, "acceptance_owner": "user"},
+      "authorization": {
+        "approved": true,
+        "acceptance_owner": "user"
+      },
       "status": "accepted",
-      "review": {"status":"user practically accepted at feature level","ready_for_acceptance":false,"unresolved_defects":[],"recommendation":"Finalize through the authorized local commit workflow."},
-      "acceptance": {"status":"accepted","recorded":"User practically tested and approved the integrated Investigation Analysis editor.","scope":"F024 Investigation Analysis production integration at feature level; no individual manual scenario results inferred."},
-      "verification": {"profiles":["app","browser"],"browser":true}
+      "review": {
+        "status": "user practically accepted at feature level",
+        "ready_for_acceptance": false,
+        "unresolved_defects": [],
+        "recommendation": "Finalize through the authorized local commit workflow."
+      },
+      "acceptance": {
+        "status": "accepted",
+        "recorded": "User practically tested and approved the integrated Investigation Analysis editor.",
+        "scope": "F024 Investigation Analysis production integration at feature level; no individual manual scenario results inferred."
+      },
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      }
     },
     {
       "id": "F024-INSERTION-PROTOTYPE",
       "title": "Investigation Analysis event and property insertion",
       "scope": "Production integration of the explicitly approved insertion prototype; preserve existing BlockNote persistence and no global theming, query, IOC, timeline, attachment, report or browser tooling work.",
       "requirements": [
-        {"id":"R001","text":"Provide value-first @ autocomplete across current-case property values with deduplication, ranking, context and editable insertion.","status":"passed","implementation":"src/features/analysis/insertion.ts and src/features/analysis/BlockNoteEditor.tsx","verification":"Insertion unit tests and focused extension-runtime test verified value results, context, Tab acceptance and production screenshot"},
-        {"id":"R002","text":"Provide /event event and property search with immediate filtering, preserved multi-selection, formats, preview and editable snapshot insertion.","status":"passed","implementation":"src/features/analysis/BlockNoteEditor.tsx and Analysis.css","verification":"Focused extension-runtime test verified both search fields, source filtering, preserved selection, Key-value preview and snapshot insertion"},
-        {"id":"R003","text":"Use actual current-case investigation data in both Analysis and Rough Work without live references or cross-case leakage.","status":"passed","implementation":"CaseSnapshot.nodes passed by InvestigationAnalysis.tsx; insertion snapshots remain literal BlockNote content","verification":"Code review, insertion unit tests and focused extension-runtime scenario passed"},
-        {"id":"R004","text":"Preserve document persistence, validation, undo/redo, security and layout boundaries without schema or dependency changes.","status":"passed","implementation":"Existing Graph.documents path plus restricted BlockNote schema and scoped insertion styles","verification":"Full unit suite, lint, production/development builds and focused extension-runtime test passed; audit blocked by sandbox DNS"}
+        {
+          "id": "R001",
+          "text": "Provide value-first @ autocomplete across current-case property values with deduplication, ranking, context and editable insertion.",
+          "status": "passed",
+          "implementation": "src/features/analysis/insertion.ts and src/features/analysis/BlockNoteEditor.tsx",
+          "verification": "Insertion unit tests and focused extension-runtime test verified value results, context, Tab acceptance and production screenshot"
+        },
+        {
+          "id": "R002",
+          "text": "Provide /event event and property search with immediate filtering, preserved multi-selection, formats, preview and editable snapshot insertion.",
+          "status": "passed",
+          "implementation": "src/features/analysis/BlockNoteEditor.tsx and Analysis.css",
+          "verification": "Focused extension-runtime test verified both search fields, source filtering, preserved selection, Key-value preview and snapshot insertion"
+        },
+        {
+          "id": "R003",
+          "text": "Use actual current-case investigation data in both Analysis and Rough Work without live references or cross-case leakage.",
+          "status": "passed",
+          "implementation": "CaseSnapshot.nodes passed by InvestigationAnalysis.tsx; insertion snapshots remain literal BlockNote content",
+          "verification": "Code review, insertion unit tests and focused extension-runtime scenario passed"
+        },
+        {
+          "id": "R004",
+          "text": "Preserve document persistence, validation, undo/redo, security and layout boundaries without schema or dependency changes.",
+          "status": "passed",
+          "implementation": "Existing Graph.documents path plus restricted BlockNote schema and scoped insertion styles",
+          "verification": "Full unit suite, lint, production/development builds and focused extension-runtime test passed; audit blocked by sandbox DNS"
+        }
       ],
-      "dependencies": ["F024"],
-      "authorization": {"approved": true, "acceptance_owner": "user", "boundary": "production integration authorized after explicit prototype design approval; local commit authorized after practical acceptance"},
+      "dependencies": [
+        "F024"
+      ],
+      "authorization": {
+        "approved": true,
+        "acceptance_owner": "user",
+        "boundary": "production integration authorized after explicit prototype design approval; local commit authorized after practical acceptance"
+      },
       "status": "accepted",
-      "review": {"status":"user practically accepted at feature level","ready_for_acceptance":false,"unresolved_defects":["npm audit was blocked by sandbox DNS","Source-event modification/deletion was not separately exercised in browser verification","Analysis chunk remains approximately 1.04 MB uncompressed / 317 KB gzip"],"recommendation":"Finalize through the authorized local commit workflow."},
-      "acceptance": {"status":"accepted","recorded":"User practically tested and approved the production Investigation Analysis data insertion functionality.","scope":"Feature-level acceptance only; no individual manual test results inferred."},
-      "verification": {"profiles":["app","browser"],"browser":true}
+      "review": {
+        "status": "user practically accepted at feature level",
+        "ready_for_acceptance": false,
+        "unresolved_defects": [
+          "npm audit was blocked by sandbox DNS",
+          "Source-event modification/deletion was not separately exercised in browser verification",
+          "Analysis chunk remains approximately 1.04 MB uncompressed / 317 KB gzip"
+        ],
+        "recommendation": "Finalize through the authorized local commit workflow."
+      },
+      "acceptance": {
+        "status": "accepted",
+        "recorded": "User practically tested and approved the production Investigation Analysis data insertion functionality.",
+        "scope": "Feature-level acceptance only; no individual manual test results inferred."
+      },
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      }
+    },
+    {
+      "id": "F025-QUERY-PROPERTY-PROTOTYPE",
+      "title": "Query custom property data type",
+      "scope": "Production integration of the approved Stage 1 dedicated Query custom property data type only; do not implement Query Library, library exchange or /query insertion.",
+      "roadmap": [
+        "Dedicated Query custom property data type",
+        "Global Query Library",
+        "Save to Library and Insert from Library",
+        "/query insertion into Investigation Analysis"
+      ],
+      "authorized_stage": 1,
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Implement Query as a dedicated property type with name, language, multiline query text and multiple Query properties alongside ordinary properties.",
+          "status": "passed",
+          "implementation": "src/domain/model.ts, src/domain/validation.ts, src/features/canvas/NodeEditor.tsx, src/features/canvas/Canvas.css",
+          "verification": "Full unit suite, TypeScript, focused browser creation/edit/read flow and screenshot passed"
+        },
+        {
+          "id": "R002",
+          "text": "Implement AQL, SPL, KQL and custom Other language editing with read-mode display, copy and expand/collapse.",
+          "status": "passed",
+          "implementation": "src/domain/model.ts, src/features/canvas/NodeEditor.tsx, src/features/canvas/Canvas.css",
+          "verification": "Validation tests and focused browser test covered standard/custom languages, multiline text, copy control and expand/collapse read mode"
+        },
+        {
+          "id": "R003",
+          "text": "Use existing Event Editor visual conventions and safe overflow behavior without production integration changes outside Stage 1.",
+          "status": "passed",
+          "implementation": "src/domain/search.ts, src/domain/nodeFactory.ts, src/features/canvas/fields.ts, src/features/canvas/Extract.tsx, src/features/analysis/insertion.ts, PresentationWindow.tsx, SearchPanel.tsx and Timeline.tsx",
+          "verification": "Regression tests and focused browser test covered persistence path, duplication, search, pivot exclusion, extraction exclusion and @ autocomplete exclusion"
+        },
+        {
+          "id": "R004",
+          "text": "Preserve existing property consumers, persistence, backups, undo/redo and Analysis insertion with the smallest compatible representation.",
+          "status": "passed",
+          "implementation": "Embedded PropertyInstance value; no Dexie or backup format change; tests and existing Graph/repository flows",
+          "verification": "Backup round-trip, graph undo/redo, legacy compatibility, full tests and builds passed; no schema migration required"
+        }
+      ],
+      "dependencies": [
+        "F024",
+        "F024-INSERTION-PROTOTYPE"
+      ],
+      "authorization": {
+        "approved": true,
+        "acceptance_owner": "user",
+        "boundary": "production Stage 1 integration authorized after explicit prototype approval; practical acceptance deferred until the complete Query System is implemented. Dependent Stage 2 prototype development is authorized after recovery checkpoint, without treating Stage 1 as accepted."
+      },
+      "status": "awaiting acceptance",
+      "review": {
+        "status": "engineering verification passed; ready for practical acceptance",
+        "ready_for_acceptance": true,
+        "unresolved_defects": [],
+        "recommendation": "Provide practical acceptance instructions and await explicit user acceptance before commit."
+      },
+      "acceptance": {
+        "status": "deferred pending complete Query System; not accepted",
+        "recorded": "User deferred Stage 1 practical acceptance until the complete Query System is implemented.",
+        "scope": "Stage 1 is engineering-verified but not practically accepted. No manual acceptance results are inferred."
+      },
+      "dependent_development_authorization": {
+        "stage": 2,
+        "scope": "Prepare an isolated Global Query Library prototype only after recovery validation; do not implement library-to-event exchange or /query insertion.",
+        "authorized_by": "user",
+        "prerequisite": "Recover and validate this checkpoint after context compaction",
+        "status": "production Stage 2 authorized and engineering-verified; practical acceptance deferred"
+      },
+      "stage_2_prototype": {
+        "location": "/tmp/soc-investigator-query-library-prototype/",
+        "status": "implemented; awaiting explicit design approval",
+        "representation": "Stage 1 { language, customLanguage, text } plus global name, description, category and tags",
+        "persistence": "Synthetic localStorage only; production storage not implemented",
+        "verification": "Build passed; focused Playwright Chromium interactions and narrow no-overflow check passed; desktop and narrow screenshots visually inspected",
+        "limitations": [
+          "Delete was implemented but not exercised in the focused browser command",
+          "Production backup, migration, revision locking and library exchange are not exercised"
+        ]
+      },
+      "stage_2_production": {
+        "status": "engineering-verified; practical acceptance deferred until complete Query System",
+        "storage": "Dexie schema v5 queryLibrary store with revision-protected repository CRUD",
+        "ui": "Global Query Library navigation page with two-pane collection/detail layout and validated dialogs",
+        "backup": "Format v5 includes queryLibrary; versions 1-4 preserve existing library when restoring",
+        "verification": "Lint, 86 Vitest tests, TypeScript, production/development builds, npm audit 0 vulnerabilities, focused Playwright CRUD/deletion/reload/narrow rendered test passed",
+        "screenshots": [
+          "test-results/screenshots/query-library-production.png",
+          "test-results/screenshots/query-library-production-narrow.png"
+        ],
+        "limitations": [
+          "Broad browser suite was not run",
+          "Stage 1 and Stage 2 practical acceptance are both deferred",
+          "Existing Analysis chunk remains approximately 1.04 MB uncompressed / 317 KB gzip",
+          "React compiler module directive warning remains non-blocking"
+        ]
+      },
+      "stage_3_prototype": {
+        "location": "/tmp/soc-investigator-query-exchange-prototype/",
+        "status": "implemented; awaiting explicit design approval",
+        "scope": "Isolated Save to Library and Insert from Library exchange prototype only; Stage 4 /query insertion and production integration remain out of scope",
+        "behavior": "Save prefilled editable library metadata from an event Query property; searchable library picker with literal preview inserts an independent editable event snapshot; cancellation leaves both collections unchanged; success and validation feedback are visible",
+        "persistence": "In-memory synthetic state only; no production store, migration, dependency or synchronized reference",
+        "verification": "npm run build passed; rendered Playwright and CDP verification blocked before browser startup by Chromium exit code 133 and Crashpad setsockopt Operation not permitted",
+        "limitations": [
+          "No screenshot was captured or visually inspected because Chromium could not start",
+          "Production revision protection, graph undo/redo, backup semantics, case switching and full keyboard behavior remain unverified"
+        ]
+      },
+      "stage_3_production": {
+        "status": "engineering-verified; practical acceptance deferred until complete Query System",
+        "ui": "Event Editor Query rows expose Save to Library; property creation exposes Insert from Library using shared Query Library dialog and picker",
+        "save": "Prefilled editable library record saved through workspace.query and validated repository CRUD; source event and graph history are unchanged",
+        "insert": "Current library selection is cloned into a fresh Query PropertyInstance through graph.property; multiline text, language and custom language are preserved and event undo/redo applies",
+        "consistency": "No synchronized references; deleted selections are unavailable; changed records are read from current workspace state; repository failures keep the form open",
+        "verification": "Lint, TypeScript, 87 Vitest tests, production/development builds, npm audit 0 vulnerabilities, task-state validation and diff check passed; focused Playwright attempt blocked before browser startup by Chromium exit code 133 and Crashpad setsockopt Operation not permitted",
+        "screenshots": [],
+        "limitations": [
+          "No production screenshot or rendered browser evidence because Chromium could not start",
+          "Narrow-layout runtime behavior, concurrent mutation, source deletion during a live dialog and persistence-failure runtime paths remain unverified",
+          "Stage 1 and Stage 2 practical acceptance remain deferred; Stage 4 /query insertion is not implemented"
+        ]
+      },
+      "stage_4_proposed": {
+        "status": "proposed; not approved and not implemented",
+        "design": "Add /query insertion to BlockNote Analysis and Rough Work, searching current-case Query properties and the global Query Library, then inserting independent native code blocks with preserved language and literal text",
+        "security": "Treat query content as untrusted literal text; never execute, translate, link or transmit it",
+        "boundary": "No production authorization, implementation or final architecture decision"
+      },
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      }
     }
   ],
   "active": {
-    "task_id": "F024-INSERTION-PROTOTYPE",
-    "stage": "accepted; finalized through authorized local commit workflow",
-    "baseline": "00e3614740de82a0473669f1f487b7e720c92e1f",
+    "task_id": "F025-QUERY-PROPERTY-PROTOTYPE",
+    "stage": "End-of-day checkpoint: Stages 1–3 engineering-verified; practical acceptance deferred; Stage 4 proposed only",
+    "baseline": "6b2a7d47930bce15957b75b8dc83d867c18293bf",
     "modified_files": [
-      "src/features/analysis/BlockNoteEditor.tsx",
-      "src/features/analysis/InvestigationAnalysis.tsx",
+      "src/domain/model.ts",
+      "src/domain/validation.ts",
+      "src/domain/backup.ts",
+      "src/persistence/db.ts",
+      "src/persistence/repositories.ts",
+      "src/application/ports.ts",
+      "src/application/workspace.ts",
+      "src/App.tsx",
+      "src/App.css",
+      "src/features/QueryLibrary.tsx",
+      "src/features/queryLibraryShared.ts",
+      "src/features/Backup.tsx",
+      "src/domain/nodeFactory.ts",
+      "src/domain/search.ts",
+      "src/domain/extraction.ts",
+      "src/features/canvas/NodeEditor.tsx",
+      "src/features/canvas/Canvas.css",
+      "src/features/canvas/fields.ts",
+      "src/features/canvas/Extract.tsx",
+      "src/features/canvas/PresentationWindow.tsx",
+      "src/features/canvas/SearchPanel.tsx",
+      "src/features/Timeline.tsx",
       "src/features/analysis/insertion.ts",
-      "src/features/analysis/Analysis.css",
+      "tests/domain/validation.test.ts",
+      "tests/domain/search.test.ts",
+      "tests/domain/backup.test.ts",
+      "tests/persistence/repositories.test.ts",
+      "tests/application/graph.test.ts",
       "tests/features/analysis/insertion.test.ts",
+      "browser-tests/soc-investigator.spec.ts",
       "docs/FEATURES.md",
       "docs/agent/CODEBASE_MAP.md",
       "docs/agent/DECISIONS.md",
@@ -633,64 +886,71 @@
       "docs/agent/HANDOVER.md",
       "docs/agent/TASK_STATE.json",
       "docs/agent/UI_MAP.md",
-      "docs/agent/UI_STANDARDS.md",
-      "browser-tests/soc-investigator.spec.ts"
+      "docs/agent/UI_STANDARDS.md"
     ],
-    "completed_requirements": ["R001", "R002", "R003", "R004"],
+    "completed_requirements": [
+      "R001",
+      "R002",
+      "R003",
+      "R004"
+    ],
     "pending_requirements": [],
     "decisions": [
-      "F024 remains accepted and committed at 00e3614",
-      "Prototype @ and /event insertion in isolation before production integration",
-      "Insert editable snapshots with synthetic current-case data; no live references",
-      "Preserve both F003 stashes and deferred Chrome DevTools MCP work",
-      "Global Ivory Light and Charcoal Dark theme implementation remains the next approved product task; it is not started",
-      "Persistent Node REPL plus Playwright experiment remains proposed tooling work and is not authorized"
+      "Preserve engineering-verified Stage 1 Query property implementation without practical acceptance",
+      "Preserve engineering-verified Stage 2 Global Query Library implementation without practical acceptance",
+      "Preserve additive Dexie v5 queryLibrary migration and version-5 backup semantics",
+      "Preserve both F003 stashes and all uncommitted implementation changes",
+      "Keep Stage 3 exchange snapshots independent through workspace/repository and graph commands",
+      "Record Stage 4 /query as proposed only; do not implement without explicit authorization"
     ],
     "blockers": [
-      "Analysis chunk remains material: approximately 1.03 MB uncompressed / 315 KB gzip",
-      "Media/file blocks remain intentionally unsupported",
-      "User feature-level practical acceptance recorded; no individual manual results inferred",
-      "Global theming remains the next approved product task after this prototype decision",
-      "Persistent Node REPL plus Playwright remains proposed tooling work, not authorized"
+      "Stage 1 practical acceptance deferred until complete Query System",
+      "Stage 2 practical acceptance deferred until complete Query System",
+      "Stage 3 practical acceptance deferred until complete Query System",
+      "Rendered Stage 3 production verification blocked by Chromium exit code 133 and Crashpad setsockopt Operation not permitted",
+      "Narrow-layout runtime behavior, concurrent mutation, source deletion during a live dialog and persistence-failure runtime paths remain unverified",
+      "Broad browser suite was not run",
+      "Existing Analysis chunk remains approximately 1.04 MB uncompressed / 317 KB gzip",
+      "React compiler module directive warning remains non-blocking"
     ],
     "latest_usage": {
       "session_id": "01a2897c-47c0-79b0-9f77-1b11ee56fb0b",
       "model": "gpt-5.6-luna",
       "reasoning_effort": "medium",
-      "measurement_timestamp": "2026-12-19T11:18:59.967Z",
+      "measurement_timestamp": "2026-12-19T21:51:47.875Z",
       "context_window_tokens": 258400,
-      "estimated_context_tokens": 228527,
-      "estimated_context_percent": 88.43924148606811,
-      "estimated_context_remaining_tokens": 29873,
+      "estimated_context_tokens": 160177,
+      "estimated_context_percent": 61.98800309597523,
+      "estimated_context_remaining_tokens": 98223,
       "latest_request": {
-        "input_tokens": 226702,
-        "cached_input_tokens": 225745,
-        "uncached_input_tokens": 957,
-        "cached_input_ratio": 99.57785992183571,
-        "output_tokens": 1825,
-        "reasoning_tokens": 1574,
-        "total_tokens": 228527
+        "input_tokens": 160085,
+        "cached_input_tokens": 159851,
+        "uncached_input_tokens": 234,
+        "cached_input_ratio": 99.85382765405878,
+        "output_tokens": 92,
+        "reasoning_tokens": 0,
+        "total_tokens": 160177
       },
       "cumulative_session": {
-        "input_tokens": 82254481,
-        "cached_input_tokens": 81046865,
-        "uncached_input_tokens": 1207616,
-        "cached_input_ratio": 98.53185384514188,
-        "output_tokens": 258864,
-        "reasoning_tokens": 71699,
-        "total_tokens": 82513345
+        "input_tokens": 177706125,
+        "cached_input_tokens": 175207744,
+        "uncached_input_tokens": 2498381,
+        "cached_input_ratio": 98.59409404149689,
+        "output_tokens": 579217,
+        "reasoning_tokens": 132301,
+        "total_tokens": 178285342
       },
-      "five_hour_used_percent": 5.0,
-      "five_hour_remaining_percent": 95,
-      "five_hour_resets_at": "2026-12-19T15:34:33Z",
-      "weekly_used_percent": 41.0,
-      "weekly_remaining_percent": 59,
+      "five_hour_used_percent": 7.0,
+      "five_hour_remaining_percent": 93,
+      "five_hour_resets_at": "2026-12-20T02:04:43Z",
+      "weekly_used_percent": 45.0,
+      "weekly_remaining_percent": 55,
       "weekly_resets_at": "2026-12-22T18:36:05Z",
-      "input_tokens": 226702,
-      "cached_input_tokens": 225745,
-      "uncached_input_tokens": 957,
-      "output_tokens": 1825,
-      "reasoning_tokens": 1574,
+      "input_tokens": 160085,
+      "cached_input_tokens": 159851,
+      "uncached_input_tokens": 234,
+      "output_tokens": 92,
+      "reasoning_tokens": 0,
       "malformed_json_lines": 1,
       "warnings": [
         "Measurements are advisory and may be stale; they are not guaranteed real-time usage limits.",
@@ -698,14 +958,14 @@
         "Estimated context consumption is not exact."
       ],
       "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T19-39-13-01a2897c-47c0-79b0-9f77-1b11ee56fb0b.jsonl",
-      "measurement_age_seconds": 13,
+      "measurement_age_seconds": 12,
       "measurement_stale": false,
-      "context_recommendation": "checkpoint: finish the safe operation",
+      "context_recommendation": "reduce unnecessary context loading",
       "allowance_recommendation": "continue approved tasks",
-      "recommendation": "checkpoint: finish the safe operation; continue approved tasks"
+      "recommendation": "reduce unnecessary context loading; continue approved tasks"
     },
-    "next_action": "No further insertion work; recover from this checkpoint and begin only a separately authorized task.",
-    "updated_at": "2026-12-19T22:00:00Z"
+    "next_action": "Tomorrow recover and validate this checkpoint, review practical acceptance of Stages 1–3, and await explicit authorization before Stage 4. Do not mark any stage accepted or implement /query.",
+    "updated_at": "2026-12-19T21:52:02Z"
   },
   "history": []
 }

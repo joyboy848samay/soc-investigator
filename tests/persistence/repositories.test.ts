@@ -1,7 +1,7 @@
 import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InvestigationRepositories } from '../../src/application/ports'
-import type { EvidenceReference, InvestigationNode, NodeTemplate, PropertyInstance, Relationship } from '../../src/domain/model'
+import type { EvidenceReference, InvestigationNode, NodeTemplate, PropertyInstance, QueryLibraryRecord, Relationship } from '../../src/domain/model'
 import { createNode } from '../../src/domain/nodeFactory'
 import type { WorkspaceLockManager } from '../../src/platform/workspaceLock'
 import { RevisionConflictError, withInvestigationPersistence } from '../../src/persistence/repositories'
@@ -150,7 +150,7 @@ describe('Investigation persistence', () => {
       const loaded = await repo.cases.load(record.id)
       expect(loaded?.nodes).toHaveLength(2)
       const backup = JSON.parse(await repo.exportBackup())
-      expect(backup.formatVersion).toBe(4)
+      expect(backup.formatVersion).toBe(5)
       expect(backup.data.groups).toEqual([group])
 
       await repo.nodes.delete(record.id, record.revision, first.id)
@@ -161,6 +161,63 @@ describe('Investigation persistence', () => {
       await repo.cases.delete(record.id, current!.revision)
       const afterCaseDelete = JSON.parse(await repo.exportBackup())
       expect(afterCaseDelete.data.groups).toEqual([])
+    })
+  })
+
+  it('persists global Query Library records independently with revision conflict protection', async () => {
+    await workspace(async repo => {
+      const record: QueryLibraryRecord = {
+        ...metadata(), revision: 0, name: 'Shared hunt',
+        query: { language: 'Other', customLanguage: 'XQL', text: 'dataset = endpoint | filter host == "WIN-DC01"' },
+        description: 'Reusable global query', category: 'Threat hunting', tags: ['endpoint', 'shared'],
+      }
+      const created = await repo.queryLibrary.create(record)
+      expect(await repo.queryLibrary.list()).toEqual([created])
+      clock += 1
+      const updated = await repo.queryLibrary.update({ ...created, description: 'Edited globally' })
+      expect(updated).toMatchObject({ id: created.id, revision: 1, description: 'Edited globally', createdAt: created.createdAt, updatedAt: clock })
+      await expect(repo.queryLibrary.update({ ...created, name: 'Stale overwrite' })).rejects.toThrow('changed elsewhere')
+      await expect(repo.queryLibrary.delete(updated.id, created.revision)).rejects.toThrow('changed elsewhere')
+      await repo.queryLibrary.delete(updated.id, updated.revision)
+      expect(await repo.queryLibrary.list()).toEqual([])
+    })
+  })
+
+  it('allows duplicate Query Library names as independent stable records', async () => {
+    await workspace(async repo => {
+      const first: QueryLibraryRecord = {
+        ...metadata(), revision: 0, name: 'Shared hunt',
+        query: { language: 'KQL', customLanguage: '', text: 'DeviceProcessEvents' },
+        description: '', category: 'Detection', tags: [],
+      }
+      const second = { ...structuredClone(first), id: id(), query: { ...first.query, text: 'DeviceNetworkEvents' } }
+      const savedFirst = await repo.queryLibrary.create(first)
+      const savedSecond = await repo.queryLibrary.create(second)
+      expect(savedFirst.name).toBe(savedSecond.name)
+      expect(savedFirst.id).not.toBe(savedSecond.id)
+      expect((await repo.queryLibrary.list()).map(item => item.id)).toEqual(expect.arrayContaining([savedFirst.id, savedSecond.id]))
+    })
+  })
+
+  it('round-trips Query Library backups and preserves the library when restoring a legacy backup', async () => {
+    await workspace(async repo => {
+      const record: QueryLibraryRecord = {
+        ...metadata(), revision: 0, name: 'Backup hunt',
+        query: { language: 'KQL', customLanguage: '', text: 'DeviceProcessEvents\n| where FileName == "powershell.exe"' },
+        description: '', category: 'Detection', tags: [],
+      }
+      await repo.queryLibrary.create(record)
+      const backup = JSON.parse(await repo.exportBackup())
+      expect(backup.formatVersion).toBe(5)
+      expect(backup.data.queryLibrary).toEqual([record])
+      await repo.restoreBackup(await repo.exportBackup())
+      expect(await repo.queryLibrary.get(record.id)).toEqual(record)
+
+      const legacy = structuredClone(backup)
+      delete legacy.data.queryLibrary
+      legacy.formatVersion = legacy.databaseSchemaVersion = 4
+      await repo.restoreBackup(JSON.stringify(legacy))
+      expect(await repo.queryLibrary.get(record.id)).toEqual(record)
     })
   })
 

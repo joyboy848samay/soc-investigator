@@ -200,3 +200,43 @@ The built-in property library includes network addressing, transport, traffic, c
 **Data insertion:** `src/features/analysis/insertion.ts` derives a current-case insertion index from `CaseSnapshot.nodes`. `BlockNoteEditor.tsx` provides value-first `@` autocomplete with exact/prefix/substring ranking, deduplication and associated-event context, plus `/event` event/property search with preserved multi-selection and Table/Key-value/List native snapshot insertion. Source values are literal text; deleted or modified events do not mutate existing writing.
 
 **Requirement trace:** tab/navigation and spacious layout → `App.tsx`, `InvestigationAnalysis.tsx`, `Analysis.css`; native editor capabilities, safe schema and insertion UI → `BlockNoteEditor.tsx`, `insertion.ts`; case isolation, autosave, revision locking and failure retention → `model.ts`, `validation.ts`, `graph.ts`, `workspace.ts`, `repositories.ts`; backup/legacy/deletion behavior → embedded `InvestigationCase` and existing backup/repository flows; regression coverage → `tests/application/graph.test.ts`, `tests/persistence/repositories.test.ts`, `tests/features/analysis/insertion.test.ts`, `browser-tests/soc-investigator.spec.ts`. **Status: Implemented and practically accepted at feature level; committed after finalization.** Known limitations remain documented: npm audit DNS blocker, focused rather than extensive browser coverage, unverified source-event mutation/deletion browser scenario and material Analysis chunk size.
+
+### Query System — Stage 1 prototype (F025)
+
+The isolated prototype at `/tmp/soc-investigator-query-prototype/` reuses the Event Editor visual language and synthetic event surface. `src/main.tsx` demonstrates multiple Query properties alongside ordinary properties, language selection for AQL/SPL/KQL/SQL/Lucene/EQL, custom language entry, multiline monospace editing, literal read-mode display, copy and expand/collapse. `src/styles.css` owns scoped editor sizing, wrapping, scrolling and narrow-layout containment. The prototype is built with the existing BlockNote prototype package set and does not modify production code or persistence.
+
+**Status:** Prototype approved; production Stage 1 integration is implemented and engineering-verified. Future Query Library, exchange actions and `/query` insertion remain unimplemented.
+
+### Query custom property — production Stage 1
+
+`src/domain/model.ts` defines `DataType.query`, `QueryLanguage` and structured `QueryValue`; `src/domain/validation.ts` validates supported languages, custom names, bounded nonempty text and draft nulls. Query values remain embedded in `InvestigationNode.properties`, so existing `Graph.property`, revision locking, persistence, backup/restore, case deletion and undo/redo apply without a schema change.
+
+`src/features/canvas/NodeEditor.tsx` and `Canvas.css` implement Query creation, multiline editing, language selection, custom language entry, read-mode copy and native expand/collapse. `nodeFactory.ts` preserves values for duplicate events; `Library.tsx` and templates accept the new data type. Search, Presentation, Timeline and `/event` insertion use structured display helpers; pivoting, IOC marking, `@` autocomplete and payload extraction exclude Query values. Regression coverage is in `tests/domain/validation.test.ts`, `tests/domain/search.test.ts`, `tests/domain/backup.test.ts`, `tests/application/graph.test.ts`, `tests/features/analysis/insertion.test.ts` and the focused browser test in `browser-tests/soc-investigator.spec.ts`.
+
+**Status:** Implemented and engineering-verified; practical acceptance deferred. Save/Insert exchange and `/query` insertion remain unimplemented.
+
+### Query System — Stage 2 Global Query Library prototype
+
+The isolated prototype at `/tmp/soc-investigator-query-library-prototype/` demonstrates a case-independent two-panel library: searchable query collection on the left and selected-query details on the right. It uses synthetic AQL, SPL, KQL, SQL and EQL records and supports create, edit, delete, duplicate, copy, metadata/content search, language/category/tag filters, custom languages, long-query containment, empty states and responsive narrow layouts. Prototype state is localStorage-only and independent of investigation cases.
+
+**Status:** Prototype approved; production Stage 2 is implemented and engineering-verified, with practical acceptance deferred until the complete Query System. Stage 3 library exchange and `/query` insertion remain unimplemented.
+
+### Query Library — production Stage 2
+
+`src/domain/model.ts` defines `QueryLibraryRecord`; `src/domain/validation.ts` validates stable metadata, revision, structured Query language/text, description, category and unique bounded tags. `src/persistence/db.ts` adds the non-destructive Dexie v5 `queryLibrary` store. `src/persistence/repositories.ts` provides global CRUD with transaction boundaries and revision checks; case deletion never touches these records.
+
+`src/application/ports.ts` and `src/application/workspace.ts` load the global collection and expose validated `workspace.query` commands. `src/App.tsx` exposes the case-independent navigation entry and `src/features/QueryLibrary.tsx` implements the approved two-pane UI, dialogs, filters, copy/duplicate/delete and responsive details surface. `src/features/Backup.tsx` previews library counts. Backup format v5 includes the library; versions 1–4 restore without erasing an existing library.
+
+**Regression coverage:** `tests/domain/backup.test.ts`, `tests/persistence/repositories.test.ts` and `browser-tests/soc-investigator.spec.ts` cover validation, CRUD, duplicate names, revision conflicts, migration/opening, backup round-trip, legacy restore preservation, deletion, reload and desktop/narrow rendered behavior. **Status: Engineering verified; practical acceptance deferred.**
+
+### Query System — Stage 3 library exchange prototype
+
+The isolated prototype at `/tmp/soc-investigator-query-exchange-prototype/` demonstrates Save to Library from an existing event Query property and Insert from Library through event property controls. Save pre-fills an editable library form; insert provides searchable selection and a query preview. Both paths create independent editable snapshots, support cancellation without mutation, and expose success or validation feedback. The prototype uses synthetic data only and does not add persistence, revision handling, synchronized references or production commands.
+
+**Status:** Prototype implemented and build-verified; rendered browser verification is blocked in the current environment by Chromium exit code 133 (`Crashpad setsockopt: Operation not permitted`) before Playwright or CDP can attach. Awaiting explicit Stage 3 design approval. Production exchange and Stage 4 `/query` insertion remain unimplemented.
+
+### Query System — Stage 3 production library exchange
+
+`src/features/canvas/NodeEditor.tsx` adds Save to Library on committed Query rows and Insert from Library beside property creation. `src/features/QueryLibrary.tsx` supplies the shared validated creation dialog and searchable picker; `src/features/queryLibraryShared.ts` supplies stable-ID drafts. Save creates an independent global `QueryLibraryRecord` through `workspace.query` without graph mutation. Insert clones the current library `QueryValue` into a new ordinary Query `PropertyInstance` through `graph.property`, preserving multiline content, language, property identity, case isolation and graph undo/redo. The picker reflects current library records, so deleted records cannot be inserted from a stale selection.
+
+**Regression coverage:** The focused browser test in `browser-tests/soc-investigator.spec.ts` covers save prefill/metadata, search/preview, insertion and event undo. Existing repository revision, validation, backup and graph tests cover the reused boundaries. **Status:** Implemented and engineering-verified; practical acceptance for all Query System stages remains deferred. The focused browser test was blocked before startup by Chromium exit code 133 and Crashpad `setsockopt: Operation not permitted`; no rendered screenshot evidence is claimed. Stage 4 `/query` insertion remains unimplemented.

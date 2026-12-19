@@ -100,6 +100,21 @@ it('persists conclusion edits and restores them with undo and redo', () =>
     expect((await flush()).conclusion).toEqual(updated)
   }))
 
+it('persists structured Query properties, preserves multiline text and restores undo', () =>
+  investigation(async ({ graph, flush }) => {
+    const event = graph.add(origin)!
+    const query: PropertyInstance = {
+      id: crypto.randomUUID(), definitionId: null, name: 'Process hunt', dataType: 'query', semanticRole: 'attribute',
+      value: { language: 'KQL', customLanguage: '', text: 'DeviceProcessEvents\n| where FileName == "powershell.exe"' }, ioc: null,
+    }
+    graph.property(event.id, query)
+    expect((await flush()).nodes[0]?.properties[0]).toEqual(query)
+    graph.history('undo')
+    expect((await flush()).nodes[0]?.properties).toEqual([])
+    graph.history('redo')
+    expect((await flush()).nodes[0]?.properties[0]?.value).toEqual(query.value)
+  }))
+
 it('persists checklist task edits, ordering, completion, deletion and undo', () =>
   investigation(async ({ graph, flush, state }) => {
     const first = { id: crypto.randomUUID(), title: 'Review authentication events', notes: 'Check source and timing.', completed: false }

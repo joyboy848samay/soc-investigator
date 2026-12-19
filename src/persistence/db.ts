@@ -2,7 +2,7 @@ import Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type {
   Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PersistedInvestigationGroup,
-  PropertyDefinition, Relationship, PresentationSelection,
+  PropertyDefinition, Relationship, PresentationSelection, QueryLibraryRecord,
 } from '../domain/model'
 import { requireValid, timestamp } from '../domain/validation'
 
@@ -28,6 +28,7 @@ export class InvestigationDatabase extends Dexie {
   declare propertyDefinitions: Table<PropertyDefinition, string>
   declare nodeTemplates: Table<NodeTemplate, string>
   declare presentations: Table<PresentationSelection, string>
+  declare queryLibrary: Table<QueryLibraryRecord, string>
 
   constructor(name = 'soc-investigator', clock: () => number = Date.now) {
     super(name, { autoOpen: false })
@@ -52,6 +53,8 @@ export class InvestigationDatabase extends Dexie {
     this.version(3).stores({ presentations: 'caseId' })
     // F003 is deferred, but databases created by it must remain openable and preservable.
     this.version(4).stores({ groups: 'id, caseId, [caseId+updatedAt]' })
+    // Global Query Library records are independent of cases and use record revisions for stale-tab protection.
+    this.version(5).stores({ queryLibrary: 'id, updatedAt, revision, category' })
     // Populate runs once in the schema creation transaction. Reopening preserves deletions.
     this.on('populate', transaction => {
       const now = clock()

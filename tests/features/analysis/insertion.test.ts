@@ -8,6 +8,7 @@ const nodes: InvestigationNode[] = [
       { id: 'host-1', definitionId: null, name: 'Host', dataType: 'hostname', semanticRole: 'entity', value: 'WIN-DC01', ioc: null },
       { id: 'ip-1', definitionId: null, name: 'Source IP', dataType: 'ip', semanticRole: 'attribute', value: '192.168.1.45', ioc: null },
       { id: 'empty', definitionId: null, name: 'Ticket', dataType: 'text', semanticRole: 'attribute', value: '', ioc: null },
+      { id: 'hunt', definitionId: null, name: 'Endpoint hunt', dataType: 'query', semanticRole: 'attribute', value: { language: 'KQL', customLanguage: '', text: 'DeviceProcessEvents\n| where FileName == "powershell.exe"' }, ioc: null },
     ], position: { x: 0, y: 0 }, eventTime: { kind: 'unknown' }, occurrenceCount: null, lastOccurrenceTime: null, significant: false, provenance: { kind: 'manual' }, createdAt: 0, updatedAt: 0,
   },
   {
@@ -36,8 +37,15 @@ describe('investigation insertion index', () => {
   })
 
   it('filters events by event, property name or property value and properties independently', () => {
-    expect(filterInsertionEvents(events, 'process')).toHaveLength(1)
+    expect(filterInsertionEvents(events, 'process')).toHaveLength(2)
     expect(filterInsertionEvents(events, '192.168.1.45')).toHaveLength(2)
     expect(filterInsertionProperties(events[0]!.properties, 'ip')[0]?.label).toBe('Source IP')
+  })
+
+  it('keeps Query properties in /event snapshots but excludes them from @ value suggestions', () => {
+    const event = buildInsertionEvents(nodes)[0]!
+    expect(event.properties.find(property => property.label === 'Endpoint hunt')?.value).toContain('KQL\nDeviceProcessEvents')
+    expect(rankValueSuggestions([event], 'powershell')).toEqual([])
+    expect(filterInsertionProperties(event.properties, 'KQL')).toHaveLength(1)
   })
 })

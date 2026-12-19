@@ -8,7 +8,7 @@ import { downloadBackup, readLocalFile } from '../platform/files'
 
 export function Backup() {
   const { phase, error } = useStore(workspace.store)
-  const [preview, setPreview] = useState<{ json: string; cases: number; nodes: number; name: string }>()
+  const [preview, setPreview] = useState<{ json: string; cases: number; nodes: number; queries: number; name: string }>()
   const [failure, setFailure] = useState('')
   const [reading, setReading] = useState(false)
   const busy = reading || phase === 'exporting' || phase === 'saving'
@@ -28,7 +28,7 @@ export function Backup() {
       <p>Keep a portable copy of this local workspace.</p></div></header>
     <section className="note">
       <h3>Export workspace</h3>
-      <p>Download all cases, events, relationships, attachments, custom event types, legacy references, property definitions and templates as plaintext JSON.
+      <p>Download all cases, events, relationships, attachments, custom event types, legacy references, property definitions, templates and global Query Library records as plaintext JSON.
         Keep the file secure. Clearing browser data or removing the extension can erase your local workspace.</p>
       {backup}
     </section>
@@ -45,7 +45,7 @@ export function Backup() {
           try {
             const json = await readLocalFile(file)
             const data = parseBackup(json)
-            setPreview({ json, name: file.name, cases: data.cases.length, nodes: data.nodes.length })
+            setPreview({ json, name: file.name, cases: data.cases.length, nodes: data.nodes.length, queries: data.queryLibrary?.length ?? 0 })
           } catch (reason) {
             setFailure(reason instanceof SyntaxError ? 'Invalid JSON file.' : reason instanceof Error ? reason.message : 'Cannot read backup.')
           } finally { setReading(false) }
@@ -55,7 +55,7 @@ export function Backup() {
     <p>Import and export limits are 25 MiB, 50,000 records, 1,000 fields per event or template and 100,000 characters per string.</p>
     {failure && !preview && <p role="alert">{failure}</p>}
     {preview && <Dialog title="Replace entire workspace?" busy={busy} cancel={cancel}>
-      <p className="confirmation">{preview.name} contains {preview.cases} cases and {preview.nodes} events.
+      <p className="confirmation">{preview.name} contains {preview.cases} cases, {preview.nodes} events and {preview.queries} global queries.
         This permanently replaces all local cases, evidence, definitions and templates and clears undo history.</p>
       {backup}
       {(failure || error) && <p role="alert">{failure || error}</p>}

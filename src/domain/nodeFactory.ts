@@ -32,7 +32,8 @@ export function createNode(
       return {
         id: newId(), definitionId, name, dataType, semanticRole,
         ...(rawPayload ? { rawPayload: true } : {}),
-        value: retain ? original.value : null, ioc: retain && original.ioc ? { ...original.ioc } : null,
+        value: retain ? (original.value && typeof original.value === 'object' ? { ...original.value } : original.value) : null,
+        ioc: retain && original.ioc ? { ...original.ioc } : null,
       }
     }),
     position: { ...position },

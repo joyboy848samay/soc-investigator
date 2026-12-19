@@ -219,3 +219,27 @@ Case-level Investigation Analysis page. Provides Analysis and Rough Work tabs, c
 ### Analysis persistence boundary
 
 `InvestigationCase.analysisDocuments` stores native BlockNote JSON arrays for `analysis` and `roughWork`; `CaseSnapshot.documents`, `GraphPatch.documents`, `Graph.documents` and `repositories.commitGraph` carry the same case-owned value. `domain/validation.ts` accepts only the restricted built-in block types, JSON-safe values, bounded nesting/count and a 5 MiB document pair. Legacy cases default to one empty paragraph per document. Embedded case storage means backup/restore and case deletion use existing case flows without a Dexie schema version or parallel store.
+
+### Global Query Library prototype (F025 Stage 2)
+
+`/tmp/soc-investigator-query-library-prototype/src/main.tsx` owns the isolated prototype state and interactions; `src/styles.css` owns the two-panel layout, filters, metadata form, monospace query surface, responsive stacking and overflow containment. It remains a preserved design artifact.
+
+### Global Query Library production integration (F025 Stage 2)
+
+`src/domain/model.ts` exports `QueryLibraryRecord`; `src/domain/validation.ts` exports `validateQueryLibraryRecord`. The record embeds the Stage 1 `QueryValue` and adds stable metadata, revision, description, category and tags.
+
+`src/persistence/db.ts` owns the additive Dexie v5 `queryLibrary` store. `src/persistence/repositories.ts` exposes validated `queryLibrary` CRUD, atomic transactions and revision conflict checks. `src/application/ports.ts` defines `RevisionedLibraryRepository`; `src/application/workspace.ts` loads the global collection and owns the `query` command. `src/App.tsx` adds the case-independent navigation entry; `src/features/QueryLibrary.tsx` owns the two-pane page and `src/App.css` its scoped styles. `src/domain/backup.ts` validates and encodes version-5 library sections; legacy restore preserves the current library when the section is absent. `src/features/Backup.tsx` includes library counts in restore previews.
+
+### Library exchange prototype (F025 Stage 3)
+
+`/tmp/soc-investigator-query-exchange-prototype/src/main.tsx` is an isolated prototype only. It models the existing Event Editor with synthetic case-owned Query properties and a synthetic global library. Save-to-Library opens a prefilled editable metadata form; Insert-from-Library opens a searchable picker with a literal query preview. Both directions create independent snapshots, with cancel, validation feedback and success notices kept in local React state. `src/styles.css` owns the scoped editor, dialog, picker, preview and narrow-layout containment styles. No production source, persistence or dependencies are changed by this prototype.
+
+### Library exchange production integration (F025 Stage 3)
+
+`src/features/QueryLibrary.tsx` exports the shared `QueryLibraryDialog` and `QueryLibraryPicker`; the existing global page continues to use the dialog for library CRUD, while the Event Editor reuses both exchange surfaces. `src/features/queryLibraryShared.ts` creates validated-shape library drafts with stable IDs and initial metadata. `src/features/canvas/NodeEditor.tsx` opens Save to Library from committed Query rows and Insert from Library beside property creation. Saving calls `workspace.query` and never mutates the source node; insertion clones the selected `QueryValue` into a new `PropertyInstance` and calls `graph.property`, preserving case ownership, revision safety and event undo/redo. `src/App.css` contains the scoped picker/preview responsive styles.
+
+### Query property integration (F025 Stage 1)
+
+`src/domain/model.ts` adds `DataType` `query`, `QueryLanguage`, `QueryValue`, and safe display helpers. `src/domain/validation.ts` validates `{ language, customLanguage, text }`, supports null drafts, limits custom language names to 100 characters and query text to 100,000 characters, and disallows Query observations/IOC markers. Query values remain embedded in ordinary `InvestigationNode.properties`; no Dexie schema or repository path changed.
+
+`src/features/canvas/NodeEditor.tsx` renders the Query language/custom-language/multiline editor and read-mode details/copy controls. `Canvas.css` scopes monospace sizing, wrapping and scroll containment. `nodeFactory.ts` preserves structured Query values when duplicating events; `Library.tsx` and templates reuse the existing `PropertyDefinition`/`FieldSnapshot` type path. `search.ts`, `PresentationWindow.tsx`, `SearchPanel.tsx`, `Timeline.tsx` and Analysis `insertion.ts` render structured values without `[object Object]`; pivoting and `@` autocomplete exclude Query values, while `/event` insertion preserves language and literal text. `Extract.tsx` excludes Query from automatic/manual payload extraction choices.

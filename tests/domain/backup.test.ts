@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { encodeBackup, parseBackup, type WorkspaceData } from '../../src/domain/backup'
 import { createNode } from '../../src/domain/nodeFactory'
+import type { QueryLibraryRecord } from '../../src/domain/model'
 
 const uuid = () => crypto.randomUUID()
 const metadata = () => ({ id: uuid(), createdAt: 1, updatedAt: 1 })
@@ -16,6 +17,10 @@ function fixture(): WorkspaceData {
   nodes[0]!.properties.push({
     id: uuid(), definitionId: uuid(), dataType: 'evidenceRef', semanticRole: 'evidence', value: evidence.id,
     name: 'Evidence', ioc: null,
+  })
+  nodes[0]!.properties.push({
+    id: uuid(), definitionId: null, dataType: 'query', semanticRole: 'attribute', name: 'Authentication hunt',
+    value: { language: 'AQL', customLanguage: '', text: 'FROM events\n| WHERE outcome == "failure"' }, ioc: null,
   })
   return {
     cases, nodes, propertyDefinitions: [], nodeTemplates: [], evidenceReferences: [evidence],
@@ -48,6 +53,30 @@ it('round-trips occurrence ranges and accepts older nodes without occurrence fie
     delete (node as Partial<typeof node>).lastOccurrenceTime
   }
   expect(parseBackup(encodeBackup(legacy)).nodes.every(node => node.occurrenceCount === 1 && node.lastOccurrenceTime === null)).toBe(true)
+})
+
+it('round-trips structured Query properties without changing legacy backup format', () => {
+  const data = fixture()
+  const parsed = parseBackup(encodeBackup(data))
+  expect(parsed.nodes[0]!.properties.find(field => field.dataType === 'query')).toEqual(expect.objectContaining({
+    value: { language: 'AQL', customLanguage: '', text: 'FROM events\n| WHERE outcome == "failure"' },
+  }))
+  expect(JSON.parse(encodeBackup(data)).formatVersion).toBe(1)
+})
+
+it('uses backup version 5 for global Query Library records and validates them', () => {
+  const data = fixture()
+  const query: QueryLibraryRecord = {
+    ...metadata(), revision: 0, name: 'Shared hunt',
+    query: { language: 'Other', customLanguage: 'XQL', text: 'dataset = endpoint' },
+    description: 'Global record', category: 'Threat hunting', tags: ['endpoint'],
+  }
+  data.queryLibrary = [query]
+  expect(JSON.parse(encodeBackup(data)).formatVersion).toBe(5)
+  expect(parseBackup(encodeBackup(data)).queryLibrary).toEqual([query])
+  const invalid = structuredClone(data)
+  invalid.queryLibrary![0]!.query.text = ''
+  expect(() => encodeBackup(invalid)).toThrow()
 })
 
 it('rejects invalid ownership, duplicates, invalid markers, unsafe structures and oversized strings', () => {

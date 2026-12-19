@@ -68,7 +68,7 @@ export function insertExtracted(node: InvestigationNode, rows: Candidate[], defi
     }
     const time = row.dataType === 'datetime' ? parseTimestamp(row.raw, '') : undefined
     if (time) value = time.utcMs
-    requireValid(row.dataType !== 'evidenceRef' && validPropertyValue(row.dataType, value), 'Invalid ' + row.dataType + ' for ' + name)
+    requireValid(row.dataType !== 'evidenceRef' && row.dataType !== 'query' && validPropertyValue(row.dataType, value), 'Invalid ' + row.dataType + ' for ' + name)
     const def = definitions.find(d => normalize(d.name) === normalize(name) && d.dataType === row.dataType)
     return { id: crypto.randomUUID(), name, definitionId: def?.id ?? null, dataType: row.dataType,
       semanticRole: def?.semanticRole ?? 'attribute', value, ioc: null,

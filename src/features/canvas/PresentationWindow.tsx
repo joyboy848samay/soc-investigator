@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Clock3, Eye, EyeOff, FileText, PanelRightClo
 import type { Graph } from '../../application/graph'
 import type { CaseSnapshot } from '../../application/ports'
 import { timelineEntries, timelineSummary } from '../../domain/timeline'
-import type { InvestigationNode, PresentationSelection, PropertyInstance } from '../../domain/model'
+import { propertyValueLabel, type InvestigationNode, type PresentationSelection, type PropertyInstance } from '../../domain/model'
 import { eventTimeLabel, occurrenceDurationLabel, occurrenceRangeLabel } from './fields'
 import './PresentationWindow.css'
 
@@ -11,7 +11,7 @@ interface Props { graph: Graph; snapshot: CaseSnapshot; locked: boolean; focus: 
 function zone() { try { return localStorage.getItem('soc-input-timezone') || 'UTC' } catch { return 'UTC' } }
 function formatTime(value: number, timeZone: string) { return new Intl.DateTimeFormat(undefined, { timeZone, dateStyle: 'medium', timeStyle: 'short' }).format(value) }
 function detailFor(presentation: PresentationSelection, nodeId: string) { return presentation.eventDetails.find(item => item.nodeId === nodeId) }
-function valueLabel(property: PropertyInstance) { return property.value === null ? 'Not set' : String(property.value) }
+function valueLabel(property: PropertyInstance) { return property.value === null ? 'Not set' : propertyValueLabel(property.value) }
 
 export function PresentationWindow({ graph, snapshot, locked, focus }: Props) {
   const [collapsed, setCollapsed] = useState(true)

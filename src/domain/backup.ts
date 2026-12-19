@@ -1,7 +1,7 @@
-import type { Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PersistedInvestigationGroup, PresentationSelection, PropertyDefinition, Relationship } from './model'
+import type { Attachment, EvidenceReference, InvestigationCase, InvestigationNode, NodeTemplate, PersistedInvestigationGroup, PresentationSelection, PropertyDefinition, QueryLibraryRecord, Relationship } from './model'
 import {
   requireValid, timestamp, validateAttachment, validateCase, validateEvidenceReference, validateNode, validateNodeTemplate, validatePersistedGroup,
-  validatePropertyDefinition, validateRelationship, validatePresentation,
+  validatePropertyDefinition, validateQueryLibraryRecord, validateRelationship, validatePresentation,
 } from './validation'
 
 export interface WorkspaceData {
@@ -14,6 +14,7 @@ export interface WorkspaceData {
   evidenceReferences: EvidenceReference[]
   propertyDefinitions: PropertyDefinition[]
   nodeTemplates: NodeTemplate[]
+  queryLibrary?: QueryLibraryRecord[]
   presentationSelections?: PresentationSelection[]
 }
 
@@ -24,6 +25,8 @@ const validators = {
   nodeTemplates: validateNodeTemplate,
 }
 export const stores = Object.keys(validators) as (keyof typeof validators)[]
+
+const queryLibraryKey = 'queryLibrary' as const
 
 function exactKeys(value: unknown, keys: string[]): asserts value is Record<string, unknown> {
   requireValid(value && typeof value === 'object' && !Array.isArray(value)
@@ -42,7 +45,12 @@ function limits(value: unknown, depth = 0) {
 
 function validateData(input: unknown, extended: boolean): asserts input is WorkspaceData {
   const source = input as object
-  exactKeys(input, extended ? [...stores, 'attachments', 'eventTypes', ...(Object.hasOwn(source, 'presentationSelections') ? ['presentationSelections'] : []), ...(Object.hasOwn(source, 'groups') ? ['groups'] : [])] : [...stores, ...(Object.hasOwn(source, 'presentationSelections') ? ['presentationSelections'] : []), ...(Object.hasOwn(source, 'groups') ? ['groups'] : [])])
+  const optional = [
+    ...(Object.hasOwn(source, 'presentationSelections') ? ['presentationSelections'] : []),
+    ...(Object.hasOwn(source, 'groups') ? ['groups'] : []),
+    ...(Object.hasOwn(source, queryLibraryKey) ? [queryLibraryKey] : []),
+  ]
+  exactKeys(input, extended ? [...stores, 'attachments', 'eventTypes', ...optional] : [...stores, ...optional])
   let count = 0
   for (const key of stores) {
     const records = input[key]
@@ -59,6 +67,18 @@ function validateData(input: unknown, extended: boolean): asserts input is Works
   }
 
   const data = input as unknown as WorkspaceData
+  if (data.queryLibrary !== undefined) {
+    requireValid(Array.isArray(data.queryLibrary), 'Invalid Query Library collection')
+    count += data.queryLibrary.length
+    requireValid(count <= 50000, 'More than 50,000 records')
+    const ids = new Set<string>()
+    for (const record of data.queryLibrary) {
+      limits(record)
+      validateQueryLibraryRecord(record)
+      requireValid(!ids.has(record.id), 'Duplicate Query Library record ID')
+      ids.add(record.id)
+    }
+  }
   const cases = new Set(data.cases.map(item => item.id))
   const presentationCases = new Set<string>()
   for (const presentation of data.presentationSelections ?? []) {
@@ -122,7 +142,7 @@ function checkSize(json: string) {
 }
 
 export function encodeBackup(data: WorkspaceData) {
-  const version = data.groups || data.presentationSelections || data.attachments || data.eventTypes ? (data.groups ? 4 : 3) : 1
+  const version = data.queryLibrary ? 5 : data.groups || data.presentationSelections || data.attachments || data.eventTypes ? (data.groups ? 4 : 3) : 1
   const normalized = version >= 2 ? { ...data, attachments: data.attachments ?? [], eventTypes: data.eventTypes ?? [] } : data
   validateData(normalized, version >= 2)
   const json = JSON.stringify({
@@ -136,8 +156,9 @@ export function parseBackup(json: string): WorkspaceData {
   checkSize(json)
   const document: unknown = JSON.parse(json)
   exactKeys(document, ['format', 'formatVersion', 'databaseSchemaVersion', 'exportedAt', 'data'])
-  requireValid(document.format === 'soc-investigator-backup' && (document.formatVersion === 1 || document.formatVersion === 2 || document.formatVersion === 3 || document.formatVersion === 4)
+  requireValid(document.format === 'soc-investigator-backup' && (document.formatVersion === 1 || document.formatVersion === 2 || document.formatVersion === 3 || document.formatVersion === 4 || document.formatVersion === 5)
     && document.databaseSchemaVersion === document.formatVersion && timestamp(document.exportedAt), 'Unsupported backup format or version')
+  if (document.formatVersion === 5) requireValid(Object.hasOwn(document.data as object, 'queryLibrary'), 'Version 5 backup is missing Query Library records')
   validateData(document.data, document.formatVersion >= 2)
   const data = document.data
   data.nodes = data.nodes.map(node => validateNode(node))

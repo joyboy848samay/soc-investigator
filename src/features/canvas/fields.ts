@@ -1,14 +1,15 @@
-import type { DataType, InvestigationNode, PropertyInstance, PropertyValue } from '../../domain/model'
+import { propertyValueText, type DataType, type InvestigationNode, type PropertyInstance, type PropertyValue } from '../../domain/model'
 import { requireValid, validPropertyValue } from '../../domain/validation'
 
 export function inputValue(type: DataType, value: PropertyValue) {
   if (value === null) return ''
   if (type === 'datetime' && typeof value === 'number') return new Date(value).toISOString().slice(0, -1)
-  return String(value)
+  return propertyValueText(value)
 }
 
 export function parseValue(type: DataType, raw: string): PropertyValue {
   if (raw === '') return null
+  if (type === 'query') throw new Error('Use the query editor')
   let value: PropertyValue = raw
   if (type === 'number' || type === 'port') {
     requireValid(/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw), 'Enter a number')
@@ -25,7 +26,7 @@ export function parseValue(type: DataType, raw: string): PropertyValue {
 
 export function suggestionCounts(nodes: InvestigationNode[], field: PropertyInstance, caseId: string) {
   const result = new Map<string, number>()
-  if (field.semanticRole === 'observation' || ['longText', 'boolean', 'datetime', 'evidenceRef'].includes(field.dataType)) return result
+  if (field.semanticRole === 'observation' || ['longText', 'boolean', 'datetime', 'evidenceRef', 'query'].includes(field.dataType)) return result
   const sensitive = /password|passphrase|secret|token|credential|api[ _-]?key|private[ _-]?key/i
   if (sensitive.test(field.name)) return result
   for (const node of nodes) {

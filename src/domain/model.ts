@@ -1,15 +1,33 @@
 export const dataTypes = [
   'text', 'longText', 'ip', 'hostname', 'username', 'url', 'hash',
-  'port', 'number', 'boolean', 'datetime', 'evidenceRef',
+  'port', 'number', 'boolean', 'datetime', 'evidenceRef', 'query',
 ] as const
+export const queryLanguages = ['AQL', 'SPL', 'KQL', 'SQL', 'Lucene', 'EQL', 'Other'] as const
 
 export const semanticRoles = ['attribute', 'entity', 'observation', 'evidence'] as const
 export const evidenceKinds = ['siem-event', 'url', 'file-reference', 'note', 'other'] as const
 
 export type DataType = typeof dataTypes[number]
+export type QueryLanguage = typeof queryLanguages[number]
 export type SemanticRole = typeof semanticRoles[number]
 export type EvidenceKind = typeof evidenceKinds[number]
-export type PropertyValue = string | number | boolean | null
+export interface QueryValue {
+  language: QueryLanguage
+  customLanguage: string
+  text: string
+}
+export type PropertyValue = string | number | boolean | QueryValue | null
+
+export function propertyValueText(value: PropertyValue) {
+  return value && typeof value === 'object' ? value.text : value === null ? '' : String(value)
+}
+
+export function propertyValueLabel(value: PropertyValue) {
+  if (value === null) return ''
+  return typeof value === 'object'
+    ? `${value.language === 'Other' ? value.customLanguage || 'Other' : value.language}\n${value.text}`
+    : String(value)
+}
 
 export interface RecordMetadata {
   id: string
@@ -132,6 +150,15 @@ export interface PropertyDefinition extends RecordMetadata {
   name: string
   dataType: DataType
   semanticRole: SemanticRole
+}
+
+export interface QueryLibraryRecord extends RecordMetadata {
+  revision: number
+  name: string
+  query: QueryValue
+  description: string
+  category: string
+  tags: string[]
 }
 
 export interface NodeTemplate extends RecordMetadata {

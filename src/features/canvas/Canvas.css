@@ -187,6 +187,11 @@
   width: 100%;
 }
 .editor-body textarea { resize: vertical; min-height: 70px }
+.editor-body .query-editor { display: grid; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: #fbfbfb; }
+.editor-body .query-editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, .7fr); gap: 8px; min-width: 0; }
+.editor-body .query-editor label { min-width: 0; margin: 0; }
+.editor-body .query-editor textarea { min-width: 0; min-height: 150px; white-space: pre; overflow-wrap: normal; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.editor-body .query-editor small { color: var(--muted); font-size: 11px; }
 .editor-body .event-title { margin: 14px 0; font-weight: 600; font-size: 17px; letter-spacing: -.3px }
 .editor-row { gap: 8px; flex-wrap: wrap; margin: 9px 0 }
 .editor-row > :is(select, label, .draft, .grow) { flex: 1 1 100px; min-width: 0 }
@@ -224,11 +229,13 @@
   .editor-body { padding: 12px }
   .occurrence-row { grid-template-columns: 1fr; }
   .property .editor-row:first-child .draft { flex-basis: 100% }
+  .editor-body .query-editor-grid { grid-template-columns: 1fr; }
 }
 .editor-body input[type=checkbox] { width: auto; }
 .editor-body article.property { background: transparent; border-radius: 0; border-bottom: 1px solid var(--line); }
 .editor-body article.property details summary { cursor: pointer; }
 .editor-body article.property pre { max-height: 21rem; overflow: auto; }
+.editor-body .query-property details pre { max-height: 25rem; margin: 8px 0 0; padding: 10px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: #fbfbfb; color: var(--ink); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
 .timeline-summary { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
 .timeline-summary span { padding: 10px 13px; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; color: #666; }
 .timeline-summary strong { color: var(--ink); font-size: 16px; margin-right: 4px; }

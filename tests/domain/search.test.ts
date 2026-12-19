@@ -27,4 +27,12 @@ describe('search and pivot derivation', () => {
     expect(searchNodes([item], 'alice', caseId)).toHaveLength(1)
     expect(searchNodes([item], '', caseId)).toEqual([])
   })
+
+  it('searches Query metadata and text but excludes Query values from pivoting', () => {
+    const caseId = id(); const item = node(caseId, 'Hunt event', [['Username', 'alice']])
+    item.properties.push({ id: id(), definitionId: null, name: 'Endpoint hunt', dataType: 'query', semanticRole: 'attribute', value: { language: 'KQL', customLanguage: '', text: 'DeviceProcessEvents | where FileName == "powershell.exe"' }, ioc: null })
+    expect(searchNodes([item], 'KQL', caseId)[0]?.fields[0]?.name).toBe('Endpoint hunt')
+    expect(searchNodes([item], 'powershell.exe', caseId)).toHaveLength(1)
+    expect(pivotNodes([item], 'powershell.exe', caseId)).toEqual([])
+  })
 })

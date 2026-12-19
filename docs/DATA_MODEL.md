@@ -20,7 +20,7 @@ The TypeScript shapes below specify logical persisted data. Implement runtime va
 
 ## 3. Object stores and indexes
 
-Database name: `soc-investigator`. Initial database schema version: 1. Product release version and backup format version are separate from database schema version.
+Database name: `soc-investigator`. Database schema version 5 adds the independent `queryLibrary` store; product release version and backup format version remain separate from database schema version. The migration is additive and non-destructive.
 
 ```ts
 // Dexie schema declaration; indexes only, not a field/type definition.
@@ -191,6 +191,10 @@ V1 supports a full-workspace JSON backup (one file for all cases, graph records,
 ```
 
 Version 2 adds attachments with validated base64 contents and reusable event type names. V1 backups remain restorable. Datetime property instances may carry timeSource with originalText and sourceZone; longText fields may carry rawPayload.
+
+Version 5 adds `data.queryLibrary`, containing validated global records. Restoring versions 1–4 preserves the current Query Library because those legacy files have no library section; restoring version 5 explicitly replaces it. Both paths remain atomic after complete validation.
+
+Stage 3 Query exchange does not change the data model: Save creates a new validated `QueryLibraryRecord`, while Insert creates a new `PropertyInstance` embedding a copied `{ language, customLanguage, text }` value. The two records have independent identities and lifecycles; no reference or provenance field is stored.
 
 Export after flushing pending edits, using a consistent read transaction. Restore is explicit replace-all, not silent merge. Warn that all local investigations and reusable structures will be replaced; offer current backup first. Read locally, impose documented reasonable file/record/field limits, parse and validate the entire document (format/version, shapes, types, unique IDs, cross-case references, graph invariants, IOC eligibility, timestamps) before modifying anything. Reject unsupported newer versions and malformed data. Apply validated data in one read/write transaction across all stores; if failure, leave current data unchanged. Reset UI/history and reload after successful restore. Never send backups to an external service. JSON backups are plaintext, potentially sensitive; local storage is not encryption at rest. Browser data/extension uninstall or profile deletion can destroy data. No claim of tamper-evident forensic backup.
 

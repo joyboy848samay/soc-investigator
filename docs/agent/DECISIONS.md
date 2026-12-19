@@ -150,6 +150,61 @@ This log records durable operating or architectural decisions, not routine imple
 
 ## TOOLING-001 — Persistent Node REPL plus Playwright experiment
 
+## F025-001 — Stage the Query System through an isolated property prototype
+
+- **Context:** Query System is approved as a four-stage roadmap, but only the dedicated Query property data type is authorized now.
+- **Decision:** Prototype Query inside the existing Event Editor layout before production integration. Use a structured Query value in the prototype with language, optional custom language name and multiline literal text; keep future Query Library and `/query` insertion documentation-only.
+- **Rationale:** The analyst can review the editing and read-mode workflow without changing durable domain data. A structured value preserves language and text semantics and avoids silently coercing query content into ordinary strings.
+- **Compatibility concerns:** Production integration must extend `DataType`, validation, property definitions, templates, duplication, search, backup/restore, undo/redo and Analysis insertion deliberately. Query is not eligible for IOC marking as a whole; query text is untrusted literal content and must never execute or connect to an external SIEM.
+- **Prototype:** `/tmp/soc-investigator-query-prototype/`; no production source, dependency, schema or deferred F003 stash was changed.
+- **Status:** Prototype ready; awaiting explicit user design approval.
+
+## F025-002 — Embed Query values in existing property records
+
+- **Context:** Stage 1 requires a dedicated Query data type while preserving existing persistence, backups, revisions, undo/redo and case isolation.
+- **Decision:** Add `query` to `DataType` and store a JSON-safe `{ language, customLanguage, text }` value in the existing `PropertyInstance.value`; keep `null` as the empty draft state. No database schema or repository subsystem is introduced.
+- **Rationale:** Existing node validation, graph patches, backup/restore, duplication, deletion and revision locking already operate on complete property records. Embedding the value gives stable property IDs and automatic case ownership with the smallest compatibility surface.
+- **Compatibility safeguards:** Query values are validated as supported languages, bounded custom names and bounded nonempty text; Query cannot be an observation or IOC. Search renders name/language/text, pivot and `@` autocomplete exclude Query values, extraction cannot create Query values, and `/event` renders language plus literal text without live references.
+- **Trade-off:** Existing scalar consumers required explicit display handling; they now use structured-value helpers rather than `String(object)`. A future `/query` command can consume the same structured snapshot without changing this representation.
+- **Status:** Implemented; awaiting practical acceptance.
+
+## F025-003 — Stage 2 Global Query Library prototype boundary
+
+- **Context:** Stage 1 production Query integration is engineering-verified, but the user deferred practical acceptance until the complete Query System is available. Dependent Stage 2 design work is authorized without accepting Stage 1.
+- **Decision:** Prototype a global, case-independent Query Library as a two-pane local UI. Reuse the Stage 1 `{ language, customLanguage, text }` value shape and add library metadata for name, description, category and tags. Keep library records separate from case properties; future exchange actions remain out of scope.
+- **Prototype:** `/tmp/soc-investigator-query-library-prototype/`. It uses synthetic records, localStorage only, and no production source, schema or dependency changes.
+- **Storage recommendation:** Production should add a dedicated versioned library record/store rather than embedding queries in cases. Validate IDs, names, supported/custom languages, bounded descriptions/tags and bounded literal text at the command/repository boundary. Store independent snapshots when future exchange is added.
+- **Backup/migration recommendation:** Include the global library in an explicitly versioned backup section, preserve unknown sections on restore where possible, and provide a one-time migration only if an earlier prototype format is ever persisted. Do not infer global queries from case-owned Query properties or silently overwrite name collisions.
+- **Security:** Query text is untrusted literal content; never execute, translate or send it to external services.
+- **Status:** Prototype approved; production implementation recorded under F025-004. Stage 3 and library-to-event exchange are not authorized.
+
+## F025-004 — Dedicated versioned global Query Library store
+
+- **Context:** The approved Stage 2 prototype needs durable records independent of investigation cases while preserving the existing Dexie, command and backup boundaries.
+- **Decision:** Add an additive Dexie v5 `queryLibrary` store and a `QueryLibraryRecord` containing stable metadata, a revision, embedded Stage 1 `QueryValue`, description, category and unique tags. Expose it through the existing workspace/repository command path; do not create a parallel persistence subsystem.
+- **Concurrency:** Updates and deletes require the stored record revision. The existing exclusive workspace lock remains the normal tab boundary, while the revision check rejects stale drafts rather than silently overwriting them.
+- **Backup:** Version 5 includes `queryLibrary` and validates it before the existing atomic restore transaction. Versions 1–4 remain readable and preserve the current library when they lack the optional section; a version-5 restore explicitly replaces it.
+- **Migration:** Dexie migration v5 only creates the new store. It does not infer records from case properties, rewrite cases or touch dormant F003 data.
+- **Status:** Implemented and engineering-verified; practical acceptance deferred until the complete Query System.
+
+## F025-005 — Prototype library exchange as independent snapshots
+
+- **Context:** Stage 3 needs to connect case-owned Query properties with the global Query Library without introducing live references or coupling the two collections.
+- **Decision:** Prototype Save to Library at the existing Query property row and Insert from Library at the existing property-creation controls. Both flows use explicit dialogs, searchable selection and literal previews; each direction copies `{ language, customLanguage, text }` plus the relevant editable metadata into a new local snapshot.
+- **Rationale:** This keeps the analyst in the Event Editor, makes the exchange direction explicit and gives cancellation a clear no-op boundary before production commands and revision checks are designed.
+- **Production questions:** Integration must route save/insert through existing workspace/repository commands, require the global record revision where a library record is edited or deleted, preserve event graph undo/redo for inserted properties, respect active-case isolation and retain failure feedback without partially mutating either collection.
+- **Boundary:** The prototype has no durable store, synchronized references, database migration, new dependency or production source change. `/query` insertion remains Stage 4.
+- **Status:** Prototype implemented; awaiting explicit design approval.
+
+## F025-006 — Route Stage 3 exchange through existing commands and graph patches
+
+- **Context:** The approved exchange design needs to move literal Query snapshots between case-owned properties and the global library without coupling their lifecycles.
+- **Decision:** Reuse `QueryLibraryDialog` and `QueryLibraryPicker` from the Event Editor. Save calls the existing `workspace.query(..., 'create')` command only; insert creates a fresh `PropertyInstance` and calls `graph.property` so event revision checks, persistence and graph undo/redo remain authoritative.
+- **Consistency:** The picker uses the current workspace library collection. If the selected record disappears while the dialog is open, insertion is disabled. If it changes, the current record is previewed and cloned at confirmation. Source event properties and library records are never updated as a side effect of the opposite operation.
+- **Trade-offs:** No provenance or synchronized-reference model is introduced. Save is intentionally outside event undo/redo because it is a global-library operation; insert is part of event history because it changes the active case. The existing workspace command reports repository failures without closing the form.
+- **Boundary:** No database schema, dependency, store, external service or Stage 4 `/query` insertion was added. Practical acceptance remains deferred for all Query System stages.
+- **Status:** Implemented and engineering-verified; rendered browser verification remains blocked by the known Chromium startup restriction.
+
 - **Decision:** Record a persistent Node REPL plus Playwright browser experiment as a separate proposed tooling task.
 - **Boundary:** It is not approved for implementation and does not authorize browser tooling changes or experiments.
 - **Status:** Proposed; not authorized.

@@ -1,12 +1,17 @@
-import type { InvestigationNode, PropertyInstance } from './model'
+import { propertyValueText, type InvestigationNode, type PropertyInstance } from './model'
 
 export interface Match { node: InvestigationNode; fields: PropertyInstance[]; reasons: string[] }
-function text(value: unknown) { return value === null || value === undefined ? '' : String(value) }
+function searchable(field: PropertyInstance) {
+  if (field.dataType === 'query' && field.value && typeof field.value === 'object') {
+    return [field.name, field.value.language, field.value.customLanguage, field.value.text].join(' ')
+  }
+  return [field.name, propertyValueText(field.value)].join(' ')
+}
 export function searchNodes(nodes: InvestigationNode[], query: string, caseId: string) {
   const term = query.trim().toLowerCase()
   if (!term) return []
   return nodes.filter(node => node.caseId === caseId).flatMap(node => {
-    const fields = node.properties.filter(field => text(field.name).toLowerCase().includes(term) || text(field.value).toLowerCase().includes(term))
+    const fields = node.properties.filter(field => searchable(field).toLowerCase().includes(term))
     const reasons = [...fields.map(field => field.name), ...(node.title.toLowerCase().includes(term) ? ['Event name'] : []), ...(node.eventType?.toLowerCase().includes(term) ? ['Event type'] : [])]
     return reasons.length ? [{ node, fields, reasons }] : []
   })
@@ -16,7 +21,7 @@ export function pivotNodes(nodes: InvestigationNode[], value: string, caseId: st
   const target = value.trim().toLowerCase()
   if (!target) return []
   return nodes.filter(node => node.caseId === caseId).flatMap(node => {
-    const fields = node.properties.filter(field => text(field.value).trim() && text(field.value).trim().toLowerCase() === target)
+    const fields = node.properties.filter(field => field.dataType !== 'query' && propertyValueText(field.value).trim() && propertyValueText(field.value).trim().toLowerCase() === target)
     return fields.length ? [{ node, fields, reasons: fields.map(field => field.name) }] : []
   })
 }

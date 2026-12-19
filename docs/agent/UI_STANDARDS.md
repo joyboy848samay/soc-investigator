@@ -75,6 +75,14 @@ Global Ivory Light and Charcoal Dark themes are approved for the next dedicated 
 - Structured insertion exposes event search before property search, preserves selections while filtering, previews the chosen native output and keeps long values inside an internal scroll region.
 - Treat all source values as untrusted literal text. Do not add custom inline blocks, active HTML, external requests or a new persistence authority for insertion.
 
+### Structured Query property conventions
+
+- Keep structured property editors inside the existing Event Editor rather than adding a parallel workspace or persistence path.
+- Use a spacious monospace textarea for multiline query text, preserve whitespace/indentation, set `min-width: 0`, and provide an internal scroll region for long values.
+- Show the language as read-mode metadata and use a native disclosure for long query text. Copy actions must copy literal query text and report clipboard failure without losing the value.
+- Query-specific controls must be scoped and must not inherit broad canvas control styles. Query values are untrusted literal content: never execute, translate, render as markup or send externally.
+- Structured values must be explicitly excluded from IOC marking, entity pivoting and value autocomplete unless a future requirement authorizes a dedicated query workflow.
+
 | Token | Ivory Light | Charcoal Dark |
 | --- | --- | --- |
 | Application background | `#F5F3EB` | `#121212` |
@@ -83,3 +91,19 @@ Global Ivory Light and Charcoal Dark themes are approved for the next dedicated 
 | Borders | `#D9D5C9` | `#363636` |
 | Primary text | `#292824` | `#E6E6E6` |
 | Secondary text | `#6E6B63` | `#999999` |
+
+## Global Query Library conventions
+
+### Exchange prototype conventions (F025 Stage 3)
+
+Library exchange keeps the Event Editor as the analyst's anchor. Save and Insert actions use explicit, bounded dialogs; previews render query text as wrapped literal monospace content; cancel is a no-op; and success/error feedback names the resulting snapshot or the correction needed. Exchange UI must remain scoped, keyboard-focusable and free of horizontal overflow at narrow widths. These are prototype conventions pending design approval, not production behavior.
+
+- Keep the collection/detail split left aligned: the collection is the navigation surface and the selected query text is the primary reading/editing surface.
+- Search and filters must remain keyboard accessible and operate across query metadata and literal text. Empty states should direct the analyst toward creation or clearing filters.
+- Keep query text in a scoped monospace region with `min-width: 0`, wrapping/scroll containment and no horizontal page overflow at narrow widths.
+- Use explicit Save, Cancel, Duplicate, Copy and Delete actions. Delete requires confirmation; canceling a draft must not persist partial metadata or text.
+- Global library records are case-independent. Do not imply live links to case properties, and keep future event exchange controls out of this page until separately approved.
+
+### Query exchange production conventions (F025 Stage 3)
+
+Keep exchange actions at the analyst's existing property-management points. Save dialogs must prefill from the source but commit only through the global repository command; insert dialogs must show a bounded literal preview and create a fresh case-owned property through the graph command. Cancel is a no-op, source and destination are independent, and stale/deleted selections must fail safely. Use the shared dialog styling, visible status/error feedback, keyboard focus handling and scoped overflow rules. Do not add live references or treat query text as executable content.

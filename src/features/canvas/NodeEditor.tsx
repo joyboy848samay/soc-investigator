@@ -4,13 +4,17 @@ import { Bookmark, Crosshair, Copy, Plus, Trash2, Unlink } from 'lucide-react'
 import { Button, IconButton } from '../../components/ui'
 import type { Graph } from '../../application/graph'
 import type { CaseSnapshot } from '../../application/ports'
-import { dataTypes, semanticRoles, type DataType,
-  type InvestigationNode, type PropertyDefinition, type PropertyInstance, type SemanticRole } from '../../domain/model'
+import { workspace } from '../../app/bootstrap'
+import { dataTypes, queryLanguages, semanticRoles, propertyValueLabel, type DataType, type QueryValue,
+  type InvestigationNode, type PropertyDefinition, type PropertyInstance, type QueryLibraryRecord, type SemanticRole } from '../../domain/model'
 import { EventTypeInput } from '../EventTypeInput'
 import { Timestamp } from './Timestamp'
 import { Extract } from './Extract'
 import { Attachments } from '../Attachments'
 import { inputValue, occurrenceDurationLabel, parseValue, suggestionCounts } from './fields'
+import { validPropertyValue } from '../../domain/validation'
+import { QueryLibraryDialog, QueryLibraryPicker, type FormState } from '../QueryLibrary'
+import { newQueryLibraryRecord } from '../queryLibraryShared'
 
 interface Props {
   graph: Graph
@@ -74,7 +78,30 @@ function Draft({ graph, field, value, accept, children }: {
   </div>
 }
 
-function PropertyRow({ node, graph, snapshot, field, newlyAdded, pivot }: Pick<Props, 'node' | 'graph' | 'snapshot' | 'pivot'> & { field: PropertyInstance; newlyAdded: boolean }) {
+const emptyQuery: QueryValue = { language: 'AQL', customLanguage: '', text: '' }
+
+function QueryEditor({ nodeId, field, graph, setError }: { nodeId: string; field: PropertyInstance; graph: Graph; setError: (value: string) => void }) {
+  const [draft, setDraft] = useState<QueryValue>(field.value && typeof field.value === 'object' ? field.value : emptyQuery)
+  const key = field.id + ':value'
+  function change(next: QueryValue) {
+    setDraft(next)
+    if (validPropertyValue('query', next) as boolean) {
+      setError('')
+      graph.invalid(key, false)
+      graph.property(nodeId, { ...field, value: next }, true)
+    } else {
+      graph.invalid(key, true)
+      setError(next.language === 'Other' && !next.customLanguage.trim() ? 'Enter a custom language name.' : 'Enter query text before saving.')
+    }
+  }
+  return <div className="query-editor" onBlur={() => graph.flush()}>
+    <div className="query-editor-grid"><label>Query language<select aria-label="Query language" value={draft.language} onChange={event => change({ ...draft, language: event.target.value as QueryValue['language'] })}>{queryLanguages.map(language => <option key={language}>{language}</option>)}</select></label>{draft.language === 'Other' && <label>Custom language name<input aria-label="Custom language name" value={draft.customLanguage} maxLength={100} onChange={event => change({ ...draft, customLanguage: event.target.value })} placeholder="For example, XQL" /></label>}</div>
+    <label>Query text<textarea aria-label={field.name + ' query text'} value={draft.text} maxLength={100000} rows={8} onChange={event => change({ ...draft, text: event.target.value })} placeholder="Enter a query as literal text" /></label>
+    <small>Stored as literal text · never executed</small>
+  </div>
+}
+
+function PropertyRow({ node, graph, snapshot, field, newlyAdded, pivot, saveQuery }: Pick<Props, 'node' | 'graph' | 'snapshot' | 'pivot'> & { field: PropertyInstance; newlyAdded: boolean; saveQuery: (field: PropertyInstance) => void }) {
   const [editing, setEditing] = useState(newlyAdded)
   const list = useId()
   const [error, setError] = useState('')
@@ -96,20 +123,23 @@ function PropertyRow({ node, graph, snapshot, field, newlyAdded, pivot }: Pick<P
   }
 
   const display = type === 'evidenceRef' ? snapshot.evidenceReferences.find(r => r.id === field.value)?.label ?? ''
-    : type === 'datetime' && typeof field.value === 'number' ? new Date(field.value).toISOString() : String(field.value ?? '')
+    : type === 'datetime' && typeof field.value === 'number' ? new Date(field.value).toISOString() : propertyValueLabel(field.value)
+  const query = type === 'query' && field.value && typeof field.value === 'object' ? field.value : null
   const mark = ['text', 'ip', 'hostname', 'url', 'username', 'hash'].includes(type) && !!field.value && field.semanticRole !== 'observation'
     && <IconButton icon={Crosshair} label={field.ioc ? 'Unmark IOC' : 'Mark as IOC'} aria-pressed={!!field.ioc}
         onClick={() => configure({ ioc: field.ioc ? null : { markedAt: Date.now() } })}/>
-  if (!editing) return <article className="property">
+  if (!editing) return <article className={'property' + (type === 'query' ? ' query-property' : '')}>
     <div className="editor-row"><strong className="grow">{field.name}</strong><small>{field.rawPayload ? 'Raw payload' : type}{field.ioc && ' · IOC'}</small>
       {mark}<IconButton icon={Copy} label="Copy value" disabled={!display} onClick={() => {
-        void navigator.clipboard.writeText(display ?? '').catch(() => setError('Clipboard unavailable. Select the value to copy it.'))
-      }}/><Button onClick={() => setEditing(true)}>Edit</Button></div>
-    {type === 'longText' && display ? <details><summary>{display.slice(0, 90)}</summary><pre>{display}</pre></details>
+        void navigator.clipboard.writeText(type === 'query' && query ? query.text : display).catch(() => setError('Clipboard unavailable. Select the value to copy it.'))
+      }}/>{type === 'query' && query && <Button onClick={() => saveQuery(field)}>Save to Library</Button>}<Button onClick={() => setEditing(true)}>Edit</Button></div>
+    {type === 'query' && query ? <details open={false}><summary>{query.language === 'Other' ? query.customLanguage || 'Other' : query.language} · Show query</summary><pre>{query.text}</pre></details>
+    : type === 'longText' && display ? <details><summary>{display.slice(0, 90)}</summary><pre>{display}</pre></details>
     : <div className="original" onContextMenu={event => { if (!display) return; event.preventDefault(); setMenu({ x: Math.min(event.clientX, window.innerWidth - 170), y: Math.min(event.clientY, window.innerHeight - 90) }) }}>{display || 'Unset'}{menu && <div className="value-menu" style={{ left: menu.x, top: menu.y }} onMouseLeave={() => setMenu(undefined)}><button onClick={() => { pivot(display); setMenu(undefined) }}>Pivot on value</button><button onClick={() => { void navigator.clipboard.writeText(display); setMenu(undefined) }}>Copy value</button></div>}</div>}
     {error && <p role="alert">{error}</p>}
   </article>
-  const value = type === 'datetime' ? <Timestamp time={typeof field.value === 'number'
+  const value = type === 'query' ? <QueryEditor nodeId={node.id} field={field} graph={graph} setError={setError} />
+  : type === 'datetime' ? <Timestamp time={typeof field.value === 'number'
     ? { kind: 'exact', utcMs: field.value, ...field.timeSource } : { kind: 'unknown' }}
     dirty={pending => graph.invalid(node.id + ':' + field.id + ':value', pending)} save={time => {
       const updated = { ...field }
@@ -192,11 +222,33 @@ export function NodeEditor({ node, graph, definitions, snapshot, open, edge, piv
   const [extracting, setExtracting] = useState(false)
   const pending = useStore(graph.feedback, state => state.pending)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [exchange, setExchange] = useState<FormState | { action: 'insert' }>()
+  const queryLibrary = useStore(workspace.store, state => state.queryLibrary)
   const time = node.eventTime
   const id = node.id
   const relationships = snapshot.relationships.filter(item => item.sourceNodeId === id || item.targetNodeId === id)
   function add(item: PropertyInstance) {
-    if (graph.property(id, item)) { setNewId(item.id); select(section(item.semanticRole)) }
+    if (graph.property(id, item)) { setNewId(item.id); select(section(item.semanticRole)); return true }
+    return false
+  }
+  function saveQuery(field: PropertyInstance) {
+    if (field.dataType !== 'query' || !field.value || typeof field.value !== 'object') return
+    const item = newQueryLibraryRecord()
+    item.name = field.name
+    item.query = structuredClone(field.value as QueryValue)
+    setNotice('')
+    setExchange({ item, action: 'create' })
+  }
+  function insertQuery(item: QueryLibraryRecord) {
+    const property = blank('attribute', 'query', item.name || 'Query')
+    property.value = structuredClone(item.query)
+    if (add(property)) {
+      setNotice(`Inserted “${item.name}” as an editable event snapshot.`)
+      setExchange(undefined)
+    } else {
+      setError('Could not insert this Query property. Resolve pending event changes and try again.')
+    }
   }
   return <div tabIndex={-1} onPaste={e => {
     if (e.clipboardData.types.includes('text/plain') && e.clipboardData.getData('text/plain')) return
@@ -240,6 +292,7 @@ export function NodeEditor({ node, graph, definitions, snapshot, open, edge, piv
         {definitions.filter(d => d.dataType !== 'evidenceRef').map(def => <option key={def.id} value={def.id}>{def.name}</option>)}
       </select>
       <Button primary onClick={() => add(blank('attribute', 'text', 'New property'))}><Plus />Add property</Button>
+      <Button onClick={() => { setNotice(''); setExchange({ action: 'insert' }) }}>Insert from Library</Button>
       <Button onClick={() => setExtracting(true)}>Extract fields</Button>
     </div>}
     <div hidden={tab !== 'Properties'}>{extracting && <Extract {...{ node, graph, definitions }} close={() => setExtracting(false)}/>}</div>
@@ -248,7 +301,7 @@ export function NodeEditor({ node, graph, definitions, snapshot, open, edge, piv
     {tab === 'Attachments' && <Attachments graph={graph} files={snapshot.attachments} nodeId={id} pending={pending}/>}
     {error && <p role="alert">{error}</p>}
     {node.properties.map(field => <div key={field.id} hidden={section(field.semanticRole) !== tab}>
-      <PropertyRow newlyAdded={field.id === newId} {...{ graph, node, snapshot, field, pivot }} />
+      <PropertyRow newlyAdded={field.id === newId} {...{ graph, node, snapshot, field, pivot, saveQuery }} />
     </div>)}
     {tab === 'Relationships' && <>
       {!relationships.length && <p>No connected events.</p>}
@@ -264,5 +317,8 @@ export function NodeEditor({ node, graph, definitions, snapshot, open, edge, piv
         </div>
       })}
     </>}
+    {notice && <p role="status">{notice}</p>}
+    {exchange?.action === 'create' && <QueryLibraryDialog initial={exchange} dialogTitle="Save to Query Library" close={() => { setExchange(undefined); workspace.dismissError() }} onSaved={() => setNotice('Saved an independent Query snapshot to the global library.')} />}
+    {exchange?.action === 'insert' && <QueryLibraryPicker records={queryLibrary} close={() => setExchange(undefined)} insert={insertQuery} />}
   </div>
 }
