@@ -480,17 +480,17 @@
         "acceptance_owner": "user"
       },
       "status": "accepted",
-    "review": {
-      "status": "Accepted after explicit user practical review",
-      "ready_for_acceptance": true,
-      "unresolved_defects": [],
-      "recommendation": "Finalize the scoped F023 implementation using the authorized local commit workflow."
-    },
-    "acceptance": {
-      "status": "accepted",
-      "recorded": "User practically reviewed and approved the production F023 implementation.",
-      "scope": "F023 Investigation Checklist and reusable floating-window experience; feature-level acceptance only, with no individual manual scenario results inferred."
-    },
+      "review": {
+        "status": "Accepted after explicit user practical review",
+        "ready_for_acceptance": true,
+        "unresolved_defects": [],
+        "recommendation": "Finalize the scoped F023 implementation using the authorized local commit workflow."
+      },
+      "acceptance": {
+        "status": "accepted",
+        "recorded": "User practically reviewed and approved the production F023 implementation.",
+        "scope": "F023 Investigation Checklist and reusable floating-window experience; feature-level acceptance only, with no individual manual scenario results inferred."
+      },
       "verification": {
         "profiles": [
           "app"
@@ -498,7 +498,7 @@
         "browser": true,
         "browser_scope": "Focused local Playwright suite: Search/Pivot/reload, Presentation Window narrow layout, Checklist containment/task creation, and shared event-editor/checklist window lifecycle, drag reorder, resize, minimization/restoration and close; 4/4 passed. Local rendered development screenshot was visually inspected."
       },
-    "next_action": "Finalize the authorized local commit, then stop; do not begin another feature."
+      "next_action": "Finalize the authorized local commit, then stop; do not begin another feature."
     },
     {
       "id": "F003-STAGE1",
@@ -584,8 +584,8 @@
   ],
   "active": {
     "task_id": "F023",
-    "stage": "implementation complete; engineering verified; awaiting practical acceptance",
-    "baseline": "27b3fc79f764ab2125ed0bd3e23d871f457e7c4c",
+    "stage": "finalized; accepted and committed",
+    "baseline": "5398b6e90ca1a26f71a47b8e9aa98909f2d467a1",
     "modified_files": [
       "docs/FEATURES.md",
       "docs/agent/CODEBASE_MAP.md",
@@ -619,16 +619,12 @@
     ],
     "pending_requirements": [],
     "decisions": [
-      "User-approved UI-first prototype design is integrated through the existing FloatingWindow component",
-      "Keep checklist and event editor presentation state transient and separate from Graph persistence",
-      "Preserve F023 checklist data model and all existing case/revision/backup/undo behavior",
-      "Use dedicated native drag handles plus keyboard move-up/down actions for accessible task ordering",
-      "Apply frontend-design hierarchy and scoped responsive layout; apply React Flow nodrag/nopan/nowheel interaction boundaries",
-      "Preserve both F003 stashes and dormant groups compatibility",
-      "Further Chrome DevTools MCP integration remains deferred"
+      "F023 production implementation was practically accepted at feature level and committed",
+      "Preserve session-local window geometry limitation and touch drag limitation",
+      "Preserve both F003 stashes and deferred Chrome DevTools MCP work",
+      "No additional F023 improvements or feature work are authorized"
     ],
     "blockers": [
-      "Practical user acceptance of the production implementation is pending",
       "Window geometry is session-local and resets on Canvas remount",
       "Touch-specific task drag reordering remains unverified; keyboard move-up/down is available",
       "Further Chrome DevTools MCP integration remains deferred"
@@ -637,40 +633,40 @@
       "session_id": "01a2897c-47c0-79b0-9f77-1b11ee56fb0b",
       "model": "gpt-5.6-luna",
       "reasoning_effort": "medium",
-      "measurement_timestamp": "2026-12-19T11:07:01.792Z",
+      "measurement_timestamp": "2026-12-19T11:18:59.967Z",
       "context_window_tokens": 258400,
-      "estimated_context_tokens": 197499,
-      "estimated_context_percent": 76.43150154798762,
-      "estimated_context_remaining_tokens": 60901,
+      "estimated_context_tokens": 228527,
+      "estimated_context_percent": 88.43924148606811,
+      "estimated_context_remaining_tokens": 29873,
       "latest_request": {
-        "input_tokens": 196473,
-        "cached_input_tokens": 195933,
-        "uncached_input_tokens": 540,
-        "cached_input_ratio": 99.72515307446825,
-        "output_tokens": 1026,
-        "reasoning_tokens": 16,
-        "total_tokens": 197499
+        "input_tokens": 226702,
+        "cached_input_tokens": 225745,
+        "uncached_input_tokens": 957,
+        "cached_input_ratio": 99.57785992183571,
+        "output_tokens": 1825,
+        "reasoning_tokens": 1574,
+        "total_tokens": 228527
       },
       "cumulative_session": {
-        "input_tokens": 74390516,
-        "cached_input_tokens": 73213377,
-        "uncached_input_tokens": 1177139,
-        "cached_input_ratio": 98.41762221410052,
-        "output_tokens": 246857,
-        "reasoning_tokens": 66433,
-        "total_tokens": 74637373
+        "input_tokens": 82254481,
+        "cached_input_tokens": 81046865,
+        "uncached_input_tokens": 1207616,
+        "cached_input_ratio": 98.53185384514188,
+        "output_tokens": 258864,
+        "reasoning_tokens": 71699,
+        "total_tokens": 82513345
       },
-      "five_hour_used_percent": 3.0,
-      "five_hour_remaining_percent": 97,
+      "five_hour_used_percent": 5.0,
+      "five_hour_remaining_percent": 95,
       "five_hour_resets_at": "2026-12-19T15:34:33Z",
-      "weekly_used_percent": 40.0,
-      "weekly_remaining_percent": 60,
+      "weekly_used_percent": 41.0,
+      "weekly_remaining_percent": 59,
       "weekly_resets_at": "2026-12-22T18:36:05Z",
-      "input_tokens": 196473,
-      "cached_input_tokens": 195933,
-      "uncached_input_tokens": 540,
-      "output_tokens": 1026,
-      "reasoning_tokens": 16,
+      "input_tokens": 226702,
+      "cached_input_tokens": 225745,
+      "uncached_input_tokens": 957,
+      "output_tokens": 1825,
+      "reasoning_tokens": 1574,
       "malformed_json_lines": 1,
       "warnings": [
         "Measurements are advisory and may be stale; they are not guaranteed real-time usage limits.",
@@ -678,14 +674,14 @@
         "Estimated context consumption is not exact."
       ],
       "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T19-39-13-01a2897c-47c0-79b0-9f77-1b11ee56fb0b.jsonl",
-      "measurement_age_seconds": 22,
+      "measurement_age_seconds": 13,
       "measurement_stale": false,
-      "context_recommendation": "reduce context and prepare recovery information",
+      "context_recommendation": "checkpoint: finish the safe operation",
       "allowance_recommendation": "continue approved tasks",
-      "recommendation": "reduce context and prepare recovery information; continue approved tasks"
+      "recommendation": "checkpoint: finish the safe operation; continue approved tasks"
     },
-    "next_action": "Await practical user acceptance or focused correction feedback; do not commit F023, restore either F003 stash, resume MCP integration or begin another feature",
-    "updated_at": "2026-12-19T11:07:25Z"
+    "next_action": "No further F023 work. Begin only a separately approved new task; preserve both F003 stashes and deferred MCP work.",
+    "updated_at": "2026-12-19T11:19:14Z"
   },
   "history": []
 }
