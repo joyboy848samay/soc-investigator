@@ -319,3 +319,10 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
   render time; do not infer severity, confidence or coverage.
 - **Insertion:** `/mitre` inserts editable document snapshots and never changes
   event mappings. Text, Inline and Table formats retain tactic-specific meaning.
+
+## BATCH-001-11 — Combined verification
+
+- **Verification boundary:** Treat the full Vitest/lint/production+development
+  build run as engineering evidence. Keep website/extension Playwright and
+  manual Brave acceptance separate; the website attempt stopped at the existing
+  Vite command lock before browser startup.

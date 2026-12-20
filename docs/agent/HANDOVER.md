@@ -670,3 +670,12 @@ MITRE visualization now groups real mappings by tactic and technique with event
 focus links. `/mitre` document insertion supports search, multiple selection,
 Text/Inline/Table output and bounded previews. Verification passed: 94 Vitest
 tests, lint and production build. Practical browser acceptance remains pending.
+
+### BATCH-001 execution checkpoint — B001-11 combined verification
+
+Combined verification passed with 94 Vitest tests, lint, production build and
+development build. The existing website Playwright suite was attempted but was
+blocked before browser startup by the Vite command lock (an existing defunct
+process held port 5174); no sandbox workaround was attempted. Native/manual
+acceptance remains pending, and the known extension Chromium sandbox blocker is
+unchanged.

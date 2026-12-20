@@ -945,6 +945,11 @@
             "event": "execution_authorized",
             "at": "2026-12-20T22:41:20Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:45:16Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -997,6 +1002,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:45:16Z",
             "batch": "BATCH-001"
           }
         ]
@@ -1058,6 +1068,11 @@
             "event": "execution_authorized",
             "at": "2026-12-20T22:41:20Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:45:16Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1110,6 +1125,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:45:16Z",
             "batch": "BATCH-001"
           }
         ]
@@ -1164,6 +1184,11 @@
             "event": "execution_authorized",
             "at": "2026-12-20T22:41:20Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:45:16Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1216,6 +1241,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:45:16Z",
             "batch": "BATCH-001"
           }
         ]
@@ -1275,6 +1305,11 @@
             "event": "execution_authorized",
             "at": "2026-12-20T22:41:20Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:45:16Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1332,6 +1367,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:45:16Z",
             "batch": "BATCH-001"
           }
         ]
@@ -1394,6 +1434,11 @@
             "event": "preparation_gate_released",
             "at": "2026-12-20T22:41:20Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:45:16Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1454,6 +1499,11 @@
             "event": "preparation_gate_released",
             "at": "2026-12-20T22:41:20Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:45:16Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1480,7 +1530,9 @@
         {
           "id": "R001",
           "text": "Run the approved combined integration verification in BATCH-001-REQUIREMENTS.md §B001-11.",
-          "status": "unverified"
+          "status": "passed",
+          "implementation": "Ran combined Query, IOC, timeline, image, missing telemetry, graph, shared panel, MITRE mapping, backup and history verification through the existing suite and builds.",
+          "verification": "94 Vitest tests passed; npm run lint passed; npm run build passed; npm run build:dev passed. Website Playwright attempted and blocked before browser startup by existing Vite command lock; extension sandbox blocker remains known."
         }
       ],
       "dependencies": [
@@ -1516,10 +1568,20 @@
             "event": "execution_authorized",
             "at": "2026-12-20T22:41:20Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:45:16Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "preparation_gate_released",
+            "at": "2026-12-20T22:45:16Z",
+            "batch": "BATCH-001"
           }
         ]
       },
-      "status": "blocked",
+      "status": "engineering verified",
       "verification": {
         "profiles": [
           "tools",

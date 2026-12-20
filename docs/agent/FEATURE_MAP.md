@@ -289,3 +289,10 @@ The shared panel groups persisted mappings by tactic and technique, shows
 associated event counts and focuses source events. `/mitre` in Analysis and
 Rough Work offers searchable selectable mappings with Text, Inline and Table
 outputs. Both surfaces derive from actual analyst mappings only.
+
+### BATCH-001-11 — combined verification
+
+Query, IOC, timeline, images, missing telemetry, graph relationships, shared
+Presentation/MITRE tabs, mappings, backup boundaries and graph history are
+covered by the full engineering suite. Status: engineering verified; manual
+acceptance deferred.
