@@ -247,4 +247,11 @@ Case-level Investigation Analysis page. Provides Analysis and Rough Work tabs, c
 
 ## ADW-009 cloud adaptation
 
+`scripts/agent-workflow.sh` provides admission, verification, recovery and the
+mandatory `complete` gate. `scripts/agent-state.sh authorize-batch` persists
+batch authorization and releases dependency-ready preparation gates without
+clearing explicit technical blockers. `scripts/test-agent-workflow.sh` covers
+authorized release, dependency completion, interrupted-task ordering, genuine
+blocker preservation and completion refusal/ready states.
+
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

@@ -393,4 +393,9 @@ Version-5 backups include global Query Library records. Restoring versions 1–4
 
 ## ADW-009 cloud adaptation
 
+Workflow-only navigation has no product UI. Admission and completion behavior is
+documented in `SYSTEM.md`; the supported operator path is authorize batch,
+checkpoint, admit the next eligible task, and run the completion gate before a
+final handover.
+
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

@@ -601,3 +601,15 @@ admitted.
   first eligible task until the batch is complete or a genuine blocker is
   recorded. Do not interpret a successful checkpoint as execution completion.
   No product feature work was performed during this investigation.
+
+### ADW-009 continuation reliability correction
+
+The focused correction adds two supported workflow behaviors: authorization
+now releases only preparation gates with satisfied dependencies, and the
+`agent-workflow.sh complete` command rejects voluntary handover while eligible
+work remains. Regression coverage verifies independent release, dependency
+release, genuine blocker preservation, interrupted-task priority and completion
+refusal/ready outcomes. Tool verification passed via
+`scripts/agent-workflow.sh verify --profile tools`. This correction does not
+create a background daemon or guarantee execution beyond the platform's active
+turn lifecycle; the agent must still invoke admission and completion checks.

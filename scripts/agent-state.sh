@@ -202,8 +202,12 @@ case "$command_name" in
     validate_file "$state"
     jq -e --arg batch "$batch_id" 'any(.tasks[]; .batch_id==$batch and .authorization.approved==true)' "$state" >/dev/null || fail "batch has no approved tasks: $batch_id"
     write_jq "$state" --arg batch "$batch_id" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+      . as $root |
       .tasks |= map(if .batch_id==$batch then
-        .authorization = ((.authorization // {}) + {execution_authorized:true} + {authorization_history:((.authorization.authorization_history // []) + [{event:"execution_authorized", at:$at, batch:$batch}])})
+        .authorization = ((.authorization // {}) + {execution_authorized:true} + {authorization_history:((.authorization.authorization_history // []) + [{event:"execution_authorized", at:$at, batch:$batch}])}) |
+        (if .status=="blocked" and ((.blockers // [])|length)==0 and (.blocker == null or .blocker == "") and all((.dependencies // [])[]?; . as $dep | any($root.tasks[]; .id==$dep and (.status=="engineering verified" or .status=="accepted" or .status=="awaiting acceptance"))) then
+          .status="in development" | .authorization.authorization_history += [{event:"preparation_gate_released", at:$at, batch:$batch}]
+        else . end)
       else . end)'
     ;;
   transition)

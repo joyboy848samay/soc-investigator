@@ -5,6 +5,7 @@ usage() {
   cat <<'EOF'
 Usage:
   scripts/agent-workflow.sh admit [--batch ID] [--state FILE] [--repo DIR]
+  scripts/agent-workflow.sh complete [--batch ID] [--state FILE] [--repo DIR]
   scripts/agent-workflow.sh verify --profile docs|tools|app
   scripts/agent-workflow.sh recover [--state FILE] [--repo DIR]
 
@@ -60,6 +61,20 @@ case "$command_name" in
       next="record a checkpoint or resolve the current task condition"
     fi
     jq -n --arg batch "$batch" --slurpfile state "$state" --arg decision "$decision" --arg next "$next" --argjson usage "$usage_json" --argjson eligible "$eligible" --argjson blocked "$blocked" '{batch_status:(if all($state[0].tasks[] | select($batch=="" or .batch_id==$batch); .status=="engineering verified" or .status=="awaiting acceptance" or .status=="accepted") then "ready for user handover" elif any($state[0].tasks[] | select($batch=="" or .batch_id==$batch); .status=="blocked") then "contains blocked work" else "in progress" end),telemetry_available:($usage.session_id != null),telemetry_reliable:($usage.measurement_age_seconds != null and $usage.measurement_stale != true),checkpoint_policy:"checkpoint at meaningful stage and feature boundaries",decision:$decision,next_safe_action:$next,session_id:$usage.session_id,context_percent:$usage.estimated_context_percent,allowance_remaining:{five_hour:$usage.five_hour_remaining_percent,weekly:$usage.weekly_remaining_percent},eligible_tasks:$eligible,blocked_tasks:$blocked}'
+    ;;
+  complete)
+    "$root/scripts/agent-state.sh" validate --state "$state" >/dev/null || fail "task state is invalid"
+    usage_json=$("$root/scripts/agent-usage.sh" --json 2>/dev/null) || usage_json='{"warnings":["telemetry unavailable"]}'
+    tasks=$(jq -c --arg batch "$batch" '. as $root | [$root.tasks[] | select($batch=="" or .batch_id==$batch) | select((.status=="approved" or .status=="in development")) | {id,title,order:(.batch_order//0),eligible:(((.correction_attempts//0)<2) and (.authorization.approved//false) and ((.scope//"")|length>0) and ([(.dependencies//[])[] as $dep | $root.tasks[] | select(.id==$dep) | .status | select(. != "engineering verified" and . != "accepted" and . != "awaiting acceptance")]|length)==0)}] | [.[]|select(.eligible)] | sort_by(.order)' "$state")
+    if [[ $(jq 'length' <<<"$tasks") -gt 0 ]]; then
+      jq -n --argjson usage "$usage_json" --argjson eligible "$tasks" '{completion:"refused",reason:"eligible work remains",eligible_tasks:$eligible,telemetry_available:($usage.session_id!=null)}'
+      exit 1
+    fi
+    if jq -e --arg batch "$batch" 'any(.tasks[]; ($batch=="" or .batch_id==$batch) and .status=="blocked")' "$state" >/dev/null; then
+      jq -n --argjson usage "$usage_json" '{completion:"blocked",reason:"genuine blocked work remains",telemetry_available:($usage.session_id!=null)}'
+      exit 2
+    fi
+    jq -n --argjson usage "$usage_json" '{completion:"ready",reason:"no eligible or blocked work remains",telemetry_available:($usage.session_id!=null)}'
     ;;
   verify)
     [[ -n "$profile" ]] || fail "--profile is required"

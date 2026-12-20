@@ -248,4 +248,10 @@ The isolated prototype at `/tmp/soc-investigator-query-exchange-prototype/` demo
 
 ## ADW-009 cloud adaptation
 
+The autonomous batch workflow now persists authorization through
+`agent-state.sh authorize-batch`, releases only dependency-ready preparation
+gates, and exposes a completion gate through `agent-workflow.sh complete`.
+Eligible work cannot be silently handed over after a successful checkpoint;
+explicit blocker records remain preserved.
+
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

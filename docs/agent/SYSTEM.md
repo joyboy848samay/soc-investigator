@@ -88,6 +88,15 @@ ADW-006 is operational state only. It does not execute tasks, orchestrate agents
 
 ADW-007 autonomous execution uses `scripts/agent-workflow.sh` as a thin decision layer over the existing state, usage and verification helpers. Admission requires an approved, in-scope task whose dependencies are engineering verified or accepted. An awaiting-acceptance task does not block independent approved work. Local telemetry is optional under the ADW-009 cloud batch policy below. Use native context management and platform limits, with checkpoints at meaningful boundaries. Keep the seven responsibilities adaptive, limit substantial correction to two cycles before escalating, preserve explicit user acceptance boundaries, classify expected task commits separately from unexpected HEAD advancement, and never restart sessions automatically.
 
+`scripts/agent-state.sh authorize-batch --batch ID` persists execution authorization
+and releases only preparation-gated blocked tasks whose dependencies are already
+engineering-ready. Blocked tasks with explicit blocker evidence remain blocked.
+After every checkpoint, run `scripts/agent-workflow.sh admit --batch ID`; do not
+interpret a commit or publication as batch completion. Before voluntarily ending
+an authorized batch, run `scripts/agent-workflow.sh complete --batch ID`. It
+refuses completion while eligible work remains, reports genuine blocked work
+separately, and returns ready only when no eligible or blocked tasks remain.
+
 
 ## ADW-009 cloud batches
 

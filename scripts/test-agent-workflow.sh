@@ -34,6 +34,35 @@ admit=$(CODEX_SESSION_ID=workflow-development CODEX_THREAD_ID=workflow-developme
 [[ $(jq -r '.eligible_tasks|map(.id)|join(",")' <<<"$admit") == "A,C" ]]
 [[ $(jq -r '.blocked_tasks[0].id' <<<"$admit") == B ]]
 
+# Authorized batch release opens only preparation gates whose dependencies are
+# already engineering-ready, while preserving explicit technical blockers.
+cat > "$tmp/release.json" <<'EOF'
+{"schema_version":1,"tasks":[
+{"id":"P","title":"Preparation","batch_id":"BATCH","batch_order":1,"scope":"approved scope","requirements":[],"dependencies":[],"authorization":{"approved":true,"execution_authorized":false},"status":"blocked","verification":{"profiles":["tools"]}},
+{"id":"D","title":"Dependent","batch_id":"BATCH","batch_order":2,"scope":"approved scope","requirements":[],"dependencies":["P"],"authorization":{"approved":true,"execution_authorized":false},"status":"blocked","verification":{"profiles":["tools"]}},
+{"id":"T","title":"Technical blocker","batch_id":"BATCH","batch_order":3,"scope":"approved scope","requirements":[],"dependencies":[],"authorization":{"approved":true,"execution_authorized":false},"status":"blocked","blockers":["fixture blocker"],"verification":{"profiles":["tools"]}}
+]}
+EOF
+"$root/scripts/agent-state.sh" authorize-batch --state "$tmp/release.json" --batch BATCH
+[[ $(jq -r '.tasks[]|select(.id=="P")|.status' "$tmp/release.json") == "in development" ]]
+[[ $(jq -r '.tasks[]|select(.id=="D")|.status' "$tmp/release.json") == "blocked" ]]
+[[ $(jq -r '.tasks[]|select(.id=="T")|.status' "$tmp/release.json") == "blocked" ]]
+jq '(.tasks[]|select(.id=="P")|.status)="engineering verified"' "$tmp/release.json" > "$tmp/released-dep.json"
+mv "$tmp/released-dep.json" "$tmp/release.json"
+"$root/scripts/agent-state.sh" transition --state "$tmp/release.json" --task D --to "in development"
+[[ $(jq -r '.tasks[]|select(.id=="D")|.status' "$tmp/release.json") == "in development" ]]
+
+# Completion refuses voluntary handover while an eligible task remains, and
+# distinguishes a genuinely blocked batch from a complete one.
+set +e
+completion=$("$root/scripts/agent-workflow.sh" complete --state "$tmp/release.json" --batch BATCH 2>/dev/null)
+completion_status=$?
+set -e
+[[ $completion_status -ne 0 && $(jq -r .completion <<<"$completion") == "refused" ]]
+jq '(.tasks[].status)="engineering verified"' "$tmp/release.json" > "$tmp/complete.json"
+mv "$tmp/complete.json" "$tmp/release.json"
+[[ $("$root/scripts/agent-workflow.sh" complete --state "$tmp/release.json" --batch BATCH | jq -r .completion) == "ready" ]]
+
 # Independent work remains eligible while A is awaiting acceptance.
 jq '(.tasks[]|select(.id=="A")|.status)="awaiting acceptance"' "$state" > "$tmp/awaiting.json"
 mv "$tmp/awaiting.json" "$state"
