@@ -1388,10 +1388,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-02",
-    "stage": "architecture",
+    "task_id": "B001-06",
+    "stage": "admission",
     "baseline": "HEAD",
-    "next_action": "Implement standalone indicator model, persistence and graph patch boundary",
+    "next_action": "Implement missing telemetry marker records, context-menu creation, editor and graph relationships",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1405,8 +1405,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "31b15e38bd4c924b16f6475ea0fd9c92e4dffc9d",
-    "tracked_diff_sha256": "b9de599b77637b568b1de1a6389c56b4a1aca295320bffbabd30e5c903b82ad2",
+    "checkpoint_head": "62de00c980a4c698310a6ffd70f3ca54403b6dc2",
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "completed_requirements": [],
     "pending_requirements": [
       "R001"
@@ -1420,9 +1420,9 @@
       ]
     },
     "decisions": [
-      "Case-owned standalone indicator records remain separate from event IOC markers."
+      "Missing telemetry markers remain explicit evidence-gap annotations and are excluded from event/timeline/IOC projections."
     ],
-    "updated_at": "2026-12-20T21:53:16Z"
+    "updated_at": "2026-12-20T21:59:04Z"
   },
   "history": [
     {
