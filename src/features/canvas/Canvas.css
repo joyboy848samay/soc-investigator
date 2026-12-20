@@ -273,6 +273,15 @@
 .workspace-tabs > button[aria-selected=true] { background:var(--canvas); color:var(--ink); font-weight:650 }
 .rail-tab { writing-mode:vertical-rl; transform:rotate(180deg); border:0; background:transparent; color:var(--muted); font-size:10px; padding:4px !important }
 .rail-tab:hover { color:var(--ink) }
+.mitre-editor { margin:14px 0; border:1px solid var(--line); border-radius:10px; overflow:hidden }
+.mitre-heading { display:flex; justify-content:space-between; width:100%; padding:10px!important; border:0; background:var(--canvas); font-weight:650; text-align:left }
+.mitre-heading small { color:var(--muted); font-weight:400 }
+.mitre-picker { display:grid; gap:8px; padding:10px; border-top:1px solid var(--line) }
+.mitre-picker input, .mitre-picker select { width:100%; box-sizing:border-box; padding:8px; border:1px solid var(--line); border-radius:7px }
+.mitre-picker-list { max-height:240px; overflow:auto; display:grid; gap:4px }
+.mitre-picker-list label { display:flex; gap:8px; align-items:flex-start; padding:6px; border-radius:6px; background:#fafafa; font-size:11px }
+.mitre-picker-list label span { display:grid; gap:2px }
+.mitre-picker-list small { color:var(--muted) }
 @media(max-width:720px) {
   .board { --presentation-window-right: 8px; --presentation-window-width: min(360px, calc(100% - 16px)) }
 }

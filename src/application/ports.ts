@@ -1,6 +1,6 @@
 import type { WorkspaceData } from '../domain/backup'
 import type {
-  AnalystConclusion, Attachment, EvidenceReference, InvestigationCase, InvestigationChecklistTask, InvestigationNode, MissingTelemetryMarker, NodeTemplate, PresentationSelection,
+  AnalystConclusion, Attachment, EvidenceReference, InvestigationCase, InvestigationChecklistTask, InvestigationNode, MissingTelemetryMarker, MitreMapping, NodeTemplate, PresentationSelection,
   PropertyDefinition, Relationship, Viewport, InvestigationDocuments, QueryLibraryRecord, RecordMetadata, StandaloneIndicator,
 } from '../domain/model'
 
@@ -18,6 +18,7 @@ export interface CaseSnapshot {
   documents: InvestigationDocuments
   standaloneIndicators?: StandaloneIndicator[]
   missingTelemetryMarkers?: MissingTelemetryMarker[]
+  mitreMappings?: MitreMapping[]
 }
 
 export interface CaseDetails {
@@ -65,6 +66,7 @@ export interface GraphPatch {
   documents?: Change<InvestigationDocuments>
   standaloneIndicators?: Change<StandaloneIndicator[]>
   missingTelemetryMarkers?: Change<MissingTelemetryMarker[]>
+  mitreMappings?: Change<MitreMapping[]>
 }
 
 export interface InvestigationRepositories {

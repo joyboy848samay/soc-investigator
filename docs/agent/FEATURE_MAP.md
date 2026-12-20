@@ -273,3 +273,12 @@ The existing Presentation rail is now a collapsible shared panel with
 Presentation and MITRE ATT&amp;CK tabs. Presentation state remains case-owned and
 is preserved while switching tabs; engineering verification passed and
 practical acceptance remains pending.
+
+### BATCH-001-08 — MITRE ATT&amp;CK event mapping
+
+The Event Editor exposes a collapsible MITRE section with existing mappings and
+a searchable tactic-aware picker. Mappings use event+tactic+technique identity,
+preserve sub-technique semantics, persist through backup/reload and support
+undo/redo and revision checks. The official catalogue is bundled with version,
+license and attribution metadata. Engineering verification passed; practical
+acceptance remains pending.

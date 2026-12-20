@@ -1,5 +1,5 @@
 import { conclusionVerdicts, dataTypes, evidenceKinds, queryLanguages, semanticRoles } from './model'
-import type { AnalystConclusion, DataType, InvestigationChecklistTask, InvestigationDocuments, InvestigationNode, MissingTelemetryMarker, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue, QueryLibraryRecord, QueryValue, StandaloneIndicator } from './model'
+import type { AnalystConclusion, DataType, InvestigationChecklistTask, InvestigationDocuments, InvestigationNode, MissingTelemetryMarker, MitreMapping, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue, QueryLibraryRecord, QueryValue, StandaloneIndicator } from './model'
 
 export class ValidationError extends Error {}
 
@@ -176,7 +176,7 @@ const isOccurrenceCount = (value: unknown) => value === null || (typeof value ==
 const isOccurrenceEnd = (value: unknown) => value === null || isEventTime(value)
 
 export function validateCase(value: unknown) {
-  requireValid(shape(value, caseRecord, { conclusion, checklist: value => Array.isArray(value) && value.every(item => shape(item, checklistTask)), analysisDocuments: documents, standaloneIndicators: value => Array.isArray(value) && value.every(item => shape(item, standaloneIndicator)), missingTelemetryMarkers: value => Array.isArray(value) && value.every(item => shape(item, missingTelemetryMarker)) }), 'Invalid case')
+  requireValid(shape(value, caseRecord, { conclusion, checklist: value => Array.isArray(value) && value.every(item => shape(item, checklistTask)), analysisDocuments: documents, standaloneIndicators: value => Array.isArray(value) && value.every(item => shape(item, standaloneIndicator)), missingTelemetryMarkers: value => Array.isArray(value) && value.every(item => shape(item, missingTelemetryMarker)), mitreMappings: value => Array.isArray(value) && value.every(item => shape(item, mitreMapping)) }), 'Invalid case')
   const record = value as { checklist?: InvestigationChecklistTask[] }
   if (record.checklist) {
     const ids = new Set<string>()
@@ -197,6 +197,12 @@ const missingTelemetryMarker = {
 export function validateMissingTelemetryMarker(value: unknown): MissingTelemetryMarker {
   requireValid(shape(value, missingTelemetryMarker), 'Invalid missing telemetry marker')
   return value as MissingTelemetryMarker
+}
+
+const mitreMapping = { ...metadata, caseId: uuid, eventId: uuid, tacticId: nonempty, tacticName: nonempty, techniqueId: nonempty, techniqueName: nonempty, subtechnique: boolean, revision }
+export function validateMitreMapping(value: unknown): MitreMapping {
+  requireValid(shape(value, mitreMapping), 'Invalid MITRE mapping')
+  return value as MitreMapping
 }
 
 export function validateDocuments(value: unknown): InvestigationDocuments {

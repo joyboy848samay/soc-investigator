@@ -1,10 +1,10 @@
 import { createStore } from 'zustand/vanilla'
 import { createNode } from '../domain/nodeFactory'
 import type {
-  EvidenceReference, InvestigationDocuments, InvestigationNode, MissingTelemetryMarker, NodeTemplate, Position, PropertyInstance, Relationship, Viewport, StandaloneIndicator,
+  EvidenceReference, InvestigationDocuments, InvestigationNode, MissingTelemetryMarker, MitreMapping, NodeTemplate, Position, PropertyInstance, Relationship, Viewport, StandaloneIndicator,
 } from '../domain/model'
 import {
-  requireValid, validateAttachment, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, validateStandaloneIndicator, validateMissingTelemetryMarker, ValidationError,
+  requireValid, validateAttachment, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, validateStandaloneIndicator, validateMissingTelemetryMarker, validateMitreMapping, ValidationError,
 } from '../domain/validation'
 import { RevisionConflictError, type CaseSnapshot, type Change, type GraphPatch, type InvestigationRepositories } from './ports'
 
@@ -34,6 +34,7 @@ function project(snapshot: CaseSnapshot, patch: GraphPatch): CaseSnapshot {
   return {
     case: patch.standaloneIndicators ? { ...snapshot.case, standaloneIndicators: patch.standaloneIndicators.after } : snapshot.case,
     ...(patch.missingTelemetryMarkers ? { missingTelemetryMarkers: patch.missingTelemetryMarkers.after } : {}),
+    ...(patch.mitreMappings ? { mitreMappings: patch.mitreMappings.after } : {}),
     attachments: apply(snapshot.attachments, patch.attachments),
     nodes: apply(snapshot.nodes, patch.nodes),
     relationships: apply(snapshot.relationships, patch.relationships),
@@ -60,6 +61,7 @@ function inverse(patch: GraphPatch): GraphPatch {
     documents: patch.documents && { before: patch.documents.after, after: patch.documents.before },
     standaloneIndicators: patch.standaloneIndicators && { before: patch.standaloneIndicators.after, after: patch.standaloneIndicators.before },
     missingTelemetryMarkers: patch.missingTelemetryMarkers && { before: patch.missingTelemetryMarkers.after, after: patch.missingTelemetryMarkers.before },
+    mitreMappings: patch.mitreMappings && { before: patch.mitreMappings.after, after: patch.mitreMappings.before },
   }
 }
 
@@ -257,6 +259,25 @@ export function createGraph(
     return enqueue({ missingTelemetryMarkers: { before: current, after: current.filter(value => value.id !== id) }, relationships: incident.map(item => ({ before: item })) })
   }
 
+  function mitreMapping(item: Omit<MitreMapping, 'caseId' | 'id' | 'createdAt' | 'updatedAt' | 'revision'> & Partial<Pick<MitreMapping, 'id' | 'createdAt' | 'updatedAt' | 'revision'>>, original?: MitreMapping) {
+    const now = Date.now()
+    const current = working.mitreMappings ?? working.case.mitreMappings ?? []
+    const before = original ? current.find(value => value.id === original.id) : undefined
+    requireValid(!original || before?.revision === original.revision, 'MITRE mapping changed elsewhere')
+    requireValid(working.nodes.some(node => node.id === item.eventId), 'Event does not exist in this case')
+    requireValid(!current.some(value => value.eventId === item.eventId && value.tacticId === item.tacticId && value.techniqueId === item.techniqueId && value.id !== before?.id), 'This MITRE mapping already exists')
+    const after: MitreMapping = { ...item, id: before?.id ?? item.id ?? crypto.randomUUID(), caseId, createdAt: before?.createdAt ?? item.createdAt ?? now, updatedAt: now, revision: before ? before.revision + 1 : item.revision ?? 0 }
+    validateMitreMapping(after)
+    return enqueue({ mitreMappings: { before: current, after: before ? current.map(value => value.id === after.id ? after : value) : [...current, after] } })
+  }
+
+  function removeMitreMapping(id: string, original?: MitreMapping) {
+    const current = working.mitreMappings ?? working.case.mitreMappings ?? []
+    const before = current.find(value => value.id === id)
+    requireValid(before && (!original || before.revision === original.revision), 'MITRE mapping changed elsewhere')
+    return enqueue({ mitreMappings: { before: current, after: current.filter(value => value.id !== id) } })
+  }
+
   function presentation(selection: typeof working.presentation) {
     validatePresentation(selection, working.nodes)
     return enqueue({ presentation: { before: working.presentation, after: selection } })
@@ -312,7 +333,9 @@ export function createGraph(
     const incident = working.relationships.filter(item => item.sourceNodeId === id || item.targetNodeId === id)
     const before = node(id)
     const presentation = cleanPresentation({ ...working, nodes: working.nodes.filter(item => item.id !== id) })
+    const mappings = working.mitreMappings ?? working.case.mitreMappings ?? []
     return enqueue({ nodes: [{ before }], attachments: working.attachments.filter(a => a.nodeId === id).map(before => ({ before })), relationships: incident.map(before => ({ before })),
+      ...(mappings.some(item => item.eventId === id) ? { mitreMappings: { before: mappings, after: mappings.filter(item => item.eventId !== id) } } : {}),
       ...(JSON.stringify(presentation) !== JSON.stringify(working.presentation) ? { presentation: { before: working.presentation, after: presentation } } : {}) })
   }
 
@@ -353,7 +376,7 @@ export function createGraph(
       const after = description === undefined ? undefined : { ...before, description, updatedAt: Date.now() }
       return enqueue({ attachments: [{ before, after }] })
     },
-    feedback, update, remove, property, standaloneIndicator, removeStandaloneIndicator, missingTelemetryMarker, removeMissingTelemetryMarker, presentation, conclusion, checklist, documents, evidence, history, node,
+    feedback, update, remove, property, standaloneIndicator, removeStandaloneIndicator, missingTelemetryMarker, removeMissingTelemetryMarker, mitreMapping, removeMitreMapping, presentation, conclusion, checklist, documents, evidence, history, node,
     add(position: Position, parentId?: string, template?: NodeTemplate) {
       return add(position, parentId, template)
     },

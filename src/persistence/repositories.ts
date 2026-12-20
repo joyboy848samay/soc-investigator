@@ -4,7 +4,7 @@ import type { Change, CaseRecordRepository, InvestigationRepositories, LibraryRe
 import type { InvestigationCase, InvestigationDocuments, PresentationSelection, QueryLibraryRecord, RecordMetadata } from '../domain/model'
 import { emptyConclusion } from '../domain/conclusion'
 import {
-  requireValid, revision, timestamp, uuid, validateAttachment, validateCase, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode, validateMissingTelemetryMarker,
+  requireValid, revision, timestamp, uuid, validateAttachment, validateCase, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode, validateMissingTelemetryMarker, validateMitreMapping,
   validateNodeTemplate, validatePropertyDefinition, validateQueryLibraryRecord, validateRelationship, validateViewport, validatePresentation,
 } from '../domain/validation'
 import { withWorkspaceLock } from '../platform/workspaceLock'
@@ -463,7 +463,7 @@ function createRepositories(
             inCase(db.evidenceReferences, id).toArray(),
             db.presentations.get(id),
           ])
-          return { case: record, nodes, relationships, evidenceReferences, presentation: presentation ?? emptyPresentation(record), conclusion: record.conclusion ?? emptyConclusion(), checklist: record.checklist ?? [], documents: record.analysisDocuments ?? emptyDocuments(), attachments: await inCase(db.attachments, id).toArray(), ...(record.missingTelemetryMarkers ? { missingTelemetryMarkers: record.missingTelemetryMarkers } : {}) }
+          return { case: record, nodes, relationships, evidenceReferences, presentation: presentation ?? emptyPresentation(record), conclusion: record.conclusion ?? emptyConclusion(), checklist: record.checklist ?? [], documents: record.analysisDocuments ?? emptyDocuments(), attachments: await inCase(db.attachments, id).toArray(), ...(record.missingTelemetryMarkers ? { missingTelemetryMarkers: record.missingTelemetryMarkers } : {}), ...(record.mitreMappings ? { mitreMappings: record.mitreMappings } : {}) }
         })
       },
       update(id, expectedRevision, details) {
@@ -506,6 +506,12 @@ function createRepositories(
         if (patch.missingTelemetryMarkers) {
           current.missingTelemetryMarkers = patch.missingTelemetryMarkers.after
           for (const marker of patch.missingTelemetryMarkers.after ?? []) validateMissingTelemetryMarker(marker)
+          validateCase(current)
+          await db.cases.put({ ...current, updatedAt })
+        }
+        if (patch.mitreMappings) {
+          current.mitreMappings = patch.mitreMappings.after
+          for (const mapping of patch.mitreMappings.after ?? []) validateMitreMapping(mapping)
           validateCase(current)
           await db.cases.put({ ...current, updatedAt })
         }

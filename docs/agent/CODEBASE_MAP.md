@@ -273,3 +273,11 @@ the existing case-owned record boundary.
 with Presentation and MITRE ATT&amp;CK tabs. Existing Presentation selections and
 scrolling stay in the Presentation surface; `Canvas.css` retains minimap
 containment beside the rail.
+
+### B001-08 MITRE event mappings
+
+`src/data/mitreEnterprise.json` bundles the filtered official Enterprise
+ATT&amp;CK 20.1 catalogue (CC BY 4.0, MITRE attribution). `MitreMapping` records
+are case-owned in `model.ts`, validated and persisted through graph patches in
+`validation.ts`, `graph.ts` and `repositories.ts`. `NodeEditor.tsx` provides the
+searchable tactic-aware picker and removal controls.

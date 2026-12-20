@@ -299,3 +299,16 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
 - **Interaction:** The active tab collapses the rail; inactive tabs replace the
   content. Vertical labels remain available when collapsed and the existing
   scroll container is retained.
+
+## BATCH-001-08 — MITRE event mapping
+
+- **Catalogue:** Filter the official MITRE STIX bundle to Enterprise ATT&amp;CK
+  20.1, retaining technique/tactic IDs, names and sub-technique flags. The
+  bundle records CC BY 4.0 and MITRE attribution; no synthetic techniques are
+  introduced.
+- **Identity:** Persist case-owned mappings keyed by event, tactic and
+  technique. A sub-technique remains independent from its parent and mapping a
+  technique under one tactic does not assign other tactics.
+- **Safety:** Graph patches enforce event ownership, duplicate identity checks,
+  revision protection and undo/redo. Event deletion removes its mappings in the
+  same patch.

@@ -60,6 +60,18 @@ it('persists missing telemetry markers independently, supports relationships and
     expect((await flush()).missingTelemetryMarkers).toHaveLength(1)
   }))
 
+it('persists manual MITRE mappings with event identity and undo/redo', () =>
+  investigation(async ({ graph, flush }) => {
+    const event = graph.add(origin)!
+    graph.mitreMapping({ eventId: event.id, tacticId: 'TA0001', tacticName: 'Initial Access', techniqueId: 'T1566', techniqueName: 'Phishing', subtechnique: false })
+    const saved = await flush()
+    expect(saved.mitreMappings?.[0]).toMatchObject({ eventId: event.id, techniqueId: 'T1566' })
+    graph.history('undo')
+    expect((await flush()).mitreMappings).toEqual([])
+    graph.history('redo')
+    expect((await flush()).mitreMappings).toHaveLength(1)
+  }))
+
 it('commits connected children, cycles and grouped moves once and restores deleted edges', () =>
   investigation(async ({ graph, flush, state }) => {
     const parent = graph.add(origin)!

@@ -655,3 +655,11 @@ workspace panel with Presentation and MITRE ATT&amp;CK tabs. Presentation state,
 canvas access, minimap placement and independent scrolling are preserved.
 Verification passed: 93 Vitest tests, lint and production build. Practical
 browser acceptance remains pending.
+
+### BATCH-001 execution checkpoint — B001-08
+
+B001-08 bundles the official Enterprise ATT&amp;CK 20.1 catalogue and implements
+manual event-level mappings in the Event Editor. Mappings support tactic-aware
+search, multiple selection, sub-technique semantics, removal, persistence,
+revision protection and undo/redo. Verification passed: 94 Vitest tests, lint
+and production build. Practical browser acceptance remains pending.

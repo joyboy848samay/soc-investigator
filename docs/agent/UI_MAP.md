@@ -415,4 +415,12 @@ retains both readable vertical labels and the expand control. Presentation
 content remains independently scrollable and the minimap stays outside the
 expanded rail.
 
+### MITRE mapping editor
+
+Inside the Event Editor Properties tab, the collapsible MITRE ATT&amp;CK section
+lists mapped technique ID/name and tactic with remove controls. Add mapping
+opens an inline picker with Search MITRE techniques, tactic filter, hierarchy
+labels, selectable rows, selected count, Cancel and Done. The picker scrolls
+within its bounded region and uses the bundled offline catalogue.
+
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

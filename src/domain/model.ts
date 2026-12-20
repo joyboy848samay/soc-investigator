@@ -55,6 +55,7 @@ export interface InvestigationCase extends RecordMetadata {
   analysisDocuments?: InvestigationDocuments
   standaloneIndicators?: StandaloneIndicator[]
   missingTelemetryMarkers?: MissingTelemetryMarker[]
+  mitreMappings?: MitreMapping[]
 }
 
 export interface StandaloneIndicator extends RecordMetadata {
@@ -73,6 +74,17 @@ export interface MissingTelemetryMarker extends RecordMetadata {
   reason: string
   affectedPeriod: EventTime
   position: Position
+  revision: number
+}
+
+export interface MitreMapping extends RecordMetadata {
+  caseId: string
+  eventId: string
+  tacticId: string
+  tacticName: string
+  techniqueId: string
+  techniqueName: string
+  subtechnique: boolean
   revision: number
 }
 

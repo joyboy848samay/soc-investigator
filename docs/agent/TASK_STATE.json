@@ -1266,7 +1266,9 @@
         {
           "id": "R001",
           "text": "Implement the approved MITRE mapping behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-08.",
-          "status": "unverified"
+          "status": "passed",
+          "implementation": "Bundled the official Enterprise ATT&CK 20.1 catalogue with CC BY 4.0 attribution and added case-owned event+tactic+technique mappings, tactic-aware searchable picker, multiple selection, removal, revision protection, event-deletion cleanup and undo/redo.",
+          "verification": "94 Vitest tests passed; npm run lint passed; npm run build passed."
         }
       ],
       "dependencies": [],
@@ -1294,7 +1296,7 @@
           }
         ]
       },
-      "status": "in development",
+      "status": "engineering verified",
       "verification": {
         "profiles": [
           "app",

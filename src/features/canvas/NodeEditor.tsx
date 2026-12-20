@@ -15,6 +15,7 @@ import { inputValue, occurrenceDurationLabel, parseValue, suggestionCounts } fro
 import { validPropertyValue } from '../../domain/validation'
 import { QueryLibraryDialog, QueryLibraryPicker, type FormState } from '../QueryLibrary'
 import { newQueryLibraryRecord } from '../queryLibraryShared'
+import mitreCatalog from '../../data/mitreEnterprise.json'
 
 interface Props {
   graph: Graph
@@ -224,10 +225,27 @@ export function NodeEditor({ node, graph, definitions, snapshot, open, edge, piv
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [exchange, setExchange] = useState<FormState | { action: 'insert' }>()
+  const [mitreOpen, setMitreOpen] = useState(false)
+  const [mitreSearch, setMitreSearch] = useState('')
+  const [mitreTactic, setMitreTactic] = useState('')
+  const [mitreSelected, setMitreSelected] = useState<Set<string>>(new Set())
   const queryLibrary = useStore(workspace.store, state => state.queryLibrary)
   const time = node.eventTime
   const id = node.id
   const relationships = snapshot.relationships.filter(item => item.sourceNodeId === id || item.targetNodeId === id)
+  const mappings = (snapshot.mitreMappings ?? snapshot.case.mitreMappings ?? []).filter(item => item.eventId === id)
+  const catalogTechniques = (mitreCatalog.techniques as { id: string; name: string; subtechnique: boolean; tactics: string[] }[])
+  const catalogTactics = mitreCatalog.tactics as { id: string; name: string; shortName: string }[]
+  const filteredTechniques = catalogTechniques.filter(item => (!mitreTactic || item.tactics.includes(mitreTactic)) && (!mitreSearch || `${item.id} ${item.name}`.toLowerCase().includes(mitreSearch.toLowerCase()))).slice(0, 80)
+  function saveMitre() {
+    for (const key of mitreSelected) {
+      const [techniqueId, tacticId] = key.split('|')
+      const technique = catalogTechniques.find(item => item.id === techniqueId)
+      const tactic = catalogTactics.find(item => item.id === tacticId)
+      if (technique && tactic) graph.mitreMapping({ eventId: id, tacticId, tacticName: tactic.name, techniqueId, techniqueName: technique.name, subtechnique: technique.subtechnique })
+    }
+    setMitreSelected(new Set()); setMitreOpen(false)
+  }
   function add(item: PropertyInstance) {
     if (graph.property(id, item)) { setNewId(item.id); select(section(item.semanticRole)); return true }
     return false
@@ -295,6 +313,7 @@ export function NodeEditor({ node, graph, definitions, snapshot, open, edge, piv
       <Button onClick={() => { setNotice(''); setExchange({ action: 'insert' }) }}>Insert from Library</Button>
       <Button onClick={() => setExtracting(true)}>Extract fields</Button>
     </div>}
+    {tab === 'Properties' && <section className="mitre-editor"><button className="mitre-heading" aria-expanded={mitreOpen} onClick={() => setMitreOpen(value => !value)}>MITRE ATT&amp;CK <small>{mappings.length} mappings</small></button>{mappings.map(mapping => <div className="editor-row" key={mapping.id}><span className="grow"><strong>{mapping.techniqueId} · {mapping.techniqueName}</strong><small>{mapping.tacticName}</small></span><IconButton label="Remove MITRE mapping" icon={Trash2} onClick={() => graph.removeMitreMapping(mapping.id, mapping)} /></div>)}{mitreOpen && <div className="mitre-picker"><input aria-label="Search MITRE techniques" placeholder="Search technique ID or name" value={mitreSearch} onChange={event => setMitreSearch(event.target.value)} /><select aria-label="MITRE tactic" value={mitreTactic} onChange={event => setMitreTactic(event.target.value)}><option value="">All tactics</option>{catalogTactics.map(tactic => <option key={tactic.shortName} value={tactic.shortName}>{tactic.name}</option>)}</select><div className="mitre-picker-list">{filteredTechniques.map(technique => technique.tactics.map(tacticId => { const tactic = catalogTactics.find(item => item.shortName === tacticId); if (!tactic) return null; const key = `${technique.id}|${tactic.id}`; const existing = mappings.some(item => item.techniqueId === technique.id && item.tacticId === tactic.id); return <label key={key}><input type="checkbox" disabled={existing} checked={existing || mitreSelected.has(key)} onChange={() => setMitreSelected(current => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next })} /><span><strong>{technique.id} · {technique.name}</strong><small>{tactic.name}{technique.subtechnique ? ' · Sub-technique' : ''}</small></span></label> }))}</div><footer><Button onClick={() => setMitreOpen(false)}>Cancel</Button><Button primary onClick={saveMitre}>Done ({mitreSelected.size})</Button></footer></div>}</section>}
     <div hidden={tab !== 'Properties'}>{extracting && <Extract {...{ node, graph, definitions }} close={() => setExtracting(false)}/>}</div>
     {tab === 'Observations' && <Button primary onClick={() => add(blank('observation', 'longText', 'Observation'))}>
       <Plus />Add observation</Button>}
