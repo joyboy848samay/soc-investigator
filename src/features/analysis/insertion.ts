@@ -1,4 +1,4 @@
-import { propertyValueLabel, type InvestigationNode, type PropertyValue, type QueryLibraryRecord, type QueryValue, type StandaloneIndicator } from '../../domain/model'
+import { propertyValueLabel, type InvestigationNode, type MitreMapping, type PropertyValue, type QueryLibraryRecord, type QueryValue, type StandaloneIndicator } from '../../domain/model'
 import { timelineTimestamp } from '../../domain/timeline'
 
 export interface InsertionProperty {
@@ -34,6 +34,9 @@ export interface InsertionQuery {
 }
 export interface InsertionTimeline { id: string; name: string; timestamp: string; eventType: string; occurrenceCount: number | null; significant: boolean }
 export interface InsertionIOC { id: string; value: string; dataType: string; source: string }
+export interface InsertionMitre { id: string; techniqueId: string; techniqueName: string; tactic: string; event: string; eventId: string }
+export function buildInsertionMitre(mappings: MitreMapping[], nodes: InvestigationNode[]): InsertionMitre[] { const names = new Map(nodes.map(node => [node.id, node.title])); return mappings.map(item => ({ id: item.id, techniqueId: item.techniqueId, techniqueName: item.techniqueName, tactic: item.tacticName, event: names.get(item.eventId) ?? 'Event', eventId: item.eventId })) }
+export function filterInsertionMitre(items: InsertionMitre[], query: string) { const lower = query.toLowerCase(); return items.filter(item => `${item.techniqueId} ${item.techniqueName} ${item.tactic} ${item.event}`.toLowerCase().includes(lower)) }
 export function buildInsertionIOCs(nodes: InvestigationNode[], standalone: StandaloneIndicator[] = []): InsertionIOC[] {
   const eventValues = nodes.flatMap(node => node.properties.filter(property => property.ioc && typeof property.value === 'string' && property.value.trim()).map(property => ({ id: `${node.id}:${property.id}`, value: String(property.value), dataType: property.dataType, source: node.title })))
   return [...eventValues, ...standalone.map(item => ({ id: item.id, value: item.value, dataType: item.dataType, source: item.source || 'Standalone' }))]

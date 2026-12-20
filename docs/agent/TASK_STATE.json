@@ -940,6 +940,11 @@
             "event": "execution_authorized",
             "at": "2026-12-20T22:08:06Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -987,6 +992,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:41:20Z",
             "batch": "BATCH-001"
           }
         ]
@@ -1043,6 +1053,11 @@
             "event": "preparation_gate_released",
             "at": "2026-12-20T22:08:06Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1090,6 +1105,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:41:20Z",
             "batch": "BATCH-001"
           }
         ]
@@ -1139,6 +1159,11 @@
             "event": "execution_authorized",
             "at": "2026-12-20T22:08:06Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1186,6 +1211,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:41:20Z",
             "batch": "BATCH-001"
           }
         ]
@@ -1240,6 +1270,11 @@
             "event": "preparation_gate_released",
             "at": "2026-12-20T22:08:06Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1293,6 +1328,11 @@
             "event": "preparation_gate_released",
             "at": "2026-12-20T22:08:06Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1319,7 +1359,9 @@
         {
           "id": "R001",
           "text": "Implement the approved MITRE visualization behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-09.",
-          "status": "unverified"
+          "status": "passed",
+          "implementation": "Added shared-panel MITRE visualization derived from persisted mappings, grouped by tactic and technique with mapped event counts and focus links.",
+          "verification": "94 Vitest tests passed; npm run lint passed; npm run build passed."
         }
       ],
       "dependencies": [
@@ -1342,10 +1384,20 @@
             "event": "execution_authorized",
             "at": "2026-12-20T22:08:06Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "preparation_gate_released",
+            "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
           }
         ]
       },
-      "status": "blocked",
+      "status": "engineering verified",
       "verification": {
         "profiles": [
           "app",
@@ -1368,7 +1420,9 @@
         {
           "id": "R001",
           "text": "Implement the approved MITRE editor integration behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-10.",
-          "status": "unverified"
+          "status": "passed",
+          "implementation": "Added /mitre insertion to Analysis and Rough Work with searchable selectable mappings, tactic-aware rows, preview and Text, Inline and Table output formats.",
+          "verification": "94 Vitest tests passed; npm run lint passed; npm run build passed."
         }
       ],
       "dependencies": [
@@ -1390,10 +1444,20 @@
             "event": "execution_authorized",
             "at": "2026-12-20T22:08:06Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "preparation_gate_released",
+            "at": "2026-12-20T22:41:20Z",
+            "batch": "BATCH-001"
           }
         ]
       },
-      "status": "blocked",
+      "status": "engineering verified",
       "verification": {
         "profiles": [
           "app",
@@ -1446,6 +1510,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:41:20Z",
             "batch": "BATCH-001"
           }
         ]

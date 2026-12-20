@@ -282,6 +282,12 @@
 .mitre-picker-list label { display:flex; gap:8px; align-items:flex-start; padding:6px; border-radius:6px; background:#fafafa; font-size:11px }
 .mitre-picker-list label span { display:grid; gap:2px }
 .mitre-picker-list small { color:var(--muted) }
+.mitre-tactic { margin-top:14px; border-top:1px solid var(--line); padding-top:10px }
+.mitre-tactic h4 { margin-bottom:7px; font-size:12px }
+.mitre-technique { display:grid; gap:4px; padding:8px 0; border-top:1px solid #eee }
+.mitre-technique button { display:grid; gap:2px; text-align:left; border:0; background:transparent; padding:0; font-size:11px }
+.mitre-technique small, .mitre-event-link { color:var(--muted); font-size:10px }
+.mitre-event-link { padding-left:10px!important }
 @media(max-width:720px) {
   .board { --presentation-window-right: 8px; --presentation-window-width: min(360px, calc(100% - 16px)) }
 }

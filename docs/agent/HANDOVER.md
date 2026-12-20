@@ -663,3 +663,10 @@ manual event-level mappings in the Event Editor. Mappings support tactic-aware
 search, multiple selection, sub-technique semantics, removal, persistence,
 revision protection and undo/redo. Verification passed: 94 Vitest tests, lint
 and production build. Practical browser acceptance remains pending.
+
+### BATCH-001 execution checkpoint — B001-09/10
+
+MITRE visualization now groups real mappings by tactic and technique with event
+focus links. `/mitre` document insertion supports search, multiple selection,
+Text/Inline/Table output and bounded previews. Verification passed: 94 Vitest
+tests, lint and production build. Practical browser acceptance remains pending.

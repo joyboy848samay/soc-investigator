@@ -281,3 +281,8 @@ ATT&amp;CK 20.1 catalogue (CC BY 4.0, MITRE attribution). `MitreMapping` records
 are case-owned in `model.ts`, validated and persisted through graph patches in
 `validation.ts`, `graph.ts` and `repositories.ts`. `NodeEditor.tsx` provides the
 searchable tactic-aware picker and removal controls.
+
+`PresentationWindow.tsx` derives tactic/technique/event groups from persisted
+MITRE mappings for the shared-panel visualization. Analysis insertion helpers
+in `features/analysis/insertion.ts` and `BlockNoteEditor.tsx` provide `/mitre`
+snapshots without mutating mappings.

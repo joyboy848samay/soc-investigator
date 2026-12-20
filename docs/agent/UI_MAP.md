@@ -423,4 +423,11 @@ opens an inline picker with Search MITRE techniques, tactic filter, hierarchy
 labels, selectable rows, selected count, Cancel and Done. The picker scrolls
 within its bounded region and uses the bundled offline catalogue.
 
+### MITRE visualization and insertion
+
+The shared panel's MITRE tab groups techniques under tactic headings and lists
+mapped events as focusable links. In either document editor, typing `/mitre`
+opens **Insert MITRE ATT&amp;CK mappings** with search, selection, output format,
+preview and Cancel/Insert controls.
+
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

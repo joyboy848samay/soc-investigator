@@ -26,6 +26,16 @@ export function PresentationWindow({ graph, snapshot, locked, focus }: Props) {
   const unknown = entries.filter(entry => entry.timestamp === null)
   const summary = useMemo(() => timelineSummary(timelineNodes), [timelineNodes])
   const details = presentation.eventDetails.flatMap(item => { const node = byId.get(item.nodeId); return node ? [{ node, selection: item }] : [] })
+  const mitreGroups = useMemo(() => {
+    const groups = new Map<string, { name: string; techniques: Map<string, { id: string; name: string; events: string[] }> }>()
+    for (const mapping of snapshot.mitreMappings ?? snapshot.case.mitreMappings ?? []) {
+      const group = groups.get(mapping.tacticId) ?? { name: mapping.tacticName, techniques: new Map() }
+      const technique = group.techniques.get(mapping.techniqueId) ?? { id: mapping.techniqueId, name: mapping.techniqueName, events: [] }
+      if (!technique.events.includes(mapping.eventId)) technique.events.push(mapping.eventId)
+      group.techniques.set(mapping.techniqueId, technique); groups.set(mapping.tacticId, group)
+    }
+    return groups
+  }, [snapshot.mitreMappings, snapshot.case.mitreMappings])
 
   function update(next: PresentationSelection) { if (!locked) graph.presentation({ ...next, updatedAt: Date.now() }) }
   function toggleTimeline(node: InvestigationNode) {
@@ -50,7 +60,7 @@ export function PresentationWindow({ graph, snapshot, locked, focus }: Props) {
 
   return <aside className="presentation-window" aria-label="Shared workspace panel">
     <nav className="workspace-tabs" aria-label="Shared workspace tabs"><button aria-selected={tab === 'presentation'} onClick={() => tab === 'presentation' ? setCollapsed(true) : setTab('presentation')}>Presentation</button><button aria-selected={tab === 'mitre'} onClick={() => tab === 'mitre' ? setCollapsed(true) : setTab('mitre')}>MITRE ATT&amp;CK</button><button className="presentation-icon" aria-label="Collapse shared workspace panel" title="Collapse shared workspace panel" onClick={() => setCollapsed(true)}><PanelRightClose /></button></nav>
-    {tab === 'mitre' ? <div className="presentation-scroll"><section className="presentation-section"><div className="presentation-section-head"><div><h3>MITRE ATT&amp;CK</h3><p>Manual event mappings appear here.</p></div></div><p className="presentation-empty">Select an event and add Enterprise ATT&amp;CK techniques from its editor.</p></section></div> : <>
+    {tab === 'mitre' ? <div className="presentation-scroll"><section className="presentation-section"><div className="presentation-section-head"><div><h3>MITRE ATT&amp;CK</h3><p>Analyst-selected mappings in this investigation.</p></div><span>{[...(snapshot.mitreMappings ?? snapshot.case.mitreMappings ?? [])].length} mappings</span></div>{mitreGroups.size ? [...mitreGroups].map(([tacticId, group]) => <section className="mitre-tactic" key={tacticId}><h4>{group.name}</h4>{[...group.techniques.values()].map(technique => <article className="mitre-technique" key={technique.id}><button onClick={() => setOpenEvents(new Set(technique.events))}><strong>{technique.id} · {technique.name}</strong><small>{technique.events.length} mapped event{technique.events.length === 1 ? '' : 's'}</small></button>{technique.events.map(eventId => <button className="mitre-event-link" key={eventId} onClick={() => focus(eventId)}>{byId.get(eventId)?.title ?? 'Event'}</button>)}</article>)}</section>) : <p className="presentation-empty">No MITRE mappings yet. Add techniques from an event editor.</p>}</section></div> : <>
     <header className="presentation-head"><div><span className="presentation-kicker">Working view</span><h2>Presentation</h2></div><button className="presentation-icon" aria-label="Collapse Presentation Window" title="Collapse Presentation Window" onClick={() => setCollapsed(true)}><PanelRightClose /></button></header>
     <div className="presentation-scroll">
       <section className="presentation-section presentation-events"><div className="presentation-section-head"><div><h3>Selected events</h3><p>Choose what belongs in the preview.</p></div><span>{new Set([...presentation.timelineNodeIds, ...presentation.eventDetails.map(item => item.nodeId)]).size}/{snapshot.nodes.length}</span></div>

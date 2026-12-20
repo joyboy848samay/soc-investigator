@@ -312,3 +312,10 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
 - **Safety:** Graph patches enforce event ownership, duplicate identity checks,
   revision protection and undo/redo. Event deletion removes its mappings in the
   same patch.
+
+## BATCH-001-09/10 — MITRE visualization and insertion
+
+- **Projection:** Derive panel groups and counts from persisted mappings at
+  render time; do not infer severity, confidence or coverage.
+- **Insertion:** `/mitre` inserts editable document snapshots and never changes
+  event mappings. Text, Inline and Table formats retain tactic-specific meaning.

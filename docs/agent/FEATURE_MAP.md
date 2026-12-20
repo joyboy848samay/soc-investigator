@@ -282,3 +282,10 @@ preserve sub-technique semantics, persist through backup/reload and support
 undo/redo and revision checks. The official catalogue is bundled with version,
 license and attribution metadata. Engineering verification passed; practical
 acceptance remains pending.
+
+### BATCH-001-09/10 — MITRE visualization and insertion
+
+The shared panel groups persisted mappings by tactic and technique, shows
+associated event counts and focuses source events. `/mitre` in Analysis and
+Rough Work offers searchable selectable mappings with Text, Inline and Table
+outputs. Both surfaces derive from actual analyst mappings only.
