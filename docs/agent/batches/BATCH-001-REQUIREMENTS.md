@@ -129,6 +129,9 @@ Selecting a technique reveals events and selecting an event navigates to its
 canvas node. Handle empty cases, long names and narrow panels. Counts represent
 analyst mappings, not severity, confidence, coverage or a full matrix.
 
+Mappings must be cleaned up safely when an event or case is deleted. Cleanup
+must preserve appropriate undo/redo, backup restoration and revision protection.
+
 ## B001-10 MITRE ATT&CK editor integration
 
 Add `/mitre` to Analysis and Rough Work. Search current mappings, select

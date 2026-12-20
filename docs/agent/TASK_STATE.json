@@ -918,7 +918,9 @@
         {
           "id": "R001",
           "text": "Implement the approved Query insertion behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-01.",
-          "status": "unverified"
+          "status": "passed",
+          "implementation": "BlockNoteEditor.tsx and insertion.ts implement /query across case and global Query sources with native snapshots.",
+          "verification": "npm run lint; focused insertion test 5/5; npm run check: 15 files, 88 tests, TypeScript and Vite build passed; browser profile blocked by known Chromium SUID sandbox."
         }
       ],
       "dependencies": [],
@@ -929,7 +931,7 @@
         "design_delegated": true,
         "checkpoint_commits": true
       },
-      "status": "blocked",
+      "status": "engineering verified",
       "verification": {
         "profiles": [
           "app",

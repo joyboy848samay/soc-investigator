@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildInsertionEvents, filterInsertionEvents, filterInsertionProperties, rankValueSuggestions } from '../../../src/features/analysis/insertion'
-import type { InvestigationNode } from '../../../src/domain/model'
+import { buildInsertionEvents, buildInsertionQueries, filterInsertionEvents, filterInsertionProperties, filterInsertionQueries, rankValueSuggestions } from '../../../src/features/analysis/insertion'
+import type { InvestigationNode, QueryLibraryRecord } from '../../../src/domain/model'
 
 const nodes: InvestigationNode[] = [
   {
@@ -47,5 +47,14 @@ describe('investigation insertion index', () => {
     expect(event.properties.find(property => property.label === 'Endpoint hunt')?.value).toContain('KQL\nDeviceProcessEvents')
     expect(rankValueSuggestions([event], 'powershell')).toEqual([])
     expect(filterInsertionProperties(event.properties, 'KQL')).toHaveLength(1)
+  })
+
+  it('combines case Query properties and library records and searches source context', () => {
+    const library: QueryLibraryRecord = { id: 'saved', createdAt: 0, updatedAt: 0, revision: 0, name: 'Saved hunt', description: 'Endpoint triage', category: 'Threat hunting', tags: ['endpoint'], query: { language: 'KQL', customLanguage: '', text: 'DeviceNetworkEvents' } }
+    const queries = buildInsertionQueries(nodes, [library])
+    expect(queries).toHaveLength(2)
+    expect(queries.find(query => query.id === 'one:hunt')).toMatchObject({ name: 'Endpoint hunt', source: 'Windows logon', sourceType: 'investigation' })
+    expect(filterInsertionQueries(queries, 'triage')[0]).toMatchObject({ id: 'saved', sourceType: 'library' })
+    expect(filterInsertionQueries(queries, 'DeviceNetworkEvents')).toHaveLength(1)
   })
 })

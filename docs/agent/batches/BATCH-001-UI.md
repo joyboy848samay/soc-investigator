@@ -40,6 +40,10 @@ selectable rows showing event title, timestamp or Unknown, event type and
 occurrence count, selection controls, output format, Include occurrence counts,
 chronological preview and explicit timezone context.
 
+The `/timeline` command is available in both Analysis and Rough Work. Its output
+contains timestamps, event names and optional occurrence counts, without
+observation or property columns.
+
 ## Images
 
 Use BlockNote's native `/image` insertion and image controls. Do not add a custom

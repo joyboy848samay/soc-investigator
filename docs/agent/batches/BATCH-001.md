@@ -12,6 +12,10 @@ used for development, visual inspection and functional checks. The production
 extension remains the user acceptance target. Batch 1 preserves existing Query,
 IOC, Timeline, graph, editor, storage, Presentation and backup behavior.
 
+The `/timeline` insertion is available in both Analysis and Rough Work. Its
+output contains timestamps, event names and optional occurrence counts, without
+observation or property columns.
+
 ## Ordered tasks and dependencies
 
 | Order | Task | Dependencies |
@@ -51,8 +55,9 @@ user's explicit confirmation.
 
 Ask before material scope changes, destructive data operations, new services,
 dependency or permission expansion, or major architecture changes outside these
-boundaries. Do not merge into `main`. Remote publishing requires separate
-authorization.
+boundaries. Do not merge into `main`. Automatic scoped checkpoint commits and
+normal publication of verified checkpoints to the GitHub `work` branch are
+authorized throughout BATCH-001. Do not force-push or rewrite history.
 
 ## Verification and recovery
 

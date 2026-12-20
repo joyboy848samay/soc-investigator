@@ -5,10 +5,12 @@ import type { CaseSnapshot } from '../../application/ports'
 import { BlockNoteEditor } from './BlockNoteEditor'
 import type { DocumentKind } from './types'
 import './Analysis.css'
+import { workspace } from '../../app/bootstrap'
 
 export function InvestigationAnalysis({ graph, snapshot }: { graph: Graph; snapshot: CaseSnapshot }) {
   const [kind, setKind] = useState<DocumentKind>('analysis')
   const feedback = useStore(graph.feedback)
+  const queryLibrary = useStore(workspace.store, state => state.queryLibrary)
   const title = kind === 'analysis' ? 'Analysis' : 'Rough Work'
   return <div className="page analysis-page">
     <div className="analysis-inner">
@@ -23,8 +25,8 @@ export function InvestigationAnalysis({ graph, snapshot }: { graph: Graph; snaps
       </nav>
       <section className="analysis-card">
         <header><div><h2>{title}</h2><p>{kind === 'analysis' ? 'Record evidence, reasoning and working conclusions in your own structure.' : 'Keep exploratory thoughts and fragments separate from the report-facing analysis.'}</p></div><span className="analysis-native-label">BlockNote editor</span></header>
-        <div hidden={kind !== 'analysis'}><BlockNoteEditor graph={graph} documents={snapshot.documents} kind="analysis" nodes={snapshot.nodes} /></div>
-        <div hidden={kind !== 'roughWork'}><BlockNoteEditor graph={graph} documents={snapshot.documents} kind="roughWork" nodes={snapshot.nodes} /></div>
+        <div hidden={kind !== 'analysis'}><BlockNoteEditor graph={graph} documents={snapshot.documents} kind="analysis" nodes={snapshot.nodes} queryLibrary={queryLibrary} /></div>
+        <div hidden={kind !== 'roughWork'}><BlockNoteEditor graph={graph} documents={snapshot.documents} kind="roughWork" nodes={snapshot.nodes} queryLibrary={queryLibrary} /></div>
       </section>
       <p className="analysis-help">Analysis and Rough Work are case-owned and saved locally. Editor undo/redo stays inside BlockNote; investigation graph undo/redo remains separate.</p>
     </div>

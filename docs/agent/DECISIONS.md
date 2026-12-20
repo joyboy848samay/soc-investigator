@@ -227,3 +227,18 @@ This log records durable operating or architectural decisions, not routine imple
 ## ADW-009 cloud adaptation
 
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.
+
+## BATCH-001-01 — Query insertion snapshots
+
+- **Decision:** Reuse the native BlockNote slash-command path and derive a
+  transient `/query` index from the active case snapshot plus the current global
+  Query Library collection. Search matches name, language, literal text and
+  source metadata; selected records remain independent snapshots.
+- **Output:** Query only emits a native code block. Name and query prefixes it
+  with the record name. Detailed includes name, language and source context
+  before the same literal code block. Unsupported languages retain their
+  metadata and literal text without execution or translation.
+- **Verification:** `npm run lint`, focused insertion tests (5), full Vitest
+  suite (88), TypeScript and production build passed. Browser automation remains
+  blocked by the known Chromium SUID sandbox configuration; manual acceptance is
+  still pending.

@@ -1,4 +1,4 @@
-import { propertyValueLabel, type InvestigationNode, type PropertyValue } from '../../domain/model'
+import { propertyValueLabel, type InvestigationNode, type PropertyValue, type QueryLibraryRecord, type QueryValue } from '../../domain/model'
 
 export interface InsertionProperty {
   id: string
@@ -20,6 +20,31 @@ export interface ValueSuggestion {
   properties: string[]
   events: string[]
   rank: number
+}
+
+export interface InsertionQuery {
+  id: string
+  name: string
+  language: QueryValue['language']
+  customLanguage: string
+  text: string
+  source: string
+  sourceType: 'investigation' | 'library'
+}
+
+export function buildInsertionQueries(nodes: InvestigationNode[], records: QueryLibraryRecord[]): InsertionQuery[] {
+  const eventQueries = nodes.flatMap(node => node.properties.flatMap(property => {
+    if (property.dataType !== 'query' || !property.value || typeof property.value !== 'object') return []
+    const value = property.value as QueryValue
+    return [{ id: `${node.id}:${property.id}`, name: property.name, language: value.language, customLanguage: value.customLanguage, text: value.text, source: node.title, sourceType: 'investigation' as const }]
+  }))
+  const libraryQueries = records.map(record => ({ id: record.id, name: record.name, language: record.query.language, customLanguage: record.query.customLanguage, text: record.query.text, source: `${record.category} · ${record.description} · ${record.tags.join(', ')} · Query Library`, sourceType: 'library' as const }))
+  return [...eventQueries, ...libraryQueries]
+}
+
+export function filterInsertionQueries(queries: InsertionQuery[], query: string) {
+  const lower = query.trim().toLowerCase()
+  return queries.filter(item => [item.name, item.language, item.customLanguage, item.text, item.source].join(' ').toLowerCase().includes(lower))
 }
 
 function displayValue(value: PropertyValue) {
