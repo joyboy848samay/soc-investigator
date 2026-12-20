@@ -1,4 +1,5 @@
 import { propertyValueLabel, type InvestigationNode, type PropertyValue, type QueryLibraryRecord, type QueryValue } from '../../domain/model'
+import { timelineTimestamp } from '../../domain/timeline'
 
 export interface InsertionProperty {
   id: string
@@ -31,6 +32,9 @@ export interface InsertionQuery {
   source: string
   sourceType: 'investigation' | 'library'
 }
+export interface InsertionTimeline { id: string; name: string; timestamp: string; eventType: string; occurrenceCount: number | null; significant: boolean }
+export function buildInsertionTimeline(nodes: InvestigationNode[]): InsertionTimeline[] { return nodes.map(node => { const point = timelineTimestamp(node); return { id: node.id, name: node.title, timestamp: point.timestamp === null ? 'Unknown' : new Date(point.timestamp).toISOString(), eventType: node.eventType || 'Event', occurrenceCount: node.occurrenceCount, significant: node.significant } }).sort((a, b) => (a.timestamp === 'Unknown' ? Infinity : Date.parse(a.timestamp)) - (b.timestamp === 'Unknown' ? Infinity : Date.parse(b.timestamp)) || a.id.localeCompare(b.id)) }
+export function filterInsertionTimeline(items: InsertionTimeline[], query: string, significantOnly = false) { const lower = query.trim().toLowerCase(); return items.filter(item => (!significantOnly || item.significant) && [item.name, item.eventType, item.timestamp].join(' ').toLowerCase().includes(lower)) }
 
 export function buildInsertionQueries(nodes: InvestigationNode[], records: QueryLibraryRecord[]): InsertionQuery[] {
   const eventQueries = nodes.flatMap(node => node.properties.flatMap(property => {

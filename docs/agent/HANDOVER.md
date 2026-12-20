@@ -551,7 +551,10 @@ dependencies; B001-01 is in development and later tasks remain dependency-gated.
 B001-01 implements `/query` in both Analysis and Rough Work. It searches
 case-owned Query properties and global Query Library snapshots, preserves
 multi-selection while filtering, and inserts independent Query-only, Name and
-query, or Detailed native code-block snapshots. Unit tests and production/build
-verification passed; practical acceptance remains pending. The next action is to
-checkpoint and publish B001-01, then admit B001-02. Playwright website and
-extension suites remain blocked by the known Chromium SUID sandbox restriction.
+query, or Detailed native code-block snapshots. B001-02 is blocked because
+standalone IOC records require a new safe case-scoped persistence, backup and
+graph-history boundary that is not present in the event-property model; no
+unsafe in-memory approximation was made. B001-04 is now in development and
+adds `/timeline` with chronological, significant-only multi-select snapshots.
+Playwright website and extension suites remain blocked by the known Chromium
+SUID sandbox restriction.

@@ -1024,7 +1024,9 @@
         {
           "id": "R001",
           "text": "Implement the approved Timeline insertion behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-04.",
-          "status": "unverified"
+          "status": "passed",
+          "implementation": "BlockNoteEditor.tsx and insertion.ts implement /timeline using domain timeline ordering, significant filtering and editable table/list snapshots.",
+          "verification": "npm run lint; full Vitest 15 files/89 tests; TypeScript and Vite production build passed; native UI/browser inspection pending."
         }
       ],
       "dependencies": [],
@@ -1035,7 +1037,7 @@
         "design_delegated": true,
         "checkpoint_commits": true
       },
-      "status": "blocked",
+      "status": "engineering verified",
       "verification": {
         "profiles": [
           "app",

@@ -242,3 +242,12 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
   suite (88), TypeScript and production build passed. Browser automation remains
   blocked by the known Chromium SUID sandbox configuration; manual acceptance is
   still pending.
+
+## BATCH-001-04 — Timeline insertion boundary
+
+- **Decision:** Reuse `domain/timeline.ts` to derive a sorted transient index and
+  expose `/timeline` in both document editors. Insertions are editable snapshots
+  with UTC timestamps, event names/types and optional occurrence counts; event
+  properties and observations are intentionally excluded.
+- **Status:** Implementation in progress. B001-02 is blocked pending a safe
+  standalone IOC persistence boundary rather than an unsafe partial model.

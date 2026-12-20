@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildInsertionEvents, buildInsertionQueries, filterInsertionEvents, filterInsertionProperties, filterInsertionQueries, rankValueSuggestions } from '../../../src/features/analysis/insertion'
+import { buildInsertionEvents, buildInsertionQueries, buildInsertionTimeline, filterInsertionEvents, filterInsertionProperties, filterInsertionQueries, filterInsertionTimeline, rankValueSuggestions } from '../../../src/features/analysis/insertion'
 import type { InvestigationNode, QueryLibraryRecord } from '../../../src/domain/model'
 
 const nodes: InvestigationNode[] = [
@@ -56,5 +56,13 @@ describe('investigation insertion index', () => {
     expect(queries.find(query => query.id === 'one:hunt')).toMatchObject({ name: 'Endpoint hunt', source: 'Windows logon', sourceType: 'investigation' })
     expect(filterInsertionQueries(queries, 'triage')[0]).toMatchObject({ id: 'saved', sourceType: 'library' })
     expect(filterInsertionQueries(queries, 'DeviceNetworkEvents')).toHaveLength(1)
+  })
+
+  it('orders timeline snapshots chronologically and keeps unknown times explicit', () => {
+    const timeline = buildInsertionTimeline(nodes)
+    expect(timeline[0]).toMatchObject({ name: 'Process start', timestamp: '1970-01-01T00:00:00.000Z' })
+    expect(timeline[1]).toMatchObject({ name: 'Windows logon', timestamp: 'Unknown' })
+    expect(filterInsertionTimeline(timeline, 'process')).toHaveLength(1)
+    expect(filterInsertionTimeline(timeline, '', true)).toHaveLength(0)
   })
 })
