@@ -881,8 +881,32 @@
           "tools",
           "app"
         ],
-        "browser": true
-      }
+        "browser": true,
+        "native_cloud_ui": {
+          "status": "passed",
+          "workflow": "Vite bound to 0.0.0.0, native Cloud Chromium, desktop controls and screenshots",
+          "observed": [
+            "Investigations dashboard rendered",
+            "New case form opened and accepted values",
+            "Case created with local-save status",
+            "Event editor opened and title edit persisted to canvas",
+            "Rendered layout inspected with screenshots"
+          ],
+          "browser_errors": "unavailable through native desktop interface"
+        }
+      },
+      "implemented_infrastructure": [
+        "Cloud batch admission and dependency progression",
+        "Optional telemetry and durable checkpoints",
+        "Independent task continuation around blocked verification",
+        "Separate website Playwright target",
+        "Native cloud UI inspection workflow documentation"
+      ],
+      "outstanding_runtime_verification": [
+        "Playwright website scenarios blocked at Chromium SUID sandbox launch",
+        "Playwright extension scenarios blocked at Chromium SUID sandbox launch",
+        "Native desktop browser errors and DOM inspection unavailable"
+      ]
     }
   ],
   "active": {
@@ -902,7 +926,8 @@
       "production_build": "passed",
       "development_build": "passed",
       "audit": "zero vulnerabilities",
-      "website": "9 launch failures, 0 application assertions"
+      "website": "9 launch failures, 0 application assertions",
+      "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     }
   },
   "history": [

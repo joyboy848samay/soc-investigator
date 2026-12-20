@@ -521,4 +521,20 @@ After verification, transition through implemented and engineering verified to
 awaiting acceptance with review evidence. Keep user acceptance pending. Commit with
 the existing scoped helper, record the resulting revision, and repeat admission.
 A handover must list blocked work and remaining manual extension checks.
-Current ADW-009 remains blocked on automated website runtime validation.
+Current ADW-009 retains automated website runtime validation as an outstanding
+requirement. The known Chromium sandbox blocker does not block independent
+approved product development. Engineering verification and practical user
+acceptance remain separate statuses.
+
+### ADW-009 native cloud UI inspection workflow
+
+The supported cloud UI workflow starts Vite with `--host 0.0.0.0` on an available
+port, opens the loopback address in the native Cloud Chromium desktop, and uses
+desktop controls plus screenshots. This workflow successfully navigated the
+Investigations dashboard, opened and filled the New case form, created a case,
+opened the event editor, edited an event title, closed the editor, and inspected
+the rendered canvas and local-save status. Native screenshots support visual
+layout inspection. The native desktop interface does not expose page console or
+DOM error inspection in this environment, so browser errors remain unavailable
+through this path. This evidence supports cloud UI inspection only and does not
+establish Playwright website or extension suite results.

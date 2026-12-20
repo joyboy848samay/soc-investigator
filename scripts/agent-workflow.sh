@@ -55,7 +55,7 @@ case "$command_name" in
       next="select the first eligible task and checkpoint before implementation"
     elif [[ "$decision" == proceed ]]; then
       decision="stop: no eligible approved task"
-      next="wait for authorization, dependency completion or a new approved task"
+      next="wait for authorization, dependency completion or a new approved task; known browser infrastructure blockers do not block independent eligible tasks"
     else
       next="record a checkpoint or resolve the current task condition"
     fi
