@@ -1,5 +1,5 @@
 import { conclusionVerdicts, dataTypes, evidenceKinds, queryLanguages, semanticRoles } from './model'
-import type { AnalystConclusion, DataType, InvestigationChecklistTask, InvestigationDocuments, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue, QueryLibraryRecord, QueryValue, StandaloneIndicator } from './model'
+import type { AnalystConclusion, DataType, InvestigationChecklistTask, InvestigationDocuments, InvestigationNode, MissingTelemetryMarker, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue, QueryLibraryRecord, QueryValue, StandaloneIndicator } from './model'
 
 export class ValidationError extends Error {}
 
@@ -176,7 +176,7 @@ const isOccurrenceCount = (value: unknown) => value === null || (typeof value ==
 const isOccurrenceEnd = (value: unknown) => value === null || isEventTime(value)
 
 export function validateCase(value: unknown) {
-  requireValid(shape(value, caseRecord, { conclusion, checklist: value => Array.isArray(value) && value.every(item => shape(item, checklistTask)), analysisDocuments: documents, standaloneIndicators: value => Array.isArray(value) && value.every(item => shape(item, standaloneIndicator)) }), 'Invalid case')
+  requireValid(shape(value, caseRecord, { conclusion, checklist: value => Array.isArray(value) && value.every(item => shape(item, checklistTask)), analysisDocuments: documents, standaloneIndicators: value => Array.isArray(value) && value.every(item => shape(item, standaloneIndicator)), missingTelemetryMarkers: value => Array.isArray(value) && value.every(item => shape(item, missingTelemetryMarker)) }), 'Invalid case')
   const record = value as { checklist?: InvestigationChecklistTask[] }
   if (record.checklist) {
     const ids = new Set<string>()
@@ -188,6 +188,16 @@ export function validateCase(value: unknown) {
 }
 
 export function validateStandaloneIndicator(value: unknown): StandaloneIndicator { requireValid(shape(value, standaloneIndicator), 'Invalid standalone indicator'); return value as StandaloneIndicator }
+
+const missingTelemetryMarker = {
+  ...metadata, caseId: uuid, title: nonempty, expectedSource: text, reason: nonempty,
+  affectedPeriod: isEventTime, position: (value: unknown) => shape(value, position), revision,
+}
+
+export function validateMissingTelemetryMarker(value: unknown): MissingTelemetryMarker {
+  requireValid(shape(value, missingTelemetryMarker), 'Invalid missing telemetry marker')
+  return value as MissingTelemetryMarker
+}
 
 export function validateDocuments(value: unknown): InvestigationDocuments {
   requireValid(documents(value), 'Invalid investigation analysis document')

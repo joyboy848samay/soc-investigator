@@ -41,6 +41,25 @@ async function investigation(run: (context: Awaited<ReturnType<typeof setup>>) =
 const origin = { x: 0, y: 0 }
 const reference = { label: 'Ticket', locator: 'SYN-9', description: '', kind: 'note' as const }
 
+it('persists missing telemetry markers independently, supports relationships and undo/redo', () =>
+  investigation(async ({ graph, flush }) => {
+    const event = graph.add(origin)!
+    const marker = { title: 'Authentication gap', expectedSource: 'Identity provider', reason: 'No records were retained for the affected period.', affectedPeriod: { kind: 'unknown' as const }, position: { x: 350, y: 0 } }
+    graph.missingTelemetryMarker(marker)
+    let saved = await flush()
+    const created = saved.missingTelemetryMarkers?.[0]
+    expect(created).toBeDefined()
+    expect(created).toMatchObject({ title: marker.title, caseId: saved.case.id })
+    expect(saved.nodes).toHaveLength(1)
+    graph.connect(event.id, created!.id)
+    saved = await flush()
+    expect(saved.relationships[0]).toMatchObject({ sourceNodeId: event.id, targetNodeId: created.id })
+    graph.removeMissingTelemetryMarker(created!.id, created)
+    expect((await flush()).missingTelemetryMarkers).toEqual([])
+    graph.history('undo')
+    expect((await flush()).missingTelemetryMarkers).toHaveLength(1)
+  }))
+
 it('commits connected children, cycles and grouped moves once and restores deleted edges', () =>
   investigation(async ({ graph, flush, state }) => {
     const parent = graph.add(origin)!

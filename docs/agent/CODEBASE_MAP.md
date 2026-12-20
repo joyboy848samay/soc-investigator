@@ -255,3 +255,14 @@ authorized release, dependency completion, interrupted-task ordering, genuine
 blocker preservation and completion refusal/ready states.
 
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.
+
+### B001-06 missing telemetry
+
+`src/domain/model.ts` defines case-owned `MissingTelemetryMarker` records and
+`src/domain/validation.ts` validates stable identity, reason, unknown/partial
+time and position. `src/application/graph.ts` carries marker changes through
+the existing revisioned graph patch and undo/redo path; `src/persistence/
+repositories.ts` persists them in the case record and permits validated marker
+relationships. `src/features/canvas/Canvas.tsx` renders dashed marker cards,
+context-menu creation/edit/delete and movement. Backup and case deletion reuse
+the existing case-owned record boundary.

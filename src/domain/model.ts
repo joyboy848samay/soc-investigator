@@ -54,6 +54,7 @@ export interface InvestigationCase extends RecordMetadata {
   checklist?: InvestigationChecklistTask[]
   analysisDocuments?: InvestigationDocuments
   standaloneIndicators?: StandaloneIndicator[]
+  missingTelemetryMarkers?: MissingTelemetryMarker[]
 }
 
 export interface StandaloneIndicator extends RecordMetadata {
@@ -62,6 +63,16 @@ export interface StandaloneIndicator extends RecordMetadata {
   value: string
   description: string
   source: string
+  revision: number
+}
+
+export interface MissingTelemetryMarker extends RecordMetadata {
+  caseId: string
+  title: string
+  expectedSource: string
+  reason: string
+  affectedPeriod: EventTime
+  position: Position
   revision: number
 }
 

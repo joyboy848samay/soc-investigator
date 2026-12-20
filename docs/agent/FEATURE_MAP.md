@@ -257,3 +257,12 @@ Eligible work cannot be silently handed over after a successful checkpoint;
 explicit blocker records remain preserved.
 
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.
+
+### BATCH-001-06 — Missing telemetry nodes
+
+Case-owned markers are visual evidence-gap annotations, not events. The canvas
+context menu supports Add missing telemetry; marker cards show the required
+label, title and reason with muted amber dashed styling. Markers persist,
+move, connect, delete, restore through undo/redo and remain excluded from event
+counts and ordinary event collections. Engineering verification passed; manual
+acceptance remains pending.

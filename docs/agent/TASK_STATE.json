@@ -1165,7 +1165,9 @@
         {
           "id": "R001",
           "text": "Implement the approved missing telemetry behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-06.",
-          "status": "unverified"
+          "status": "passed",
+          "implementation": "Implemented case-owned missing telemetry markers with validated identity, unknown-time preservation, graph persistence, marker relationships, canvas context-menu form, dashed cards, movement, deletion and undo/redo.",
+          "verification": "93 Vitest tests passed; npm run lint passed; npm run build passed (TypeScript and production bundle)."
         }
       ],
       "dependencies": [],
@@ -1188,7 +1190,7 @@
           }
         ]
       },
-      "status": "in development",
+      "status": "engineering verified",
       "verification": {
         "profiles": [
           "app",

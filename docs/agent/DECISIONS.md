@@ -278,3 +278,15 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
   never deletes standalone records; standalone deletion never clears event IOC
   markers. Normalization is type-aware and cannot merge unlike data types.
 - **Status:** Architecture designed; implementation is the next recovery action.
+
+## BATCH-001-06 — Missing telemetry markers
+
+- **Decision:** Keep evidence gaps as a separate case-owned marker collection,
+  rather than masquerading as events. This preserves event counts, timeline,
+  IOC and event-only insertion semantics.
+- **Persistence:** Store markers in the case record and carry changes through
+  existing graph patches. Relationships accept marker IDs only after case
+  ownership validation; case revision, backup and undo/redo remain shared.
+- **UI:** Reuse the canvas context menu and React Flow handles. Render amber
+  dashed cards with a compact required form; no automatic gap detection or
+  management page is introduced.

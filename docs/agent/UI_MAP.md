@@ -399,4 +399,12 @@ documented in `SYSTEM.md`; the supported operator path is authorize batch,
 checkpoint, admit the next eligible task, and run the completion gate before a
 final handover.
 
+### Missing telemetry canvas marker
+
+The existing canvas context menu exposes `Add missing telemetry`. The form has
+Title, Expected log source, Reason / Description, Cancel and Save marker. Saved
+markers render as amber dashed rectangles labelled `Missing telemetry`; their
+context menu provides edit and delete. Marker cards remain on the existing
+React Flow canvas and use the existing handles for evidence-gap associations.
+
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

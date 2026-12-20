@@ -11,7 +11,7 @@ import {
 import type { Graph } from '../../application/graph'
 import type { CaseSnapshot } from '../../application/ports'
 import { workspace } from '../../app/bootstrap'
-import type { InvestigationNode, NodeTemplate, PropertyDefinition } from '../../domain/model'
+import type { InvestigationNode, MissingTelemetryMarker, NodeTemplate, PropertyDefinition } from '../../domain/model'
 import { SaveTemplate } from '../Library'
 import { FloatingWindow } from '../../components/FloatingWindow'
 import { Button, Dialog, IconButton, Message } from '../../components/ui'
@@ -31,16 +31,18 @@ interface Props {
   definitions: PropertyDefinition[]
 }
 
-type Menu = { x: number; y: number; id?: string; point?: XYPosition }
+type Menu = { x: number; y: number; id?: string; marker?: boolean; point?: XYPosition }
 type Card = Node<{
-  attachments: number
-  event: InvestigationNode
+  attachments?: number
+  event?: InvestigationNode
   menu: (menu: Menu) => void
   child: (id: string) => void
-}, 'event'>
+  marker?: MissingTelemetryMarker
+}, 'event' | 'marker'>
 
 const EventCard = memo(function EventCard({ data, selected }: NodeProps<Card>) {
   const { event, menu, child } = data
+  if (!event) return null
   const indicators = event.properties.filter(field => field.ioc).length
   return <article className="event-card">
     <Handle type="target" position={Position.Top} />
@@ -66,7 +68,19 @@ const EventCard = memo(function EventCard({ data, selected }: NodeProps<Card>) {
   </article>
 })
 
-const nodeTypes = { event: EventCard }
+const MarkerCard = memo(function MarkerCard({ data }: NodeProps<Card>) {
+  const { marker, menu } = data
+  if (!marker) return null
+  return <article className="telemetry-card" onContextMenu={event => { event.preventDefault(); menu({ x: event.clientX, y: event.clientY, id: marker.id, marker: true }) }}>
+    <Handle type="target" position={Position.Top} />
+    <div className="event-meta"><Crosshair /><span>Missing telemetry</span><button type="button" aria-label="Marker actions" onClick={event => { event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); menu({ id: marker.id, marker: true, x: rect.left, y: rect.bottom }) }}><Ellipsis /></button></div>
+    <strong>{marker.title}</strong>
+    <p>{marker.reason}</p>
+    <Handle type="source" position={Position.Bottom} />
+  </article>
+})
+
+const nodeTypes = { event: EventCard, marker: MarkerCard }
 type Transient = Pick<Card, 'selected' | 'measured' | 'dragging'> & { position?: XYPosition }
 type Editor = { id: string; minimized: boolean; layer: number }
 type ChecklistWindow = { open: boolean; minimized: boolean; layer: number }
@@ -86,16 +100,19 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
   const [source, setSource] = useState<InvestigationNode>()
   const [prompt, setPrompt] = useState<Prompt>()
   const [notice, setNotice] = useState('')
+  const [markerEditor, setMarkerEditor] = useState<{ marker?: MissingTelemetryMarker; point?: XYPosition }>()
   const [search, setSearch] = useState<{ value?: string }>()
   const feedback = useStore(graph.feedback)
   const locked = !!feedback.error || feedback.replaying
   const historyBlocked = feedback.pending || !!feedback.invalid.length
   const byId = useMemo(() => new Map(snapshot.nodes.map(item => [item.id, item])), [snapshot.nodes])
+  const markerById = useMemo(() => new Map((snapshot.missingTelemetryMarkers ?? []).map(item => [item.id, item])), [snapshot.missingTelemetryMarkers])
   if (editors.some(item => !byId.has(item.id))) {
     const remaining = editors.filter(item => byId.has(item.id)).sort((a, b) => a.layer - b.layer)
     setEditors(remaining.map((item, layer) => ({ ...item, layer })))
   }
   const target = byId.get(menu?.id ?? '')
+  const markerTarget = markerById.get(menu?.id ?? '')
   const edge = snapshot.relationships.find(item => item.id === prompt?.id)
   const event = byId.get(prompt?.id ?? '')
 
@@ -166,7 +183,10 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
     id: item.id, type: 'event', position: item.position,
     data: { attachments: attachmentCounts.get(item.id) ?? 0, event: item, menu: setMenu, child: add },
     ariaLabel: item.title,
-  })), [snapshot.nodes, attachmentCounts, add])
+  }) as Card).concat((snapshot.missingTelemetryMarkers ?? []).map(marker => ({
+    id: marker.id, type: 'marker' as const, position: marker.position,
+    data: { marker, menu: setMenu, child: add }, ariaLabel: 'Missing telemetry: ' + marker.title,
+  }) as Card)), [snapshot.nodes, snapshot.missingTelemetryMarkers, attachmentCounts, add])
   const nodes = useMemo(() => cards.map(card => ({ ...card, ...transient[card.id] })), [cards, transient])
 
   const edges = useMemo(() => snapshot.relationships.map(item => ({
@@ -193,10 +213,12 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
       }
       return next
     })
-    const final = changes.getByType('position').flatMap(change =>
-      change.position && !change.dragging ? [{ id: change.id, position: change.position }] : [])
-    if (final.length) graph.move(final)
-  }, [graph])
+    const final = changes.getByType('position').flatMap(change => change.position && !change.dragging ? [{ id: change.id, position: change.position }] : [])
+    if (final.length) {
+      graph.move(final.filter(item => byId.has(item.id)))
+      for (const item of final.filter(item => markerById.has(item.id))) graph.missingTelemetryMarker({ ...markerById.get(item.id)!, position: item.position }, markerById.get(item.id))
+    }
+  }, [graph, byId, markerById])
 
   const onEdgesChange = useCallback<OnEdgesChange>(changes => {
     const selection = changes.getByType('select')
@@ -340,7 +362,10 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
     }} onContextMenu={e => e.preventDefault()}>
       <div className="actions" style={{ left: Math.max(4, Math.min(menu.x, innerWidth - 235)),
         top: Math.max(4, Math.min(menu.y, innerHeight - 425)) }} onClick={e => { if ((e.target as Element).closest('button')) setMenu(undefined) }}>
-        {target ? <>
+        {markerTarget ? <>
+          <button autoFocus onClick={() => setMarkerEditor({ marker: markerTarget })}>Edit missing telemetry</button>
+          <button onClick={() => { graph.removeMissingTelemetryMarker(markerTarget.id, markerTarget); setMenu(undefined) }}>Delete missing telemetry</button>
+        </> : target ? <>
           <button autoFocus onClick={() => open(target.id)}>Open node details</button>
           <button onClick={() => ask('rename', target.id)}>Rename event</button>
           <button onClick={() => add(target.id)}>Create connected node</button>
@@ -359,9 +384,17 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
           <button disabled={locked || historyBlocked} onClick={() => updatePresentation('details', target.id, !snapshot.presentation.eventDetails.some(item => item.nodeId === target.id))}>
             {snapshot.presentation.eventDetails.some(item => item.nodeId === target.id) ? 'Remove event details' : 'Include event details'}</button>
           <button onClick={() => ask('remove', target.id)}>Delete node</button>
-        </> : <button autoFocus onClick={() => add(undefined, menu.point)}><Plus />Add node here</button>}
+        </> : <><button autoFocus onClick={() => add(undefined, menu.point)}><Plus />Add node here</button><button onClick={() => setMarkerEditor({ point: menu.point })}>Add missing telemetry</button></>}
       </div>
     </div>}
+    {markerEditor && <Dialog title={markerEditor.marker ? 'Edit missing telemetry' : 'Add missing telemetry'} busy={false} cancel={() => setMarkerEditor(undefined)}>
+      <form onSubmit={event => { event.preventDefault(); const data = new FormData(event.currentTarget); const title = String(data.get('title') ?? '').trim(); const reason = String(data.get('reason') ?? '').trim(); if (!title || !reason) return; const marker = markerEditor.marker; graph.missingTelemetryMarker({ title, expectedSource: String(data.get('source') ?? '').trim(), reason, affectedPeriod: { kind: 'unknown' }, position: marker?.position ?? markerEditor.point ?? { x: 0, y: 0 } }, marker); setMarkerEditor(undefined) }}>
+        <label>Title<input data-focus name="title" defaultValue={markerEditor.marker?.title ?? ''} required /></label>
+        <label>Expected log source<input name="source" defaultValue={markerEditor.marker?.expectedSource ?? ''} /></label>
+        <label>Reason / Description<textarea name="reason" defaultValue={markerEditor.marker?.reason ?? ''} required /></label>
+        <footer><Button onClick={() => setMarkerEditor(undefined)}>Cancel</Button><Button primary type="submit">Save marker</Button></footer>
+      </form>
+    </Dialog>}
     {prompt && (event || edge) && <Dialog title={edge ? 'Relationship' : prompt.kind === 'remove' ? 'Delete node?' : 'Rename event'}
       busy={false} cancel={() => setPrompt(undefined)}>
       <form onSubmit={e => {

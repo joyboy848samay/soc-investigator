@@ -4,7 +4,7 @@ import type { Change, CaseRecordRepository, InvestigationRepositories, LibraryRe
 import type { InvestigationCase, InvestigationDocuments, PresentationSelection, QueryLibraryRecord, RecordMetadata } from '../domain/model'
 import { emptyConclusion } from '../domain/conclusion'
 import {
-  requireValid, revision, timestamp, uuid, validateAttachment, validateCase, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode,
+  requireValid, revision, timestamp, uuid, validateAttachment, validateCase, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode, validateMissingTelemetryMarker,
   validateNodeTemplate, validatePropertyDefinition, validateQueryLibraryRecord, validateRelationship, validateViewport, validatePresentation,
 } from '../domain/validation'
 import { withWorkspaceLock } from '../platform/workspaceLock'
@@ -349,8 +349,10 @@ function createRepositories(
     validateRelationship(record)
     const snapshot = { ...record }
     const { id, caseId, sourceNodeId, targetNodeId } = snapshot
-    await requireOwned(db.nodes, caseId, sourceNodeId)
-    await requireOwned(db.nodes, caseId, targetNodeId)
+    const sourceNode = await db.nodes.get(sourceNodeId)
+    const targetNode = await db.nodes.get(targetNodeId)
+    const markers = new Set((await requireCase(caseId)).missingTelemetryMarkers?.map(marker => marker.id) ?? [])
+    requireValid((sourceNode?.caseId === caseId || markers.has(sourceNodeId)) && (targetNode?.caseId === caseId || markers.has(targetNodeId)), 'Relationship endpoint is not in this case')
     const duplicate = await db.relationships.where('[caseId+sourceNodeId]').equals([caseId, sourceNodeId])
       .filter(edge => edge.id !== id && edge.targetNodeId === targetNodeId).first()
     requireValid(!duplicate, 'Duplicate directed relationship')
@@ -461,7 +463,7 @@ function createRepositories(
             inCase(db.evidenceReferences, id).toArray(),
             db.presentations.get(id),
           ])
-          return { case: record, nodes, relationships, evidenceReferences, presentation: presentation ?? emptyPresentation(record), conclusion: record.conclusion ?? emptyConclusion(), checklist: record.checklist ?? [], documents: record.analysisDocuments ?? emptyDocuments(), attachments: await inCase(db.attachments, id).toArray() }
+          return { case: record, nodes, relationships, evidenceReferences, presentation: presentation ?? emptyPresentation(record), conclusion: record.conclusion ?? emptyConclusion(), checklist: record.checklist ?? [], documents: record.analysisDocuments ?? emptyDocuments(), attachments: await inCase(db.attachments, id).toArray(), ...(record.missingTelemetryMarkers ? { missingTelemetryMarkers: record.missingTelemetryMarkers } : {}) }
         })
       },
       update(id, expectedRevision, details) {
@@ -501,6 +503,12 @@ function createRepositories(
     },
     commitGraph(caseId, expectedRevision, patch, history) {
       return editCase(caseId, expectedRevision, async (current, updatedAt) => {
+        if (patch.missingTelemetryMarkers) {
+          current.missingTelemetryMarkers = patch.missingTelemetryMarkers.after
+          for (const marker of patch.missingTelemetryMarkers.after ?? []) validateMissingTelemetryMarker(marker)
+          validateCase(current)
+          await db.cases.put({ ...current, updatedAt })
+        }
         for (const change of patch.attachments ?? []) {
           if (!change.after) await attachments.apply(caseId, change, updatedAt)
         }

@@ -1,6 +1,6 @@
 import type { WorkspaceData } from '../domain/backup'
 import type {
-  AnalystConclusion, Attachment, EvidenceReference, InvestigationCase, InvestigationChecklistTask, InvestigationNode, NodeTemplate, PresentationSelection,
+  AnalystConclusion, Attachment, EvidenceReference, InvestigationCase, InvestigationChecklistTask, InvestigationNode, MissingTelemetryMarker, NodeTemplate, PresentationSelection,
   PropertyDefinition, Relationship, Viewport, InvestigationDocuments, QueryLibraryRecord, RecordMetadata, StandaloneIndicator,
 } from '../domain/model'
 
@@ -16,7 +16,8 @@ export interface CaseSnapshot {
   conclusion: AnalystConclusion
   checklist: InvestigationChecklistTask[]
   documents: InvestigationDocuments
-  standaloneIndicators?: Change<StandaloneIndicator[]>
+  standaloneIndicators?: StandaloneIndicator[]
+  missingTelemetryMarkers?: MissingTelemetryMarker[]
 }
 
 export interface CaseDetails {
@@ -63,6 +64,7 @@ export interface GraphPatch {
   checklist?: Change<InvestigationChecklistTask[]>
   documents?: Change<InvestigationDocuments>
   standaloneIndicators?: Change<StandaloneIndicator[]>
+  missingTelemetryMarkers?: Change<MissingTelemetryMarker[]>
 }
 
 export interface InvestigationRepositories {

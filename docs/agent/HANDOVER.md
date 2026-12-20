@@ -619,6 +619,16 @@ refusal/ready outcomes. Tool verification passed via
 create a background daemon or guarantee execution beyond the platform's active
 turn lifecycle; the agent must still invoke admission and completion checks.
 
+### BATCH-001 execution checkpoint — B001-06
+
+B001-06 implements case-owned missing telemetry markers as separate visual
+evidence-gap records. Markers support create/edit/delete/move, marker-to-event
+relationships, persistence, case revision protection and graph undo/redo. They
+are excluded from ordinary event counts and event-only projections. Verification
+passed: 93 Vitest tests, `npm run lint`, TypeScript/production build. Lint is
+clean after the focused marker regression; practical browser acceptance remains
+pending under the known Chromium infrastructure limitation.
+
 ### ADW-009 incident — stale local remote-tracking ref
 
 - **Observed state:** The local `work` checkout was at `7723af5`, while the

@@ -1,10 +1,10 @@
 import { createStore } from 'zustand/vanilla'
 import { createNode } from '../domain/nodeFactory'
 import type {
-  EvidenceReference, InvestigationDocuments, InvestigationNode, NodeTemplate, Position, PropertyInstance, Relationship, Viewport, StandaloneIndicator,
+  EvidenceReference, InvestigationDocuments, InvestigationNode, MissingTelemetryMarker, NodeTemplate, Position, PropertyInstance, Relationship, Viewport, StandaloneIndicator,
 } from '../domain/model'
 import {
-  requireValid, validateAttachment, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, validateStandaloneIndicator, ValidationError,
+  requireValid, validateAttachment, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, validateStandaloneIndicator, validateMissingTelemetryMarker, ValidationError,
 } from '../domain/validation'
 import { RevisionConflictError, type CaseSnapshot, type Change, type GraphPatch, type InvestigationRepositories } from './ports'
 
@@ -33,6 +33,7 @@ function apply<T extends { id: string }>(records: T[], changes?: Change<T>[]) {
 function project(snapshot: CaseSnapshot, patch: GraphPatch): CaseSnapshot {
   return {
     case: patch.standaloneIndicators ? { ...snapshot.case, standaloneIndicators: patch.standaloneIndicators.after } : snapshot.case,
+    ...(patch.missingTelemetryMarkers ? { missingTelemetryMarkers: patch.missingTelemetryMarkers.after } : {}),
     attachments: apply(snapshot.attachments, patch.attachments),
     nodes: apply(snapshot.nodes, patch.nodes),
     relationships: apply(snapshot.relationships, patch.relationships),
@@ -58,6 +59,7 @@ function inverse(patch: GraphPatch): GraphPatch {
     checklist: patch.checklist && { before: patch.checklist.after, after: patch.checklist.before },
     documents: patch.documents && { before: patch.documents.after, after: patch.documents.before },
     standaloneIndicators: patch.standaloneIndicators && { before: patch.standaloneIndicators.after, after: patch.standaloneIndicators.before },
+    missingTelemetryMarkers: patch.missingTelemetryMarkers && { before: patch.missingTelemetryMarkers.after, after: patch.missingTelemetryMarkers.before },
   }
 }
 
@@ -237,6 +239,24 @@ export function createGraph(
     return enqueue({ standaloneIndicators: { before: current, after: current.filter(value => value.id !== id) } })
   }
 
+  function missingTelemetryMarker(item: Omit<MissingTelemetryMarker, 'caseId' | 'id' | 'createdAt' | 'updatedAt' | 'revision'> & Partial<Pick<MissingTelemetryMarker, 'id' | 'createdAt' | 'updatedAt' | 'revision'>>, original?: MissingTelemetryMarker) {
+    const now = Date.now()
+    const current = working.missingTelemetryMarkers ?? working.case.missingTelemetryMarkers ?? []
+    const before = original ? current.find(value => value.id === original.id) : undefined
+    requireValid(!original || before?.revision === original.revision, 'Missing telemetry marker changed elsewhere')
+    const after: MissingTelemetryMarker = { ...item, id: before?.id ?? item.id ?? crypto.randomUUID(), caseId, createdAt: before?.createdAt ?? item.createdAt ?? now, updatedAt: now, revision: before ? before.revision + 1 : item.revision ?? 0 }
+    validateMissingTelemetryMarker(after)
+    return enqueue({ missingTelemetryMarkers: { before: current, after: before ? current.map(value => value.id === after.id ? after : value) : [...current, after] } })
+  }
+
+  function removeMissingTelemetryMarker(id: string, original?: MissingTelemetryMarker) {
+    const current = working.missingTelemetryMarkers ?? working.case.missingTelemetryMarkers ?? []
+    const before = current.find(value => value.id === id)
+    requireValid(before && (!original || before.id === original.id), 'Missing telemetry marker changed elsewhere')
+    const incident = working.relationships.filter(item => item.sourceNodeId === id || item.targetNodeId === id)
+    return enqueue({ missingTelemetryMarkers: { before: current, after: current.filter(value => value.id !== id) }, relationships: incident.map(item => ({ before: item })) })
+  }
+
   function presentation(selection: typeof working.presentation) {
     validatePresentation(selection, working.nodes)
     return enqueue({ presentation: { before: working.presentation, after: selection } })
@@ -333,7 +353,7 @@ export function createGraph(
       const after = description === undefined ? undefined : { ...before, description, updatedAt: Date.now() }
       return enqueue({ attachments: [{ before, after }] })
     },
-    feedback, update, remove, property, standaloneIndicator, removeStandaloneIndicator, presentation, conclusion, checklist, documents, evidence, history, node,
+    feedback, update, remove, property, standaloneIndicator, removeStandaloneIndicator, missingTelemetryMarker, removeMissingTelemetryMarker, presentation, conclusion, checklist, documents, evidence, history, node,
     add(position: Position, parentId?: string, template?: NodeTemplate) {
       return add(position, parentId, template)
     },
@@ -349,8 +369,8 @@ export function createGraph(
       if (moves.length) enqueue({ nodes: moves.map(({ id, position }) => edit(id, { position })) })
     },
     connect(source: string, target: string) {
-      node(source)
-      node(target)
+      requireValid(working.nodes.some(item => item.id === source) || (working.missingTelemetryMarkers ?? []).some(item => item.id === source), 'Source is not in this case')
+      requireValid(working.nodes.some(item => item.id === target) || (working.missingTelemetryMarkers ?? []).some(item => item.id === target), 'Target is not in this case')
       return enqueue({ relationships: [{ after: relationship(source, target) }] })
     },
     changeEdge(id: string, label?: string) {
