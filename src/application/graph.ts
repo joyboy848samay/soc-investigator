@@ -301,13 +301,13 @@ export function createGraph(
   return {
     readAttachment: (id: string) => repo.readAttachment(caseId, id),
     eventTypes: repo.eventTypes,
-    attach(nodeId: string | null, file: File) {
+    attach(nodeId: string | null, file: File, returnId = false) {
       if (nodeId) node(nodeId)
       const now = Date.now()
       const after = { id: crypto.randomUUID(), caseId, nodeId, filename: file.name || 'Screenshot', description: '',
         mediaType: file.type, size: file.size, createdAt: now, updatedAt: now }
       validateAttachment(after)
-      return enqueue({ attachments: [{ after }], contents: { [after.id]: file } })
+      return enqueue({ attachments: [{ after }], contents: { [after.id]: file } }) ? (returnId ? after.id : true) : false
     },
     changeAttachment(id: string, description?: string) {
       const before = working.attachments.find(a => a.id === id)

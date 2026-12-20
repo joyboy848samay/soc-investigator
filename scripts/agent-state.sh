@@ -6,6 +6,7 @@ state="$default_state"
 command_name=
 task_file=
 task_id=
+batch_id=
 to_status=
 stage=
 baseline=
@@ -32,6 +33,7 @@ Usage:
   agent-state.sh checkpoint --task ID --stage STAGE --baseline COMMIT --next ACTION [--state FILE] [--repo DIR] [--usage-session-file FILE|--usage-session-id ID] [--decisions-json JSON] [--blockers-json JSON]
   agent-state.sh correction --task ID [--state FILE]
   agent-state.sh trace --task ID --requirement ID --status STATUS --implementation TEXT --verification TEXT [--state FILE]
+  agent-state.sh authorize-batch --batch ID [--state FILE]
   agent-state.sh transition --task ID --to STATUS [--state FILE] [--acceptance-authorized]
 
 State writes are atomic. Recovery is read-only.
@@ -47,6 +49,7 @@ while (($#)); do
     --state) [[ $# -ge 2 ]] || fail "--state requires a value"; state=$2; shift 2 ;;
     --task-file) [[ $# -ge 2 ]] || fail "--task-file requires a value"; task_file=$2; shift 2 ;;
     --task) [[ $# -ge 2 ]] || fail "--task requires a value"; task_id=$2; shift 2 ;;
+    --batch) [[ $# -ge 2 ]] || fail "--batch requires a value"; batch_id=$2; shift 2 ;;
     --to) [[ $# -ge 2 ]] || fail "--to requires a value"; to_status=$2; shift 2 ;;
     --stage) [[ $# -ge 2 ]] || fail "--stage requires a value"; stage=$2; shift 2 ;;
     --baseline) [[ $# -ge 2 ]] || fail "--baseline requires a value"; baseline=$2; shift 2 ;;
@@ -193,6 +196,15 @@ case "$command_name" in
     fi
     write_jq "$state" --arg id "$task_id" --arg rid "$requirement_id" --arg status "$requirement_status" --arg impl "$implementation" --arg verification "$verification" '
       (.tasks[] | select(.id==$id) | .requirements[] | select(.id==$rid)) |= (.status=$status | .implementation=$impl | .verification=$verification)'
+    ;;
+  authorize-batch)
+    [[ -n "$batch_id" ]] || fail "--batch required"
+    validate_file "$state"
+    jq -e --arg batch "$batch_id" 'any(.tasks[]; .batch_id==$batch and .authorization.approved==true)' "$state" >/dev/null || fail "batch has no approved tasks: $batch_id"
+    write_jq "$state" --arg batch "$batch_id" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+      .tasks |= map(if .batch_id==$batch then
+        .authorization = ((.authorization // {}) + {execution_authorized:true} + {authorization_history:((.authorization.authorization_history // []) + [{event:"execution_authorized", at:$at, batch:$batch}])})
+      else . end)'
     ;;
   transition)
     [[ -n "$task_id" && -n "$to_status" ]] || fail "transition requires --task and --to"

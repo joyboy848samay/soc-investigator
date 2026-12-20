@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { NodeTemplate, PropertyInstance } from '../../src/domain/model'
 import { createNode } from '../../src/domain/nodeFactory'
-import { validPropertyValue, validateNode } from '../../src/domain/validation'
+import { validPropertyValue, validateDocuments, validateNode } from '../../src/domain/validation'
 import { occurrenceDuration, occurrenceDurationLabel } from '../../src/features/canvas/fields'
 
 describe('Investigation domain', () => {
@@ -41,6 +41,10 @@ describe('Investigation domain', () => {
     expect(validPropertyValue('query', { language: 'SPL', customLanguage: '', text: '   ' })).toBe(false)
     expect(validPropertyValue('query', { language: 'NOPE', customLanguage: '', text: 'query' })).toBe(false)
     expect(validPropertyValue('query', { language: 'KQL', customLanguage: '', text: 'x'.repeat(100001) })).toBe(false)
+  })
+
+  it('accepts native image blocks while retaining bounded document validation', () => {
+    expect(() => validateDocuments({ analysis: [{ type: 'image', props: { url: 'attachment:image-1', caption: 'Screenshot' } }], roughWork: [{ type: 'paragraph', content: 'note' }] })).not.toThrow()
   })
 
   it('rejects invalid role/type pairs, unsupported persisted fields and time ranges', () => {

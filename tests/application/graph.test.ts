@@ -143,7 +143,7 @@ it('persists independent analysis documents without adding them to graph undo hi
     const roughWork = { analysis: analysis.analysis, roughWork: [{ type: 'paragraph', content: 'Separate scratchpad' }] }
     graph.documents(roughWork)
     expect((await flush()).documents).toEqual(roughWork)
-    expect(() => graph.documents({ analysis: [{ type: 'image', props: {} }], roughWork: [] })).toThrow('Invalid investigation analysis document')
+    expect(() => graph.documents({ analysis: [{ type: 'image', props: { url: 'attachment:image-1' } }], roughWork: [] })).not.toThrow()
   }))
 
 it('creates and links shared evidence atomically, retaining unlinked references until deletion', () =>

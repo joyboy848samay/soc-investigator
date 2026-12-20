@@ -558,3 +558,10 @@ unsafe in-memory approximation was made. B001-04 is now in development and
 adds `/timeline` with chronological, significant-only multi-select snapshots.
 Playwright website and extension suites remain blocked by the known Chromium
 SUID sandbox restriction.
+
+The previous execution state did not persist the user's batch authorization:
+the workflow admitted approved status records but had no supported authorization
+write command. `agent-state.sh authorize-batch --batch BATCH-001` now records
+execution authorization and an audit event on each task. The stale ADW-009
+active checkpoint is replaced by the current task checkpoint whenever work is
+admitted.

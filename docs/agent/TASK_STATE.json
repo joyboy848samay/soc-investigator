@@ -926,10 +926,17 @@
       "dependencies": [],
       "authorization": {
         "approved": true,
-        "execution_authorized": false,
+        "execution_authorized": true,
         "acceptance_owner": "user",
         "design_delegated": true,
-        "checkpoint_commits": true
+        "checkpoint_commits": true,
+        "authorization_history": [
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          }
+        ]
       },
       "status": "engineering verified",
       "verification": {
@@ -960,10 +967,17 @@
       "dependencies": [],
       "authorization": {
         "approved": true,
-        "execution_authorized": false,
+        "execution_authorized": true,
         "acceptance_owner": "user",
         "design_delegated": true,
-        "checkpoint_commits": true
+        "checkpoint_commits": true,
+        "authorization_history": [
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          }
+        ]
       },
       "status": "blocked",
       "verification": {
@@ -996,10 +1010,17 @@
       ],
       "authorization": {
         "approved": true,
-        "execution_authorized": false,
+        "execution_authorized": true,
         "acceptance_owner": "user",
         "design_delegated": true,
-        "checkpoint_commits": true
+        "checkpoint_commits": true,
+        "authorization_history": [
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          }
+        ]
       },
       "status": "blocked",
       "verification": {
@@ -1032,10 +1053,17 @@
       "dependencies": [],
       "authorization": {
         "approved": true,
-        "execution_authorized": false,
+        "execution_authorized": true,
         "acceptance_owner": "user",
         "design_delegated": true,
-        "checkpoint_commits": true
+        "checkpoint_commits": true,
+        "authorization_history": [
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          }
+        ]
       },
       "status": "engineering verified",
       "verification": {
@@ -1060,18 +1088,27 @@
         {
           "id": "R001",
           "text": "Implement the approved image behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-05.",
-          "status": "unverified"
+          "status": "passed",
+          "implementation": "BlockNote image block enabled with Graph.attach upload, durable attachment references and repository resolver; document validation accepts image blocks.",
+          "verification": "npm run check: 15 files, 90 tests, TypeScript and Vite build passed."
         }
       ],
       "dependencies": [],
       "authorization": {
         "approved": true,
-        "execution_authorized": false,
+        "execution_authorized": true,
         "acceptance_owner": "user",
         "design_delegated": true,
-        "checkpoint_commits": true
+        "checkpoint_commits": true,
+        "authorization_history": [
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          }
+        ]
       },
-      "status": "blocked",
+      "status": "engineering verified",
       "verification": {
         "profiles": [
           "app",
@@ -1100,10 +1137,17 @@
       "dependencies": [],
       "authorization": {
         "approved": true,
-        "execution_authorized": false,
+        "execution_authorized": true,
         "acceptance_owner": "user",
         "design_delegated": true,
-        "checkpoint_commits": true
+        "checkpoint_commits": true,
+        "authorization_history": [
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          }
+        ]
       },
       "status": "blocked",
       "verification": {
@@ -1134,10 +1178,17 @@
       "dependencies": [],
       "authorization": {
         "approved": true,
-        "execution_authorized": false,
+        "execution_authorized": true,
         "acceptance_owner": "user",
         "design_delegated": true,
-        "checkpoint_commits": true
+        "checkpoint_commits": true,
+        "authorization_history": [
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          }
+        ]
       },
       "status": "blocked",
       "verification": {
@@ -1168,10 +1219,17 @@
       "dependencies": [],
       "authorization": {
         "approved": true,
-        "execution_authorized": false,
+        "execution_authorized": true,
         "acceptance_owner": "user",
         "design_delegated": true,
-        "checkpoint_commits": true
+        "checkpoint_commits": true,
+        "authorization_history": [
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          }
+        ]
       },
       "status": "blocked",
       "verification": {
@@ -1205,10 +1263,17 @@
       ],
       "authorization": {
         "approved": true,
-        "execution_authorized": false,
+        "execution_authorized": true,
         "acceptance_owner": "user",
         "design_delegated": true,
-        "checkpoint_commits": true
+        "checkpoint_commits": true,
+        "authorization_history": [
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          }
+        ]
       },
       "status": "blocked",
       "verification": {
@@ -1241,10 +1306,17 @@
       ],
       "authorization": {
         "approved": true,
-        "execution_authorized": false,
+        "execution_authorized": true,
         "acceptance_owner": "user",
         "design_delegated": true,
-        "checkpoint_commits": true
+        "checkpoint_commits": true,
+        "authorization_history": [
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          }
+        ]
       },
       "status": "blocked",
       "verification": {
@@ -1286,10 +1358,17 @@
       ],
       "authorization": {
         "approved": true,
-        "execution_authorized": false,
+        "execution_authorized": true,
         "acceptance_owner": "user",
         "design_delegated": true,
-        "checkpoint_commits": true
+        "checkpoint_commits": true,
+        "authorization_history": [
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          }
+        ]
       },
       "status": "blocked",
       "verification": {
@@ -1307,13 +1386,11 @@
     }
   ],
   "active": {
-    "task_id": "ADW-009",
-    "stage": "handover",
-    "baseline": "e308be6205adf5bb8719c0e6560f48a2339db091",
-    "next_action": "Run website suite on a host with functioning Chromium sandbox, inspect rendered flows, then complete engineering verification. Product batches require explicit approved task records.",
-    "blockers": [
-      "Website automation cannot launch Chromium because SUID sandbox helper is misconfigured. Application assertions remain unverified."
-    ],
+    "task_id": "B001-05",
+    "stage": "admission",
+    "baseline": "HEAD",
+    "next_action": "Inspect BlockNote native image support and attachment persistence before implementation",
+    "blockers": [],
     "correction_attempts": 0,
     "verification": {
       "tools": "passed",
@@ -1325,7 +1402,23 @@
       "audit": "zero vulnerabilities",
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
-    }
+    },
+    "checkpoint_head": "11915497d5529ef0f6e6fc5131717b5d4ae89fdd",
+    "tracked_diff_sha256": "40f9c7475372e3ebaf2a0df81c61a68b633a424e24a260d440ffe519677688f0",
+    "completed_requirements": [],
+    "pending_requirements": [
+      "R001"
+    ],
+    "modified_files": [],
+    "latest_usage": {
+      "session_id": null,
+      "selected_session_file": null,
+      "warnings": [
+        "telemetry unavailable; checkpoint each bounded work unit"
+      ]
+    },
+    "decisions": [],
+    "updated_at": "2026-12-20T21:48:59Z"
   },
   "history": [
     {

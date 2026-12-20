@@ -251,3 +251,13 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
   properties and observations are intentionally excluded.
 - **Status:** Implementation in progress. B001-02 is blocked pending a safe
   standalone IOC persistence boundary rather than an unsafe partial model.
+
+## BATCH-001-05 — Native image storage
+
+- **Decision:** Enable BlockNote's installed native image block and route its
+  upload callback through `Graph.attach`. Persist only `attachment:<id>` in the
+  document; resolve it through the existing attachment repository to a local
+  blob URL on render. This preserves case ownership, backup, revision checks,
+  undo/redo and offline operation without adding a media subsystem.
+- **Verification:** Full unit suite (90 tests), TypeScript and production build
+  pass. Native browser acceptance remains pending.

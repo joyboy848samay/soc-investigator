@@ -57,7 +57,7 @@ const conclusion = (value: unknown) => shape(value, {
   verdict: oneOf(conclusionVerdicts), summary: text, reasoning: text, recommendations: text,
 })
 const checklistTask = { id: uuid, title: nonempty, notes: text, completed: boolean }
-const documentBlockTypes = new Set(['paragraph', 'heading', 'bulletListItem', 'numberedListItem', 'checkListItem', 'quote', 'codeBlock', 'table', 'toggleListItem'])
+const documentBlockTypes = new Set(['paragraph', 'heading', 'bulletListItem', 'numberedListItem', 'checkListItem', 'quote', 'codeBlock', 'table', 'toggleListItem', 'image'])
 const documentValue = (value: unknown, depth = 0): boolean => {
   if (depth > 8) return false
   if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return true

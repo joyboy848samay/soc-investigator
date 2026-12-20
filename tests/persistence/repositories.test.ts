@@ -257,7 +257,7 @@ describe('Investigation persistence', () => {
     })
   })
 
-  it('persists isolated analysis documents, preserves them in backup round-trips, and rejects media blocks', async () => {
+  it('persists isolated analysis documents, preserves them in backup round-trips, and accepts native image blocks', async () => {
     await workspace(async repo => {
       const first = await repo.cases.create({ name: 'Analysis one' })
       const second = await repo.cases.create({ name: 'Analysis two' })
@@ -269,7 +269,8 @@ describe('Investigation persistence', () => {
       expect((await repo.cases.load(second.id))?.documents).toEqual(secondSnapshot.documents)
       await repo.restoreBackup(await repo.exportBackup())
       expect((await repo.cases.load(first.id))?.documents).toEqual(documents)
-      await expect(repo.commitGraph(first.id, saved.revision, { documents: { before: documents, after: { analysis: [{ type: 'image', props: {} }], roughWork: [] } } })).rejects.toThrow('Invalid investigation analysis document')
+      const imageDocuments = { analysis: [{ type: 'image', props: { url: 'attachment:image-1' } }], roughWork: [] }
+      await expect(repo.commitGraph(first.id, saved.revision, { documents: { before: documents, after: imageDocuments } })).resolves.toBeTruthy()
     })
   })
 
