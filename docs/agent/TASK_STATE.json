@@ -416,7 +416,7 @@
         "status": "accepted after user practical review",
         "ready_for_acceptance": true,
         "unresolved_defects": [],
-        "recommendation": "Finalize the scoped F020 implementation; no individual manual scenario results are inferred beyond the user\u2019s feature-level acceptance."
+        "recommendation": "Finalize the scoped F020 implementation; no individual manual scenario results are inferred beyond the user’s feature-level acceptance."
       },
       "acceptance": {
         "status": "accepted",
@@ -907,6 +907,399 @@
         "Playwright extension scenarios blocked at Chromium SUID sandbox launch",
         "Native desktop browser errors and DOM inspection unavailable"
       ]
+    },
+    {
+      "id": "B001-01",
+      "title": "Query insertion — F025 Stage 4",
+      "batch_id": "BATCH-001",
+      "batch_order": 1,
+      "scope": "Implement /query insertion in Analysis and Rough Work using the existing Query System and native BlockNote.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Implement the approved Query insertion behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-01.",
+          "status": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "authorization": {
+        "approved": true,
+        "execution_authorized": false,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "blocked",
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      },
+      "review": {
+        "ready_for_acceptance": false,
+        "unresolved_defects": []
+      }
+    },
+    {
+      "id": "B001-02",
+      "title": "Standalone IOC management",
+      "batch_id": "BATCH-001",
+      "batch_order": 2,
+      "scope": "Extend the existing case-scoped IOC collection with independent standalone indicators.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Implement the approved standalone IOC behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-02.",
+          "status": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "authorization": {
+        "approved": true,
+        "execution_authorized": false,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "blocked",
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      },
+      "review": {
+        "ready_for_acceptance": false,
+        "unresolved_defects": []
+      }
+    },
+    {
+      "id": "B001-03",
+      "title": "IOC editor integration",
+      "batch_id": "BATCH-001",
+      "batch_order": 3,
+      "scope": "Integrate event-derived and standalone IOC sources into Analysis and Rough Work.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Implement the approved IOC editor integration behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-03.",
+          "status": "unverified"
+        }
+      ],
+      "dependencies": [
+        "B001-02"
+      ],
+      "authorization": {
+        "approved": true,
+        "execution_authorized": false,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "blocked",
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      },
+      "review": {
+        "ready_for_acceptance": false,
+        "unresolved_defects": []
+      }
+    },
+    {
+      "id": "B001-04",
+      "title": "Timeline insertion",
+      "batch_id": "BATCH-001",
+      "batch_order": 4,
+      "scope": "Add /timeline insertion using the existing Timeline domain logic.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Implement the approved Timeline insertion behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-04.",
+          "status": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "authorization": {
+        "approved": true,
+        "execution_authorized": false,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "blocked",
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      },
+      "review": {
+        "ready_for_acceptance": false,
+        "unresolved_defects": []
+      }
+    },
+    {
+      "id": "B001-05",
+      "title": "Native BlockNote image support",
+      "batch_id": "BATCH-001",
+      "batch_order": 5,
+      "scope": "Enable supported native BlockNote image behavior in Analysis and Rough Work with local storage.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Implement the approved image behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-05.",
+          "status": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "authorization": {
+        "approved": true,
+        "execution_authorized": false,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "blocked",
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      },
+      "review": {
+        "ready_for_acceptance": false,
+        "unresolved_defects": []
+      }
+    },
+    {
+      "id": "B001-06",
+      "title": "Missing telemetry nodes — F022",
+      "batch_id": "BATCH-001",
+      "batch_order": 6,
+      "scope": "Implement lightweight visual missing-telemetry annotations in the existing graph architecture.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Implement the approved missing telemetry behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-06.",
+          "status": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "authorization": {
+        "approved": true,
+        "execution_authorized": false,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "blocked",
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      },
+      "review": {
+        "ready_for_acceptance": false,
+        "unresolved_defects": []
+      }
+    },
+    {
+      "id": "B001-07",
+      "title": "Shared workspace panel",
+      "batch_id": "BATCH-001",
+      "batch_order": 7,
+      "scope": "Convert the existing Presentation panel into the approved shared Presentation and MITRE workspace panel.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Implement the approved shared workspace panel behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-07.",
+          "status": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "authorization": {
+        "approved": true,
+        "execution_authorized": false,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "blocked",
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      },
+      "review": {
+        "ready_for_acceptance": false,
+        "unresolved_defects": []
+      }
+    },
+    {
+      "id": "B001-08",
+      "title": "MITRE ATT&CK event mapping — F005",
+      "batch_id": "BATCH-001",
+      "batch_order": 8,
+      "scope": "Implement manual offline Enterprise ATT&CK event mapping using an official versioned catalogue when available.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Implement the approved MITRE mapping behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-08.",
+          "status": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "authorization": {
+        "approved": true,
+        "execution_authorized": false,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "blocked",
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      },
+      "review": {
+        "ready_for_acceptance": false,
+        "unresolved_defects": []
+      }
+    },
+    {
+      "id": "B001-09",
+      "title": "MITRE ATT&CK visualization",
+      "batch_id": "BATCH-001",
+      "batch_order": 9,
+      "scope": "Display current-investigation ATT&CK mappings in the shared workspace panel.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Implement the approved MITRE visualization behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-09.",
+          "status": "unverified"
+        }
+      ],
+      "dependencies": [
+        "B001-07",
+        "B001-08"
+      ],
+      "authorization": {
+        "approved": true,
+        "execution_authorized": false,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "blocked",
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      },
+      "review": {
+        "ready_for_acceptance": false,
+        "unresolved_defects": []
+      }
+    },
+    {
+      "id": "B001-10",
+      "title": "MITRE ATT&CK editor integration",
+      "batch_id": "BATCH-001",
+      "batch_order": 10,
+      "scope": "Add /mitre insertion to Analysis and Rough Work using current-investigation mappings.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Implement the approved MITRE editor integration behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-10.",
+          "status": "unverified"
+        }
+      ],
+      "dependencies": [
+        "B001-08"
+      ],
+      "authorization": {
+        "approved": true,
+        "execution_authorized": false,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "blocked",
+      "verification": {
+        "profiles": [
+          "app",
+          "browser"
+        ],
+        "browser": true
+      },
+      "review": {
+        "ready_for_acceptance": false,
+        "unresolved_defects": []
+      }
+    },
+    {
+      "id": "B001-11",
+      "title": "Combined integration verification",
+      "batch_id": "BATCH-001",
+      "batch_order": 11,
+      "scope": "Verify all BATCH-001 features together after B001-01 through B001-10 are engineering verified.",
+      "requirements": [
+        {
+          "id": "R001",
+          "text": "Run the approved combined integration verification in BATCH-001-REQUIREMENTS.md §B001-11.",
+          "status": "unverified"
+        }
+      ],
+      "dependencies": [
+        "B001-01",
+        "B001-02",
+        "B001-03",
+        "B001-04",
+        "B001-05",
+        "B001-06",
+        "B001-07",
+        "B001-08",
+        "B001-09",
+        "B001-10"
+      ],
+      "authorization": {
+        "approved": true,
+        "execution_authorized": false,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "blocked",
+      "verification": {
+        "profiles": [
+          "tools",
+          "app",
+          "browser"
+        ],
+        "browser": true
+      },
+      "review": {
+        "ready_for_acceptance": false,
+        "unresolved_defects": []
+      }
     }
   ],
   "active": {
@@ -935,7 +1328,7 @@
       "reason": "ADW-009 starts a new authorized infrastructure task",
       "previous_active": {
         "task_id": "F025-QUERY-PROPERTY-PROTOTYPE",
-        "stage": "End-of-day checkpoint: Stages 1\u20133 engineering-verified; practical acceptance deferred; Stage 4 proposed only",
+        "stage": "End-of-day checkpoint: Stages 1–3 engineering-verified; practical acceptance deferred; Stage 4 proposed only",
         "baseline": "6b2a7d47930bce15957b75b8dc83d867c18293bf",
         "modified_files": [
           "src/domain/model.ts",
@@ -1053,7 +1446,7 @@
           "allowance_recommendation": "continue approved tasks",
           "recommendation": "reduce unnecessary context loading; continue approved tasks"
         },
-        "next_action": "Tomorrow recover and validate this checkpoint, review practical acceptance of Stages 1\u20133, and await explicit authorization before Stage 4. Do not mark any stage accepted or implement /query.",
+        "next_action": "Tomorrow recover and validate this checkpoint, review practical acceptance of Stages 1–3, and await explicit authorization before Stage 4. Do not mark any stage accepted or implement /query.",
         "updated_at": "2026-12-19T21:52:02Z"
       }
     }

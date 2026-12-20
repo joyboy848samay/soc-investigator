@@ -538,3 +538,19 @@ layout inspection. The native desktop interface does not expose page console or
 DOM error inspection in this environment, so browser errors remain unavailable
 through this path. This evidence supports cloud UI inspection only and does not
 establish Playwright website or extension suite results.
+
+### BATCH-001 preparation and registration
+
+BATCH-001 is registered on the `work` branch as an execution-gated product
+batch. The durable specifications are [BATCH-001.md](batches/BATCH-001.md),
+[BATCH-001-REQUIREMENTS.md](batches/BATCH-001-REQUIREMENTS.md), and
+[BATCH-001-UI.md](batches/BATCH-001-UI.md). Eleven task records B001-01 through
+B001-11 are present in `TASK_STATE.json` with batch order and explicit
+dependencies. Their status is `blocked` with `execution_authorized: false`, so
+registration does not begin product work. B001-11 depends on B001-01 through
+B001-10. The first execution step requires explicit user authorization, then
+transitioning the selected task from its preparation gate into development.
+
+The preparation checkpoint preserves requirements, UI decisions, exclusions,
+verification policy, recovery policy and the practical acceptance boundary.
+No application source, dependency, build output or product feature was changed.
