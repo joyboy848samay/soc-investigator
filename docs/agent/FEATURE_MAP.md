@@ -266,3 +266,10 @@ label, title and reason with muted amber dashed styling. Markers persist,
 move, connect, delete, restore through undo/redo and remain excluded from event
 counts and ordinary event collections. Engineering verification passed; manual
 acceptance remains pending.
+
+### BATCH-001-07 — Shared workspace panel
+
+The existing Presentation rail is now a collapsible shared panel with
+Presentation and MITRE ATT&amp;CK tabs. Presentation state remains case-owned and
+is preserved while switching tabs; engineering verification passed and
+practical acceptance remains pending.

@@ -268,6 +268,11 @@
 .board { --presentation-window-right: 16px; --presentation-window-width: min(390px, calc(100% - 32px)); --presentation-window-gap: 16px }
 .board .react-flow__minimap { right: calc(var(--presentation-window-right) + var(--presentation-window-width) + var(--presentation-window-gap)) !important; bottom: var(--presentation-window-right) !important }
 .board:has(.presentation-window-collapsed) .react-flow__minimap { right: calc(var(--presentation-window-right) + 54px + var(--presentation-window-gap)) !important }
+.workspace-tabs { display:flex; align-items:center; gap:4px; padding:8px 10px; border-bottom:1px solid var(--line); flex:none }
+.workspace-tabs > button:not(.presentation-icon) { flex:1; padding:8px 6px !important; border:0; border-radius:8px; background:transparent; color:var(--muted); font-size:11px }
+.workspace-tabs > button[aria-selected=true] { background:var(--canvas); color:var(--ink); font-weight:650 }
+.rail-tab { writing-mode:vertical-rl; transform:rotate(180deg); border:0; background:transparent; color:var(--muted); font-size:10px; padding:4px !important }
+.rail-tab:hover { color:var(--ink) }
 @media(max-width:720px) {
   .board { --presentation-window-right: 8px; --presentation-window-width: min(360px, calc(100% - 16px)) }
 }

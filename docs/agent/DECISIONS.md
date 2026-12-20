@@ -290,3 +290,12 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
 - **UI:** Reuse the canvas context menu and React Flow handles. Render amber
   dashed cards with a compact required form; no automatic gap detection or
   management page is introduced.
+
+## BATCH-001-07 — Shared workspace panel
+
+- **Decision:** Convert the existing Presentation rail in place instead of
+  introducing another floating window or page. A shared tab strip keeps the
+  canvas, minimap, controls and Presentation selections stable.
+- **Interaction:** The active tab collapses the rail; inactive tabs replace the
+  content. Vertical labels remain available when collapsed and the existing
+  scroll container is retained.

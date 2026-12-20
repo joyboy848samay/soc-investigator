@@ -266,3 +266,10 @@ repositories.ts` persists them in the case record and permits validated marker
 relationships. `src/features/canvas/Canvas.tsx` renders dashed marker cards,
 context-menu creation/edit/delete and movement. Backup and case deletion reuse
 the existing case-owned record boundary.
+
+### B001-07 shared workspace panel
+
+`src/features/canvas/PresentationWindow.tsx` owns the collapsible right rail
+with Presentation and MITRE ATT&amp;CK tabs. Existing Presentation selections and
+scrolling stay in the Presentation surface; `Canvas.css` retains minimap
+containment beside the rail.

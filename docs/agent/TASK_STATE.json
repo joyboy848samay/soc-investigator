@@ -1213,7 +1213,9 @@
         {
           "id": "R001",
           "text": "Implement the approved shared workspace panel behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-07.",
-          "status": "unverified"
+          "status": "passed",
+          "implementation": "Converted the Presentation rail into a shared collapsible panel with Presentation and MITRE ATT&CK tabs, preserving selection state, canvas access, minimap containment and independent scrolling.",
+          "verification": "93 Vitest tests passed; npm run lint passed; npm run build passed."
         }
       ],
       "dependencies": [],
@@ -1241,7 +1243,7 @@
           }
         ]
       },
-      "status": "in development",
+      "status": "engineering verified",
       "verification": {
         "profiles": [
           "app",

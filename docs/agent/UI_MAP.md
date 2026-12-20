@@ -407,4 +407,12 @@ markers render as amber dashed rectangles labelled `Missing telemetry`; their
 context menu provides edit and delete. Marker cards remain on the existing
 React Flow canvas and use the existing handles for evidence-gap associations.
 
+### Shared workspace panel
+
+The right rail is `PresentationWindow`. Its tab strip exposes Presentation and
+MITRE ATT&amp;CK; clicking the active tab collapses the rail. The collapsed rail
+retains both readable vertical labels and the expand control. Presentation
+content remains independently scrollable and the minimap stays outside the
+expanded rail.
+
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

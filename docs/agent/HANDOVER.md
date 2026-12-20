@@ -647,3 +647,11 @@ pending under the known Chromium infrastructure limitation.
   `git ls-remote` result now all equal `7723af589fa0564a694c3f024b902b64b1a2895b`;
   the working tree remains clean. No force-push, reset, main-branch change or
   product implementation was performed.
+
+### BATCH-001 execution checkpoint — B001-07
+
+B001-07 converts the existing Presentation rail into the shared collapsible
+workspace panel with Presentation and MITRE ATT&amp;CK tabs. Presentation state,
+canvas access, minimap placement and independent scrolling are preserved.
+Verification passed: 93 Vitest tests, lint and production build. Practical
+browser acceptance remains pending.
