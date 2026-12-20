@@ -487,3 +487,20 @@ The implementation status above is preserved. Pending work from the recorded ses
 ## ADW-009 cloud adaptation
 
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.
+
+### ADW-009 website stage evidence
+
+The separate website target reuses nine existing application scenarios against
+ordinary HTTP, with fresh Playwright contexts, Vite readiness checks, browser error
+attachments, screenshots and traces. Existing extension fixtures and tests are
+preserved. On this cloud instance all nine website attempts failed during Chromium
+launch because the SUID sandbox helper is misconfigured. No application assertions
+executed. Sandbox protections remain enabled. Do not repeat that infrastructure
+investigation in this task. The prior interactive website smoke check remains the
+available rendered evidence, not evidence that these automated scenarios passed.
+
+Run npm run test:website on a sandbox-capable host. The runner starts Vite on
+127.0.0.1:5174 and refuses to reuse another process. Browser and UI acceptance
+remain pending. Unit tests passed 87/87, lint and both builds passed. npm audit
+reported zero vulnerabilities. Website test/config TypeScript checking passed
+with ESNext module and bundler resolution.

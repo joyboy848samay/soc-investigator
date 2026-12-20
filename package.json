@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:browser": "npm run build:dev && playwright test",
-    "check": "npm run test && npm run build"
+    "check": "npm run test && npm run build",
+    "test:website": "playwright test --config playwright.website.config.ts"
   },
   "dependencies": {
     "@blocknote/core": "0.58.0",
