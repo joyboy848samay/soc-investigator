@@ -559,6 +559,11 @@ adds `/timeline` with chronological, significant-only multi-select snapshots.
 Playwright website and extension suites remain blocked by the known Chromium
 SUID sandbox restriction.
 
+B001-02 is no longer treated as blocked by the absence of an existing store.
+Its approved architecture is a case-owned standalone-indicator collection
+integrated with the existing Dexie/repository, backup, graph patch, revision
+and undo/redo boundaries. Implementation remains in development.
+
 The previous execution state did not persist the user's batch authorization:
 the workflow admitted approved status records but had no supported authorization
 write command. `agent-state.sh authorize-batch --batch BATCH-001` now records

@@ -979,7 +979,7 @@
           }
         ]
       },
-      "status": "blocked",
+      "status": "in development",
       "verification": {
         "profiles": [
           "app",
@@ -1149,7 +1149,7 @@
           }
         ]
       },
-      "status": "blocked",
+      "status": "in development",
       "verification": {
         "profiles": [
           "app",
@@ -1386,10 +1386,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-05",
-    "stage": "admission",
+    "task_id": "B001-02",
+    "stage": "architecture",
     "baseline": "HEAD",
-    "next_action": "Inspect BlockNote native image support and attachment persistence before implementation",
+    "next_action": "Implement standalone indicator model, persistence and graph patch boundary",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1403,8 +1403,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "11915497d5529ef0f6e6fc5131717b5d4ae89fdd",
-    "tracked_diff_sha256": "40f9c7475372e3ebaf2a0df81c61a68b633a424e24a260d440ffe519677688f0",
+    "checkpoint_head": "31b15e38bd4c924b16f6475ea0fd9c92e4dffc9d",
+    "tracked_diff_sha256": "b9de599b77637b568b1de1a6389c56b4a1aca295320bffbabd30e5c903b82ad2",
     "completed_requirements": [],
     "pending_requirements": [
       "R001"
@@ -1417,8 +1417,10 @@
         "telemetry unavailable; checkpoint each bounded work unit"
       ]
     },
-    "decisions": [],
-    "updated_at": "2026-12-20T21:48:59Z"
+    "decisions": [
+      "Case-owned standalone indicator records remain separate from event IOC markers."
+    ],
+    "updated_at": "2026-12-20T21:53:16Z"
   },
   "history": [
     {

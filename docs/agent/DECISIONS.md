@@ -261,3 +261,20 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
   undo/redo and offline operation without adding a media subsystem.
 - **Verification:** Full unit suite (90 tests), TypeScript and production build
   pass. Native browser acceptance remains pending.
+
+## BATCH-001-02 — Standalone IOC architecture
+
+- **Design:** Add a case-owned `StandaloneIndicator` record collection with
+  stable identity, normalized data type/value, optional description/source,
+  timestamps and revision. Keep it separate from event `PropertyInstance.ioc`
+  markers; output grouping joins normalized pairs only at projection time and
+  retains both source kinds.
+- **Persistence:** Add a Dexie store and repository methods under the existing
+  case revision transaction boundary. Include records in `CaseSnapshot`, backup
+  format/version validation and case deletion cleanup. Graph patches carry
+  standalone indicator changes so undo/redo and stale revision checks remain
+  identical to event mutations.
+- **Safety:** Case ownership is validated at every boundary. Event deletion
+  never deletes standalone records; standalone deletion never clears event IOC
+  markers. Normalization is type-aware and cannot merge unlike data types.
+- **Status:** Architecture designed; implementation is the next recovery action.
