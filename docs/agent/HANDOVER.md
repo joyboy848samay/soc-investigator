@@ -560,9 +560,11 @@ Playwright website and extension suites remain blocked by the known Chromium
 SUID sandbox restriction.
 
 B001-02 is no longer treated as blocked by the absence of an existing store.
-Its approved architecture is a case-owned standalone-indicator collection
-integrated with the existing Dexie/repository, backup, graph patch, revision
-and undo/redo boundaries. Implementation remains in development.
+Its approved architecture is implemented as a case-owned standalone-indicator
+collection integrated with case validation, backup, graph patches, revision
+checks and undo/redo. IOC outputs provide Add/Edit/Delete/Copy and search/filter
+coverage. Full engineering verification passed; practical acceptance remains
+pending.
 
 The previous execution state did not persist the user's batch authorization:
 the workflow admitted approved status records but had no supported authorization

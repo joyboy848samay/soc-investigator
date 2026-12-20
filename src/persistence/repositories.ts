@@ -528,6 +528,10 @@ function createRepositories(
         if (patch.documents) {
           current.analysisDocuments = validateDocuments(patch.documents.after)
         }
+        if (patch.standaloneIndicators) {
+          current.standaloneIndicators = patch.standaloneIndicators.after
+          validateCase(current)
+        }
         for (const change of patch.relationships ?? []) {
           if (change.after) await relationships.apply(caseId, change, updatedAt)
         }

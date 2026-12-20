@@ -1,7 +1,7 @@
 import type { WorkspaceData } from '../domain/backup'
 import type {
   AnalystConclusion, Attachment, EvidenceReference, InvestigationCase, InvestigationChecklistTask, InvestigationNode, NodeTemplate, PresentationSelection,
-  PropertyDefinition, Relationship, Viewport, InvestigationDocuments, QueryLibraryRecord, RecordMetadata,
+  PropertyDefinition, Relationship, Viewport, InvestigationDocuments, QueryLibraryRecord, RecordMetadata, StandaloneIndicator,
 } from '../domain/model'
 
 export class RevisionConflictError extends Error {}
@@ -16,6 +16,7 @@ export interface CaseSnapshot {
   conclusion: AnalystConclusion
   checklist: InvestigationChecklistTask[]
   documents: InvestigationDocuments
+  standaloneIndicators?: Change<StandaloneIndicator[]>
 }
 
 export interface CaseDetails {
@@ -61,6 +62,7 @@ export interface GraphPatch {
   conclusion?: Change<AnalystConclusion>
   checklist?: Change<InvestigationChecklistTask[]>
   documents?: Change<InvestigationDocuments>
+  standaloneIndicators?: Change<StandaloneIndicator[]>
 }
 
 export interface InvestigationRepositories {

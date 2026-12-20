@@ -1,5 +1,5 @@
 import { conclusionVerdicts, dataTypes, evidenceKinds, queryLanguages, semanticRoles } from './model'
-import type { AnalystConclusion, DataType, InvestigationChecklistTask, InvestigationDocuments, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue, QueryLibraryRecord, QueryValue } from './model'
+import type { AnalystConclusion, DataType, InvestigationChecklistTask, InvestigationDocuments, InvestigationNode, PersistedInvestigationGroup, PresentationSelection, PropertyInstance, PropertyValue, QueryLibraryRecord, QueryValue, StandaloneIndicator } from './model'
 
 export class ValidationError extends Error {}
 
@@ -76,6 +76,7 @@ const documents = (value: unknown): value is InvestigationDocuments => {
   try { return new TextEncoder().encode(JSON.stringify(value)).length <= 5 * 1024 * 1024 } catch { return false }
 }
 const caseRecord = { ...metadata, ...caseFields, revision, viewport: (value: unknown) => shape(value, viewport) }
+const standaloneIndicator = { ...metadata, caseId: uuid, dataType: oneOf(dataTypes), value: nonempty, description: text, source: text, revision }
 const fieldStructure = { name: nonempty, dataType: oneOf(dataTypes), semanticRole: oneOf(semanticRoles) }
 const fieldSnapshot = { ...fieldStructure, definitionId: nullable(uuid) }
 export const queryTextLimit = 100_000
@@ -175,7 +176,7 @@ const isOccurrenceCount = (value: unknown) => value === null || (typeof value ==
 const isOccurrenceEnd = (value: unknown) => value === null || isEventTime(value)
 
 export function validateCase(value: unknown) {
-  requireValid(shape(value, caseRecord, { conclusion, checklist: value => Array.isArray(value) && value.every(item => shape(item, checklistTask)), analysisDocuments: documents }), 'Invalid case')
+  requireValid(shape(value, caseRecord, { conclusion, checklist: value => Array.isArray(value) && value.every(item => shape(item, checklistTask)), analysisDocuments: documents, standaloneIndicators: value => Array.isArray(value) && value.every(item => shape(item, standaloneIndicator)) }), 'Invalid case')
   const record = value as { checklist?: InvestigationChecklistTask[] }
   if (record.checklist) {
     const ids = new Set<string>()
@@ -185,6 +186,8 @@ export function validateCase(value: unknown) {
     }
   }
 }
+
+export function validateStandaloneIndicator(value: unknown): StandaloneIndicator { requireValid(shape(value, standaloneIndicator), 'Invalid standalone indicator'); return value as StandaloneIndicator }
 
 export function validateDocuments(value: unknown): InvestigationDocuments {
   requireValid(documents(value), 'Invalid investigation analysis document')

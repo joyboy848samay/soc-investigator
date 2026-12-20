@@ -8,7 +8,7 @@ import type { CaseSnapshot } from '../application/ports'
 import type { OutputPage } from '../application/workspace'
 import { IconButton, Message, SearchField } from '../components/ui'
 import { outputs } from '../domain/outputs'
-import type { InvestigationNode } from '../domain/model'
+import { dataTypes, type InvestigationNode, type StandaloneIndicator } from '../domain/model'
 import { eventTimeLabel } from './canvas/fields'
 
 const titles = {
@@ -37,6 +37,7 @@ export function Outputs({ page, snapshot, graph }: { graph: Graph; page: OutputP
   const [type, filter] = useState('')
   const [status, setStatus] = useState('')
   const [title, subtitle] = titles[page]
+  const [indicatorDraft, setIndicatorDraft] = useState<StandaloneIndicator | null>(null)
   const term = query.toLowerCase().trim()
   function matches(...parts: (string | null)[]) {
     return parts.some(value => value?.toLowerCase().includes(term))
@@ -46,6 +47,11 @@ export function Outputs({ page, snapshot, graph }: { graph: Graph; page: OutputP
   }
   const results = []
   if (page === 'IOC collection') {
+    for (const indicator of snapshot.case.standaloneIndicators ?? []) {
+      if (type && type !== indicator.dataType) continue
+      if (!matches(indicator.value, indicator.description, indicator.source, indicator.dataType)) continue
+      results.push(<article className="note" key={'standalone-' + indicator.id}><p>{indicator.dataType} · standalone</p><div className="output-row"><div><strong>{indicator.value}</strong><p>{indicator.description || 'Standalone indicator'}{indicator.source ? ` · ${indicator.source}` : ''}</p><button className="button" onClick={() => navigator.clipboard?.writeText(indicator.value)}>Copy</button><button className="button" onClick={() => setIndicatorDraft(indicator)}>Edit</button><button className="button" onClick={() => graph.removeStandaloneIndicator(indicator.id, indicator)}>Delete</button></div></div></article>)
+    }
     for (const group of indicators) {
       const { field } = group[0]
       if (type && type !== field.dataType) continue
@@ -89,7 +95,7 @@ export function Outputs({ page, snapshot, graph }: { graph: Graph; page: OutputP
   }
 
   return <div className="page"><div className="page-inner">
-    <header className="page-head"><div><h1>{title}</h1><p>{subtitle}</p></div></header>
+    <header className="page-head"><div><h1>{title}</h1><p>{subtitle}</p></div>{page === 'IOC collection' && <button className="button" onClick={() => setIndicatorDraft({ id: '', caseId: id, dataType: 'ip', value: '', description: '', source: '', createdAt: 0, updatedAt: 0, revision: 0 })}>Add IOC</button>}</header>
     {page === 'Attachments' && <>
       <div className="editor-row">
         <button className="button" disabled={pending || !feedback.undo} onClick={() => graph.history('undo')}>Undo</button>
@@ -111,5 +117,6 @@ export function Outputs({ page, snapshot, graph }: { graph: Graph; page: OutputP
     </div>}
     <p role="status">{status}</p>
     {results.length ? results : page !== 'Attachments' && <Message icon={Search} title={term || type ? 'No matches' : 'No entries yet'} />}
+    {indicatorDraft && <div className="dialog-backdrop"><form className="dialog" onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); const next = { ...indicatorDraft, dataType: String(form.get('dataType')) as StandaloneIndicator['dataType'], value: String(form.get('value') || '').trim(), description: String(form.get('description') || ''), source: String(form.get('source') || '') }; if (next.value) { graph.standaloneIndicator(next, indicatorDraft.id ? indicatorDraft : undefined); setIndicatorDraft(null) } }}><h2>{indicatorDraft.id ? 'Edit IOC' : 'Add IOC'}</h2><label>Type<select name="dataType" defaultValue={indicatorDraft.dataType}>{dataTypes.filter(value => value !== 'query' && value !== 'evidenceRef').map(value => <option key={value}>{value}</option>)}</select></label><label>Value<input name="value" required defaultValue={indicatorDraft.value} /></label><label>Description<textarea name="description" defaultValue={indicatorDraft.description} /></label><label>Source<input name="source" defaultValue={indicatorDraft.source} /></label><footer><button type="button" className="button" onClick={() => setIndicatorDraft(null)}>Cancel</button><button className="button" type="submit">Save IOC</button></footer></form></div>}
   </div></div>
 }

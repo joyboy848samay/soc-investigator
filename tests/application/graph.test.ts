@@ -292,3 +292,22 @@ it('rejects oversized files before enqueue and retains pending bytes across a fa
     const snapshot = await flush()
     expect(await (await repo.readAttachment(id, snapshot.attachments[0]!.id)).text()).toBe('local')
   }))
+
+it('persists standalone indicators with revision-safe graph undo and redo', () =>
+  investigation(async ({ graph, flush, state }) => {
+    const draft = { dataType: 'ip' as const, value: '203.0.113.9', description: 'Watchlist', source: 'Analyst' }
+    expect(graph.standaloneIndicator(draft)).toBe(true)
+    let snapshot = await flush()
+    expect(snapshot.case.standaloneIndicators).toHaveLength(1)
+    const indicator = snapshot.case.standaloneIndicators![0]!
+    expect(graph.standaloneIndicator({ ...indicator, description: 'Updated' }, indicator)).toBe(true)
+    snapshot = await flush()
+    expect(snapshot.case.standaloneIndicators![0]!.description).toBe('Updated')
+    graph.history('undo')
+    snapshot = await flush()
+    expect(snapshot.case.standaloneIndicators![0]!.description).toBe('Watchlist')
+    graph.history('redo')
+    snapshot = await flush()
+    expect(snapshot.case.standaloneIndicators![0]!.description).toBe('Updated')
+    expect(state().case.standaloneIndicators).toHaveLength(1)
+  }))

@@ -53,6 +53,16 @@ export interface InvestigationCase extends RecordMetadata {
   conclusion?: AnalystConclusion
   checklist?: InvestigationChecklistTask[]
   analysisDocuments?: InvestigationDocuments
+  standaloneIndicators?: StandaloneIndicator[]
+}
+
+export interface StandaloneIndicator extends RecordMetadata {
+  caseId: string
+  dataType: DataType
+  value: string
+  description: string
+  source: string
+  revision: number
 }
 
 export const conclusionVerdicts = ['Not determined', 'True Positive', 'False Positive', 'Benign True Positive', 'Inconclusive'] as const

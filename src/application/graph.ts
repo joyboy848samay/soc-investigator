@@ -1,10 +1,10 @@
 import { createStore } from 'zustand/vanilla'
 import { createNode } from '../domain/nodeFactory'
 import type {
-  EvidenceReference, InvestigationDocuments, InvestigationNode, NodeTemplate, Position, PropertyInstance, Relationship, Viewport,
+  EvidenceReference, InvestigationDocuments, InvestigationNode, NodeTemplate, Position, PropertyInstance, Relationship, Viewport, StandaloneIndicator,
 } from '../domain/model'
 import {
-  requireValid, validateAttachment, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, ValidationError,
+  requireValid, validateAttachment, validateChecklist, validateConclusion, validateDocuments, validateEvidenceReference, validateNode, validatePresentation, validateRelationship, validateViewport, validateStandaloneIndicator, ValidationError,
 } from '../domain/validation'
 import { RevisionConflictError, type CaseSnapshot, type Change, type GraphPatch, type InvestigationRepositories } from './ports'
 
@@ -32,7 +32,7 @@ function apply<T extends { id: string }>(records: T[], changes?: Change<T>[]) {
 
 function project(snapshot: CaseSnapshot, patch: GraphPatch): CaseSnapshot {
   return {
-    case: snapshot.case,
+    case: patch.standaloneIndicators ? { ...snapshot.case, standaloneIndicators: patch.standaloneIndicators.after } : snapshot.case,
     attachments: apply(snapshot.attachments, patch.attachments),
     nodes: apply(snapshot.nodes, patch.nodes),
     relationships: apply(snapshot.relationships, patch.relationships),
@@ -57,6 +57,7 @@ function inverse(patch: GraphPatch): GraphPatch {
     conclusion: patch.conclusion && { before: patch.conclusion.after, after: patch.conclusion.before },
     checklist: patch.checklist && { before: patch.checklist.after, after: patch.checklist.before },
     documents: patch.documents && { before: patch.documents.after, after: patch.documents.before },
+    standaloneIndicators: patch.standaloneIndicators && { before: patch.standaloneIndicators.after, after: patch.standaloneIndicators.before },
   }
 }
 
@@ -219,6 +220,23 @@ export function createGraph(
     return enqueue(patch, typing ? item.id : undefined)
   }
 
+  function standaloneIndicator(item: Omit<StandaloneIndicator, 'caseId' | 'id' | 'createdAt' | 'updatedAt' | 'revision'> & Partial<Pick<StandaloneIndicator, 'id' | 'createdAt' | 'updatedAt' | 'revision'>>, original?: StandaloneIndicator) {
+    const now = Date.now()
+    const before = original ? (working.case.standaloneIndicators ?? []).find(value => value.id === original.id) : undefined
+    requireValid(!original || before?.revision === original.revision, 'Standalone indicator changed elsewhere')
+    const after: StandaloneIndicator = { ...item, id: before?.id ?? item.id ?? crypto.randomUUID(), caseId, createdAt: before?.createdAt ?? item.createdAt ?? now, updatedAt: now, revision: before ? before.revision + 1 : item.revision ?? 0 }
+    validateStandaloneIndicator(after)
+    const current = working.case.standaloneIndicators ?? []
+    return enqueue({ standaloneIndicators: { before: current, after: before ? current.map(value => value.id === after.id ? after : value) : [...current, after] } })
+  }
+
+  function removeStandaloneIndicator(id: string, original?: StandaloneIndicator) {
+    const current = working.case.standaloneIndicators ?? []
+    const before = current.find(value => value.id === id)
+    requireValid(before && (!original || before.revision === original.revision), 'Standalone indicator changed elsewhere')
+    return enqueue({ standaloneIndicators: { before: current, after: current.filter(value => value.id !== id) } })
+  }
+
   function presentation(selection: typeof working.presentation) {
     validatePresentation(selection, working.nodes)
     return enqueue({ presentation: { before: working.presentation, after: selection } })
@@ -315,7 +333,7 @@ export function createGraph(
       const after = description === undefined ? undefined : { ...before, description, updatedAt: Date.now() }
       return enqueue({ attachments: [{ before, after }] })
     },
-    feedback, update, remove, property, presentation, conclusion, checklist, documents, evidence, history, node,
+    feedback, update, remove, property, standaloneIndicator, removeStandaloneIndicator, presentation, conclusion, checklist, documents, evidence, history, node,
     add(position: Position, parentId?: string, template?: NodeTemplate) {
       return add(position, parentId, template)
     },
