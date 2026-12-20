@@ -385,3 +385,8 @@ Version-5 backups include global Query Library records. Restoring versions 1–4
 - Editing: `QueryEditor` renders `Query language`, optional `Custom language name` for `Other`, and a monospace query textarea. Valid structured values route through `Graph.property`; incomplete drafts remain local/invalid feedback and are never coerced into strings.
 - Read mode: the row displays `language · Query`, a Copy value action that copies only the query text, and a native `<details>` disclosure for long text. The existing Edit/delete/focus conventions remain in place.
 - Boundaries: Query rows do not expose IOC marking or Pivot on value. Query text is shown as literal text in Search, Presentation, Timeline and `/event` snapshots; `@` autocomplete excludes the entire Query value. `Canvas.css` owns narrow-width grid collapse, monospace sizing and internal scrolling.
+
+
+## ADW-009 cloud adaptation
+
+Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

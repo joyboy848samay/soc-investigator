@@ -222,3 +222,8 @@ This log records durable operating or architectural decisions, not routine imple
 - **Decision:** Build an in-memory insertion index from `CaseSnapshot.nodes` and use it for value-first `@` autocomplete and searchable `/event` insertion. Recompute from the current snapshot rather than reading persistence on every keystroke.
 - **Trade-offs:** The index is rebuilt when the node snapshot changes and long values remain bounded by the popover’s wrapping/scroll rules. Inserted text and native blocks are snapshots; later event edits or deletion do not mutate existing writing.
 - **Status:** Implemented and engineering verified; awaiting practical acceptance.
+
+
+## ADW-009 cloud adaptation
+
+Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

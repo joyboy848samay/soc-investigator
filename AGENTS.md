@@ -23,6 +23,38 @@ Detailed operating policy, role sequence, task depth, context checkpoints, recov
 
 ## Engineering controls
 
-Use `scripts/agent-usage.sh --json` for a read-only, advisory usage snapshot; it uses `CODEX_SESSION_ID` when available, while `--session-file` or `--session-id` remain explicit overrides. Autonomous checks and checkpoints require reliable identity; cwd-based automatic selection is for manual diagnostics only. Use `scripts/agent-commit.sh --dry-run` to inspect a proposed controlled local commit. A real commit requires explicit task, message, baseline, file list, verification profile and `--authorize`; this is not blanket authorization to commit unrelated work.
+Use `scripts/agent-usage.sh --json` for a read-only, advisory usage snapshot; it uses `CODEX_SESSION_ID` when available, while `--session-file` or `--session-id` remain explicit overrides. Use reliable identity for telemetry when available; cloud checkpoints support unavailable telemetry. Use `scripts/agent-commit.sh --dry-run` to inspect a proposed controlled local commit. A real commit requires explicit task, message, baseline, file list, verification profile and `--authorize`; this is not blanket authorization to commit unrelated work.
 
 Use `scripts/agent-state.sh` and `docs/agent/TASK_STATE.json` for approved task records, compact checkpoints, requirement traceability and read-only recovery. Validate state before recovery; never infer acceptance from engineering verification.
+
+
+## ADW-009 cloud batches
+
+Execute explicitly approved tasks in batch_order, resuming interrupted work first.
+Retain the seven responsibilities. Work sequentially and checkpoint after planning,
+implementation, review and verification. Continue independent eligible tasks when
+another task is blocked. Awaiting acceptance preserves engineering dependency
+readiness. Acceptance always requires explicit user authorization.
+
+When design authority is delegated in the approved task, implement and refine UI
+independently within requirements and these standards. Separate prototypes are
+optional. Inspect rendered changes, interact with them, correct defects and verify
+the result. Request design approval only where the approved task reserves it.
+
+Local session telemetry is optional. Unknown, missing or stale observations cannot
+establish resource headroom. In that case use one feature/stage at a time and
+checkpoint at each boundary. Apply existing thresholds to fresh valid measurements.
+Record uncertainty. After two substantial unsuccessful correction cycles, record
+attempts and block the affected task, then continue independent work.
+
+Recovery must compare the actual checkout revision with durable checkpoint commits.
+Path-only commit classification is unconfirmed and requires diff inspection.
+Never assume local stashes, temporary files, screenshots or processes survived.
+Record revision, verification commands/results, correction attempts, blockers and
+the next safe action in task state. Preserve prior approval and acceptance records.
+A deferred requirement needs explicit authorization and a reason.
+
+Scoped checkpoint commits are permitted when batch authorization includes them.
+Use the existing commit safeguards and explicit file lists. Do not push or merge.
+Finish with each task engineering verified, awaiting user acceptance, or explicitly
+blocked. Provide a practical extension acceptance checklist and durable commit IDs.

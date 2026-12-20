@@ -28,7 +28,7 @@ Later roles may return to an earlier concern when evidence requires it, but use 
 
 For routine approved application work, prioritize functional feature implementation and delegate ordinary UI and interaction design decisions to Codex within the approved product scope and UI standards. Use lightweight visual design and rendered inspection when it materially reduces usability risk, but do not require multiple mockups for every UI task. Defer non-critical visual refinement and extensive manual acceptance to a dedicated testing phase. Engineering verification, architecture boundaries, data integrity, persistence safety and approved product behavior remain mandatory. Continue eligible independent approved tasks without waiting for routine UI feedback; stop only for the existing approval, dependency, resource, safety or product-direction blockers.
 
-For future features with substantial UI changes, use a UI-first prototyping workflow: understand the approved requirements and analyst workflow; create an isolated interactive webpage prototype using existing styles, components and layout conventions where practical; include realistic synthetic data, surrounding panels and mock interactions; keep the prototype independent of persistence, real investigation data and domain mutations; let the user inspect it locally; refine it from feedback; obtain explicit design approval; then integrate the approved design into the application architecture and perform normal engineering verification and practical acceptance. This workflow applies to substantial new interfaces, not every minor UI correction. Do not create a new framework, install dependencies or make a permanent prototype subsystem without approval.
+For future features with substantial UI changes, use a UI-first prototyping workflow: understand the approved requirements and analyst workflow; create an isolated interactive webpage prototype using existing styles, components and layout conventions where practical; include realistic synthetic data, surrounding panels and mock interactions; keep the prototype independent of persistence, real investigation data and domain mutations; let the user inspect it locally; refine it from feedback; obtain explicit design approval when design authority is reserved; then integrate the approved design into the application architecture and perform normal engineering verification and practical acceptance. This workflow applies to substantial new interfaces, not every minor UI correction. Do not create a new framework, install dependencies or make a permanent prototype subsystem without approval.
 
 ## Adaptive task depth
 
@@ -74,7 +74,7 @@ Use these status terms precisely: **Approved**, **In development**, **Implemente
 
 For future explicitly approved local commits, use `scripts/agent-commit.sh`: inspect status, identify a stable baseline, preserve unrelated work, stage only the explicit file list, review staged changes, require the applicable verification profile, and record the commit hash and results. Use `--dry-run` first. A real commit requires `--authorize`; this does not authorize unrelated changes. Never push without explicit approval and never perform destructive Git operations automatically. The helper never resets, cleans, stashes, amends, force-pushes, bypasses hooks or rewrites history.
 
-`scripts/agent-usage.sh` is read-only and advisory. It parses only session metadata, token usage and rate-limit records, supports explicit session selection, and uses `CODEX_SESSION_ID` by default when present. Runtime identity never falls back to another session; without runtime identity, cwd-based newest-session discovery is retained only for manual terminal diagnostics and is explicitly advisory. Autonomous checks must use reliable identity, and checkpoints obtain usage through the same identity path. The tool reports unknown or stale values and never claims exact context use or real-time allowance. It does not poll, modify Codex configuration, switch models or expose conversation content.
+`scripts/agent-usage.sh` is read-only and advisory. It parses only session metadata, token usage and rate-limit records, supports explicit session selection, and uses `CODEX_SESSION_ID` by default when present. Runtime identity never falls back to another session; without runtime identity, cwd-based newest-session discovery is retained only for manual terminal diagnostics and is explicitly advisory. Telemetry checks use reliable identity when available; cloud checkpoints can record unavailable telemetry. The tool reports unknown or stale values and never claims exact context use or real-time allowance. It does not poll, modify Codex configuration, switch models or expose conversation content.
 
 Persistent task state lives in `docs/agent/TASK_STATE.json` and is maintained with `scripts/agent-state.sh`. Checkpoint after planning, implementation, review and verification; validate before recovery; compare the recorded baseline and working tree; and identify the next safe action. Requirement traceability is independent of test results, and user acceptance requires explicit authorization.
 
@@ -86,4 +86,36 @@ ADW-005 correction: agent-usage reads observed token_count metadata when availab
 
 ADW-006 is operational state only. It does not execute tasks, orchestrate agents, add a database or run background services; those concerns remain outside this task.
 
-ADW-007 autonomous execution uses `scripts/agent-workflow.sh` as a thin decision layer over the existing state, usage and verification helpers. Admission requires an approved, in-scope task whose dependencies are engineering verified or accepted. An awaiting-acceptance task does not block independent approved work. Runtime identity and known resource measurements are required for autonomous admission; unknown identity, context or allowance data stops execution. At 75% context or allowance checkpoint thresholds, prepare a recovery checkpoint; at 80% context or existing stop thresholds, do not start substantial work. Keep the seven responsibilities adaptive, limit substantial correction to two cycles before escalating, preserve explicit user acceptance boundaries, classify expected task commits separately from unexpected HEAD advancement, and never restart sessions automatically.
+ADW-007 autonomous execution uses `scripts/agent-workflow.sh` as a thin decision layer over the existing state, usage and verification helpers. Admission requires an approved, in-scope task whose dependencies are engineering verified or accepted. An awaiting-acceptance task does not block independent approved work. Local telemetry is optional under the ADW-009 cloud batch policy below. At 75% context or allowance checkpoint thresholds, prepare a recovery checkpoint; at 80% context or existing stop thresholds, do not start substantial work. Keep the seven responsibilities adaptive, limit substantial correction to two cycles before escalating, preserve explicit user acceptance boundaries, classify expected task commits separately from unexpected HEAD advancement, and never restart sessions automatically.
+
+
+## ADW-009 cloud batches
+
+Execute explicitly approved tasks in batch_order, resuming interrupted work first.
+Retain the seven responsibilities. Work sequentially and checkpoint after planning,
+implementation, review and verification. Continue independent eligible tasks when
+another task is blocked. Awaiting acceptance preserves engineering dependency
+readiness. Acceptance always requires explicit user authorization.
+
+When design authority is delegated in the approved task, implement and refine UI
+independently within requirements and these standards. Separate prototypes are
+optional. Inspect rendered changes, interact with them, correct defects and verify
+the result. Request design approval only where the approved task reserves it.
+
+Local session telemetry is optional. Unknown, missing or stale observations cannot
+establish resource headroom. In that case use one feature/stage at a time and
+checkpoint at each boundary. Apply existing thresholds to fresh valid measurements.
+Record uncertainty. After two substantial unsuccessful correction cycles, record
+attempts and block the affected task, then continue independent work.
+
+Recovery must compare the actual checkout revision with durable checkpoint commits.
+Path-only commit classification is unconfirmed and requires diff inspection.
+Never assume local stashes, temporary files, screenshots or processes survived.
+Record revision, verification commands/results, correction attempts, blockers and
+the next safe action in task state. Preserve prior approval and acceptance records.
+A deferred requirement needs explicit authorization and a reason.
+
+Scoped checkpoint commits are permitted when batch authorization includes them.
+Use the existing commit safeguards and explicit file lists. Do not push or merge.
+Finish with each task engineering verified, awaiting user acceptance, or explicitly
+blocked. Provide a practical extension acceptance checklist and durable commit IDs.

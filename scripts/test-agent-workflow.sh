@@ -22,7 +22,7 @@ make_session() {
   local name=$1 id=$2 total=$3 remaining=$4
   cat > "$session_dir/current.jsonl" <<EOF
 {"type":"session_meta","payload":{"session_id":"$id","cwd":"$PWD"}}
-{"type":"event_msg","payload":{"type":"token_count","info":{"model_context_window":1000,"last_token_usage":{"input_tokens":$total,"cached_input_tokens":0,"output_tokens":0,"total_tokens":$total}}}}
+{"type":"event_msg","timestamp":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","payload":{"type":"token_count","info":{"model_context_window":1000,"last_token_usage":{"input_tokens":$total,"cached_input_tokens":0,"output_tokens":0,"total_tokens":$total}}}}
 {"type":"event_msg","payload":{"type":"rate_limits","rate_limits":{"primary":{"used_percent":$((100-remaining))},"secondary":{"used_percent":$((100-remaining))}}}}
 EOF
 }
@@ -38,7 +38,7 @@ admit=$(CODEX_SESSION_ID=workflow-development CODEX_THREAD_ID=workflow-developme
 jq '(.tasks[]|select(.id=="A")|.status)="awaiting acceptance"' "$state" > "$tmp/awaiting.json"
 mv "$tmp/awaiting.json" "$state"
 admit=$(CODEX_SESSION_ID=workflow-development CODEX_THREAD_ID=workflow-development CODEX_SESSION_DIR="$session_dir" "$root/scripts/agent-workflow.sh" admit --state "$state")
-[[ $(jq -r '.eligible_tasks|map(.id)|join(",")' <<<"$admit") == "C" ]]
+[[ $(jq -r '.eligible_tasks|map(.id)|join(",")' <<<"$admit") == "B,C" ]]
 
 # Dependency blocking clears only after the dependency reaches an allowed state.
 jq '(.tasks[]|select(.id=="A")|.status)="accepted"' "$state" > "$tmp/accepted.json"
@@ -60,7 +60,7 @@ missing_status=$?
 CODEX_SESSION_ID=unknown CODEX_THREAD_ID=unknown CODEX_SESSION_DIR="$session_dir" "$root/scripts/agent-workflow.sh" admit --state "$state" >/dev/null 2>&1
 invalid_status=$?
 set -e
-[[ $missing_status -ne 0 && $invalid_status -ne 0 ]]
+[[ $missing_status -eq 0 && $invalid_status -eq 0 ]]
 
 # Invalid state is a verification/admission failure; recovery remains delegated
 # to the existing read-only state helper.
@@ -93,12 +93,35 @@ printf 'task\n' > "$recovery_repo/task.txt"
 git -C "$recovery_repo" add task.txt
 git -C "$recovery_repo" commit -qm task
 recovered=$("$root/scripts/agent-workflow.sh" recover --state "$state" --repo "$recovery_repo")
-[[ $(jq -r .head_advance_classification <<<"$recovered") == successful_task_commit ]]
+[[ $(jq -r .head_advance_classification <<<"$recovered") == unconfirmed_task_commit ]]
 printf 'unrelated\n' > "$recovery_repo/unrelated.txt"
 git -C "$recovery_repo" add unrelated.txt
 git -C "$recovery_repo" commit -qm unrelated
 recovered=$("$root/scripts/agent-workflow.sh" recover --state "$state" --repo "$recovery_repo")
 [[ $(jq -r .head_advance_classification <<<"$recovered") == unexpected_head_advancement ]]
 
-"$root/scripts/agent-workflow.sh" verify --profile tools >/dev/null
+
+
+# Ordered work, interrupted work priority, and stale telemetry uncertainty.
+make_state
+jq '(.tasks[]|select(.id=="C")|.batch_order)=1 | (.tasks[]|select(.id=="A")|.batch_order)=2' "$state" > "$tmp/order.json"
+mv "$tmp/order.json" "$state"
+admit=$("$root/scripts/agent-workflow.sh" admit --state "$state")
+[[ $(jq -r '.eligible_tasks[0].id' <<<"$admit") == C ]]
+jq '(.tasks[]|select(.id=="A")|.status)="in development"' "$state" > "$tmp/resume.json"
+mv "$tmp/resume.json" "$state"
+admit=$("$root/scripts/agent-workflow.sh" admit --state "$state")
+[[ $(jq -r '.eligible_tasks[0].id' <<<"$admit") == A ]]
+sed -i 's/"timestamp":"[^"]*"/"timestamp":"2000-01-01T00:00:00Z"/g' "$session_dir/current.jsonl"
+admit=$(CODEX_SESSION_ID=workflow-development CODEX_SESSION_DIR="$session_dir" "$root/scripts/agent-workflow.sh" admit --state "$state")
+[[ $(jq -r .telemetry_reliable <<<"$admit") == false ]]
+"$root/scripts/agent-state.sh" correction --state "$state" --task A
+"$root/scripts/agent-state.sh" correction --state "$state" --task A
+admit=$("$root/scripts/agent-workflow.sh" admit --state "$state")
+[[ $(jq -r '.eligible_tasks|map(.id)|join(",")' <<<"$admit") == C ]]
+# Exhausting the independent work leaves a safe blocked handover.
+jq '(.tasks[]|select(.id=="C")|.status)="awaiting acceptance"' "$state" > "$tmp/end.json"
+mv "$tmp/end.json" "$state"
+admit=$("$root/scripts/agent-workflow.sh" admit --state "$state")
+[[ $(jq -r .decision <<<"$admit") == "stop: no eligible approved task" ]]
 echo "agent workflow tests passed"

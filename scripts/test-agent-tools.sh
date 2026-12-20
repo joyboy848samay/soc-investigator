@@ -39,7 +39,7 @@ for boundary in 599:continue 600:reduce 750:reduce 850:checkpoint 900:stop; do
   expected_action=${boundary##*:}
   boundary_file="$tmp/boundary-$total.jsonl"
   make_usage_fixture "$boundary_file" "boundary-$total" 1000 "$total" "$total" "2026-12-18T10:00:00Z"
-  action=$("$root/scripts/agent-usage.sh" --json --session-file "$boundary_file" | jq -r .context_recommendation)
+  action=$("$root/scripts/agent-usage.sh" --max-age 315360000 --json --session-file "$boundary_file" | jq -r .context_recommendation)
   [[ "$action" == *"$expected_action"* ]]
 done
 
@@ -51,7 +51,7 @@ for allowance in 71:normal 70:continue 40:continue 39:reduce 20:checkpoint 10:ch
   allowance_file="$tmp/allowance-$remaining.jsonl"
   make_usage_fixture "$allowance_file" "allowance-$remaining" 1000 100 100 "2026-12-18T10:00:00Z"
   printf '{"type":"event_msg","timestamp":"2026-12-18T10:00:01Z","payload":{"type":"rate_limits","rate_limits":{"primary":{"used_percent":%s},"secondary":{"used_percent":%s}}}}\n' "$((100-remaining))" "$((100-remaining))" >> "$allowance_file"
-  action=$("$root/scripts/agent-usage.sh" --json --session-file "$allowance_file" | jq -r .allowance_recommendation)
+  action=$("$root/scripts/agent-usage.sh" --max-age 315360000 --json --session-file "$allowance_file" | jq -r .allowance_recommendation)
   [[ "$action" == *"$expected_action"* ]]
 done
 

@@ -17,7 +17,7 @@ expect_failure() {
 "$root/scripts/agent-state.sh" init --state "$state"
 "$root/scripts/agent-state.sh" validate --state "$state" >/dev/null
 cat > "$tmp/task-a.json" <<'EOF'
-{"id":"A","title":"Foundation","scope":"approved scope","requirements":[{"id":"R1","text":"first requirement","status":"unverified"},{"id":"R2","text":"second requirement","status":"deferred"}],"dependencies":[],"authorization":{"approved":true,"acceptance_owner":"user"},"status":"approved","verification":{"profiles":["tools"]},"review":{"ready_for_acceptance":true,"unresolved_defects":[]}}
+{"id":"A","title":"Foundation","scope":"approved scope","requirements":[{"id":"R1","text":"first requirement","status":"unverified"},{"id":"R2","text":"second requirement","status":"deferred","deferral":{"authorized":true,"reason":"explicit fixture waiver"}}],"dependencies":[],"authorization":{"approved":true,"acceptance_owner":"user"},"status":"approved","verification":{"profiles":["tools"]},"review":{"ready_for_acceptance":true,"unresolved_defects":[]}}
 EOF
 cat > "$tmp/task-b.json" <<'EOF'
 {"id":"B","title":"Dependent","scope":"approved scope","requirements":[{"id":"R1","text":"dependent requirement","status":"unverified"}],"dependencies":["A"],"authorization":{"approved":true},"status":"approved","verification":{"profiles":["tools"]}}
@@ -83,7 +83,7 @@ set +e
 env -u CODEX_SESSION_ID -u CODEX_THREAD_ID "$root/scripts/agent-state.sh" checkpoint --state "$tmp/recovered.json" --repo "$recovery_repo" --task A --stage planning --baseline "$baseline" --next "must have identity" >/dev/null 2>&1
 checkpoint_identity_status=$?
 set -e
-[[ $checkpoint_identity_status -ne 0 ]]
+[[ $checkpoint_identity_status -eq 0 ]]
 CODEX_SESSION_ID=development-session CODEX_THREAD_ID=development-session CODEX_SESSION_DIR="$tmp" "$root/scripts/agent-state.sh" checkpoint --state "$tmp/recovered.json" --repo "$recovery_repo" --task A --stage planning --baseline "$baseline" --next "use controlled runtime identity" --modified-json '["scripts/agent-state.sh"]'
 [[ $(jq -r .active.latest_usage.session_id "$tmp/recovered.json") == development-session ]]
 [[ -z "$(find "$tmp" -name '.TASK_STATE.*' -print)" ]]

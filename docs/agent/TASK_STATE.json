@@ -416,7 +416,7 @@
         "status": "accepted after user practical review",
         "ready_for_acceptance": true,
         "unresolved_defects": [],
-        "recommendation": "Finalize the scoped F020 implementation; no individual manual scenario results are inferred beyond the user’s feature-level acceptance."
+        "recommendation": "Finalize the scoped F020 implementation; no individual manual scenario results are inferred beyond the user\u2019s feature-level acceptance."
       },
       "acceptance": {
         "status": "accepted",
@@ -842,130 +842,180 @@
         ],
         "browser": true
       }
+    },
+    {
+      "id": "ADW-009",
+      "title": "Autonomous Cloud Development Adaptation",
+      "scope": "Approved agent documentation, scripts and website testing infrastructure only",
+      "authorization": {
+        "approved": true,
+        "acceptance_owner": "user",
+        "design_delegated": true,
+        "checkpoint_commits": true
+      },
+      "status": "in development",
+      "dependencies": [],
+      "requirements": [
+        {
+          "id": "S1",
+          "text": "Cloud batch workflow adaptation",
+          "status": "passed",
+          "verification": "State and workflow fixtures pass"
+        },
+        {
+          "id": "S2",
+          "text": "Website browser automation",
+          "status": "unverified"
+        },
+        {
+          "id": "S3",
+          "text": "Synthetic execution validation",
+          "status": "unverified"
+        }
+      ],
+      "verification": {
+        "profiles": [
+          "tools",
+          "app"
+        ],
+        "browser": true
+      }
     }
   ],
   "active": {
-    "task_id": "F025-QUERY-PROPERTY-PROTOTYPE",
-    "stage": "End-of-day checkpoint: Stages 1–3 engineering-verified; practical acceptance deferred; Stage 4 proposed only",
-    "baseline": "6b2a7d47930bce15957b75b8dc83d867c18293bf",
-    "modified_files": [
-      "src/domain/model.ts",
-      "src/domain/validation.ts",
-      "src/domain/backup.ts",
-      "src/persistence/db.ts",
-      "src/persistence/repositories.ts",
-      "src/application/ports.ts",
-      "src/application/workspace.ts",
-      "src/App.tsx",
-      "src/App.css",
-      "src/features/QueryLibrary.tsx",
-      "src/features/queryLibraryShared.ts",
-      "src/features/Backup.tsx",
-      "src/domain/nodeFactory.ts",
-      "src/domain/search.ts",
-      "src/domain/extraction.ts",
-      "src/features/canvas/NodeEditor.tsx",
-      "src/features/canvas/Canvas.css",
-      "src/features/canvas/fields.ts",
-      "src/features/canvas/Extract.tsx",
-      "src/features/canvas/PresentationWindow.tsx",
-      "src/features/canvas/SearchPanel.tsx",
-      "src/features/Timeline.tsx",
-      "src/features/analysis/insertion.ts",
-      "tests/domain/validation.test.ts",
-      "tests/domain/search.test.ts",
-      "tests/domain/backup.test.ts",
-      "tests/persistence/repositories.test.ts",
-      "tests/application/graph.test.ts",
-      "tests/features/analysis/insertion.test.ts",
-      "browser-tests/soc-investigator.spec.ts",
-      "docs/FEATURES.md",
-      "docs/agent/CODEBASE_MAP.md",
-      "docs/agent/DECISIONS.md",
-      "docs/agent/FEATURE_MAP.md",
-      "docs/agent/HANDOVER.md",
-      "docs/agent/TASK_STATE.json",
-      "docs/agent/UI_MAP.md",
-      "docs/agent/UI_STANDARDS.md"
-    ],
-    "completed_requirements": [
-      "R001",
-      "R002",
-      "R003",
-      "R004"
-    ],
-    "pending_requirements": [],
-    "decisions": [
-      "Preserve engineering-verified Stage 1 Query property implementation without practical acceptance",
-      "Preserve engineering-verified Stage 2 Global Query Library implementation without practical acceptance",
-      "Preserve additive Dexie v5 queryLibrary migration and version-5 backup semantics",
-      "Preserve both F003 stashes and all uncommitted implementation changes",
-      "Keep Stage 3 exchange snapshots independent through workspace/repository and graph commands",
-      "Record Stage 4 /query as proposed only; do not implement without explicit authorization"
-    ],
-    "blockers": [
-      "Stage 1 practical acceptance deferred until complete Query System",
-      "Stage 2 practical acceptance deferred until complete Query System",
-      "Stage 3 practical acceptance deferred until complete Query System",
-      "Rendered Stage 3 production verification blocked by Chromium exit code 133 and Crashpad setsockopt Operation not permitted",
-      "Narrow-layout runtime behavior, concurrent mutation, source deletion during a live dialog and persistence-failure runtime paths remain unverified",
-      "Broad browser suite was not run",
-      "Existing Analysis chunk remains approximately 1.04 MB uncompressed / 317 KB gzip",
-      "React compiler module directive warning remains non-blocking"
-    ],
-    "latest_usage": {
-      "session_id": "01a2897c-47c0-79b0-9f77-1b11ee56fb0b",
-      "model": "gpt-5.6-luna",
-      "reasoning_effort": "medium",
-      "measurement_timestamp": "2026-12-19T21:51:47.875Z",
-      "context_window_tokens": 258400,
-      "estimated_context_tokens": 160177,
-      "estimated_context_percent": 61.98800309597523,
-      "estimated_context_remaining_tokens": 98223,
-      "latest_request": {
-        "input_tokens": 160085,
-        "cached_input_tokens": 159851,
-        "uncached_input_tokens": 234,
-        "cached_input_ratio": 99.85382765405878,
-        "output_tokens": 92,
-        "reasoning_tokens": 0,
-        "total_tokens": 160177
-      },
-      "cumulative_session": {
-        "input_tokens": 177706125,
-        "cached_input_tokens": 175207744,
-        "uncached_input_tokens": 2498381,
-        "cached_input_ratio": 98.59409404149689,
-        "output_tokens": 579217,
-        "reasoning_tokens": 132301,
-        "total_tokens": 178285342
-      },
-      "five_hour_used_percent": 7.0,
-      "five_hour_remaining_percent": 93,
-      "five_hour_resets_at": "2026-12-20T02:04:43Z",
-      "weekly_used_percent": 45.0,
-      "weekly_remaining_percent": 55,
-      "weekly_resets_at": "2026-12-22T18:36:05Z",
-      "input_tokens": 160085,
-      "cached_input_tokens": 159851,
-      "uncached_input_tokens": 234,
-      "output_tokens": 92,
-      "reasoning_tokens": 0,
-      "malformed_json_lines": 1,
-      "warnings": [
-        "Measurements are advisory and may be stale; they are not guaranteed real-time usage limits.",
-        "Cached tokens are separate from billing savings and allowance.",
-        "Estimated context consumption is not exact."
-      ],
-      "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T19-39-13-01a2897c-47c0-79b0-9f77-1b11ee56fb0b.jsonl",
-      "measurement_age_seconds": 12,
-      "measurement_stale": false,
-      "context_recommendation": "reduce unnecessary context loading",
-      "allowance_recommendation": "continue approved tasks",
-      "recommendation": "reduce unnecessary context loading; continue approved tasks"
-    },
-    "next_action": "Tomorrow recover and validate this checkpoint, review practical acceptance of Stages 1–3, and await explicit authorization before Stage 4. Do not mark any stage accepted or implement /query.",
-    "updated_at": "2026-12-19T21:52:02Z"
+    "task_id": "ADW-009",
+    "stage": "workflow adaptation",
+    "baseline": "f4384ce3f5603376c5b9b8f787d8ede4f17ef110",
+    "next_action": "Validate website infrastructure and synthetic batch fixtures",
+    "blockers": [],
+    "correction_attempts": 0
   },
-  "history": []
+  "history": [
+    {
+      "reason": "ADW-009 starts a new authorized infrastructure task",
+      "previous_active": {
+        "task_id": "F025-QUERY-PROPERTY-PROTOTYPE",
+        "stage": "End-of-day checkpoint: Stages 1\u20133 engineering-verified; practical acceptance deferred; Stage 4 proposed only",
+        "baseline": "6b2a7d47930bce15957b75b8dc83d867c18293bf",
+        "modified_files": [
+          "src/domain/model.ts",
+          "src/domain/validation.ts",
+          "src/domain/backup.ts",
+          "src/persistence/db.ts",
+          "src/persistence/repositories.ts",
+          "src/application/ports.ts",
+          "src/application/workspace.ts",
+          "src/App.tsx",
+          "src/App.css",
+          "src/features/QueryLibrary.tsx",
+          "src/features/queryLibraryShared.ts",
+          "src/features/Backup.tsx",
+          "src/domain/nodeFactory.ts",
+          "src/domain/search.ts",
+          "src/domain/extraction.ts",
+          "src/features/canvas/NodeEditor.tsx",
+          "src/features/canvas/Canvas.css",
+          "src/features/canvas/fields.ts",
+          "src/features/canvas/Extract.tsx",
+          "src/features/canvas/PresentationWindow.tsx",
+          "src/features/canvas/SearchPanel.tsx",
+          "src/features/Timeline.tsx",
+          "src/features/analysis/insertion.ts",
+          "tests/domain/validation.test.ts",
+          "tests/domain/search.test.ts",
+          "tests/domain/backup.test.ts",
+          "tests/persistence/repositories.test.ts",
+          "tests/application/graph.test.ts",
+          "tests/features/analysis/insertion.test.ts",
+          "browser-tests/soc-investigator.spec.ts",
+          "docs/FEATURES.md",
+          "docs/agent/CODEBASE_MAP.md",
+          "docs/agent/DECISIONS.md",
+          "docs/agent/FEATURE_MAP.md",
+          "docs/agent/HANDOVER.md",
+          "docs/agent/TASK_STATE.json",
+          "docs/agent/UI_MAP.md",
+          "docs/agent/UI_STANDARDS.md"
+        ],
+        "completed_requirements": [
+          "R001",
+          "R002",
+          "R003",
+          "R004"
+        ],
+        "pending_requirements": [],
+        "decisions": [
+          "Preserve engineering-verified Stage 1 Query property implementation without practical acceptance",
+          "Preserve engineering-verified Stage 2 Global Query Library implementation without practical acceptance",
+          "Preserve additive Dexie v5 queryLibrary migration and version-5 backup semantics",
+          "Preserve both F003 stashes and all uncommitted implementation changes",
+          "Keep Stage 3 exchange snapshots independent through workspace/repository and graph commands",
+          "Record Stage 4 /query as proposed only; do not implement without explicit authorization"
+        ],
+        "blockers": [
+          "Stage 1 practical acceptance deferred until complete Query System",
+          "Stage 2 practical acceptance deferred until complete Query System",
+          "Stage 3 practical acceptance deferred until complete Query System",
+          "Rendered Stage 3 production verification blocked by Chromium exit code 133 and Crashpad setsockopt Operation not permitted",
+          "Narrow-layout runtime behavior, concurrent mutation, source deletion during a live dialog and persistence-failure runtime paths remain unverified",
+          "Broad browser suite was not run",
+          "Existing Analysis chunk remains approximately 1.04 MB uncompressed / 317 KB gzip",
+          "React compiler module directive warning remains non-blocking"
+        ],
+        "latest_usage": {
+          "session_id": "01a2897c-47c0-79b0-9f77-1b11ee56fb0b",
+          "model": "gpt-5.6-luna",
+          "reasoning_effort": "medium",
+          "measurement_timestamp": "2026-12-19T21:51:47.875Z",
+          "context_window_tokens": 258400,
+          "estimated_context_tokens": 160177,
+          "estimated_context_percent": 61.98800309597523,
+          "estimated_context_remaining_tokens": 98223,
+          "latest_request": {
+            "input_tokens": 160085,
+            "cached_input_tokens": 159851,
+            "uncached_input_tokens": 234,
+            "cached_input_ratio": 99.85382765405878,
+            "output_tokens": 92,
+            "reasoning_tokens": 0,
+            "total_tokens": 160177
+          },
+          "cumulative_session": {
+            "input_tokens": 177706125,
+            "cached_input_tokens": 175207744,
+            "uncached_input_tokens": 2498381,
+            "cached_input_ratio": 98.59409404149689,
+            "output_tokens": 579217,
+            "reasoning_tokens": 132301,
+            "total_tokens": 178285342
+          },
+          "five_hour_used_percent": 7.0,
+          "five_hour_remaining_percent": 93,
+          "five_hour_resets_at": "2026-12-20T02:04:43Z",
+          "weekly_used_percent": 45.0,
+          "weekly_remaining_percent": 55,
+          "weekly_resets_at": "2026-12-22T18:36:05Z",
+          "input_tokens": 160085,
+          "cached_input_tokens": 159851,
+          "uncached_input_tokens": 234,
+          "output_tokens": 92,
+          "reasoning_tokens": 0,
+          "malformed_json_lines": 1,
+          "warnings": [
+            "Measurements are advisory and may be stale; they are not guaranteed real-time usage limits.",
+            "Cached tokens are separate from billing savings and allowance.",
+            "Estimated context consumption is not exact."
+          ],
+          "selected_session_file": "/home/joyboy/.codex/sessions/2026/12/18/rollout-2026-12-18T19-39-13-01a2897c-47c0-79b0-9f77-1b11ee56fb0b.jsonl",
+          "measurement_age_seconds": 12,
+          "measurement_stale": false,
+          "context_recommendation": "reduce unnecessary context loading",
+          "allowance_recommendation": "continue approved tasks",
+          "recommendation": "reduce unnecessary context loading; continue approved tasks"
+        },
+        "next_action": "Tomorrow recover and validate this checkpoint, review practical acceptance of Stages 1\u20133, and await explicit authorization before Stage 4. Do not mark any stage accepted or implement /query.",
+        "updated_at": "2026-12-19T21:52:02Z"
+      }
+    }
+  ]
 }

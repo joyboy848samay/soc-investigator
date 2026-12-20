@@ -48,7 +48,7 @@ These are durable interaction standards for future work. They preserve the exist
 - Before production implementation of a substantial new interface, build an isolated interactive webpage prototype.
 - Base the prototype on the approved requirements and analyst workflow, using existing styles, components, layout conventions, realistic synthetic data, surrounding panels and mock interactions where practical.
 - Keep prototypes independent of production persistence, real investigation data and domain mutations. The user must be able to open and inspect the prototype locally.
-- Refine the prototype from user feedback and obtain explicit design approval before integrating it into production architecture.
+- Refine the prototype from user feedback and obtain explicit design approval when design authority is reserved before integrating it into production architecture.
 - This workflow does not apply to every minor UI correction. Do not introduce a new framework, dependency or permanent prototype subsystem without explicit approval.
 
 ## UI verification boundary
@@ -107,3 +107,35 @@ Library exchange keeps the Event Editor as the analyst's anchor. Save and Insert
 ### Query exchange production conventions (F025 Stage 3)
 
 Keep exchange actions at the analyst's existing property-management points. Save dialogs must prefill from the source but commit only through the global repository command; insert dialogs must show a bounded literal preview and create a fresh case-owned property through the graph command. Cancel is a no-op, source and destination are independent, and stale/deleted selections must fail safely. Use the shared dialog styling, visible status/error feedback, keyboard focus handling and scoped overflow rules. Do not add live references or treat query text as executable content.
+
+
+## ADW-009 cloud batches
+
+Execute explicitly approved tasks in batch_order, resuming interrupted work first.
+Retain the seven responsibilities. Work sequentially and checkpoint after planning,
+implementation, review and verification. Continue independent eligible tasks when
+another task is blocked. Awaiting acceptance preserves engineering dependency
+readiness. Acceptance always requires explicit user authorization.
+
+When design authority is delegated in the approved task, implement and refine UI
+independently within requirements and these standards. Separate prototypes are
+optional. Inspect rendered changes, interact with them, correct defects and verify
+the result. Request design approval only where the approved task reserves it.
+
+Local session telemetry is optional. Unknown, missing or stale observations cannot
+establish resource headroom. In that case use one feature/stage at a time and
+checkpoint at each boundary. Apply existing thresholds to fresh valid measurements.
+Record uncertainty. After two substantial unsuccessful correction cycles, record
+attempts and block the affected task, then continue independent work.
+
+Recovery must compare the actual checkout revision with durable checkpoint commits.
+Path-only commit classification is unconfirmed and requires diff inspection.
+Never assume local stashes, temporary files, screenshots or processes survived.
+Record revision, verification commands/results, correction attempts, blockers and
+the next safe action in task state. Preserve prior approval and acceptance records.
+A deferred requirement needs explicit authorization and a reason.
+
+Scoped checkpoint commits are permitted when batch authorization includes them.
+Use the existing commit safeguards and explicit file lists. Do not push or merge.
+Finish with each task engineering verified, awaiting user acceptance, or explicitly
+blocked. Provide a practical extension acceptance checklist and durable commit IDs.

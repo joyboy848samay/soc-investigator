@@ -243,3 +243,8 @@ Case-level Investigation Analysis page. Provides Analysis and Rough Work tabs, c
 `src/domain/model.ts` adds `DataType` `query`, `QueryLanguage`, `QueryValue`, and safe display helpers. `src/domain/validation.ts` validates `{ language, customLanguage, text }`, supports null drafts, limits custom language names to 100 characters and query text to 100,000 characters, and disallows Query observations/IOC markers. Query values remain embedded in ordinary `InvestigationNode.properties`; no Dexie schema or repository path changed.
 
 `src/features/canvas/NodeEditor.tsx` renders the Query language/custom-language/multiline editor and read-mode details/copy controls. `Canvas.css` scopes monospace sizing, wrapping and scroll containment. `nodeFactory.ts` preserves structured Query values when duplicating events; `Library.tsx` and templates reuse the existing `PropertyDefinition`/`FieldSnapshot` type path. `search.ts`, `PresentationWindow.tsx`, `SearchPanel.tsx`, `Timeline.tsx` and Analysis `insertion.ts` render structured values without `[object Object]`; pivoting and `@` autocomplete exclude Query values, while `/event` insertion preserves language and literal text. `Extract.tsx` excludes Query from automatic/manual payload extraction choices.
+
+
+## ADW-009 cloud adaptation
+
+Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

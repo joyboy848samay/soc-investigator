@@ -30,6 +30,7 @@ Usage:
   agent-state.sh validate|show|recover [--state FILE] [--repo DIR]
   agent-state.sh add-task --task-file FILE [--state FILE]
   agent-state.sh checkpoint --task ID --stage STAGE --baseline COMMIT --next ACTION [--state FILE] [--repo DIR] [--usage-session-file FILE|--usage-session-id ID] [--decisions-json JSON] [--blockers-json JSON]
+  agent-state.sh correction --task ID [--state FILE]
   agent-state.sh trace --task ID --requirement ID --status STATUS --implementation TEXT --verification TEXT [--state FILE]
   agent-state.sh transition --task ID --to STATUS [--state FILE] [--acceptance-authorized]
 
@@ -83,7 +84,7 @@ validate_file() {
     (.tasks | type == "array") and
     ([.tasks[] | type] | all(. == "object")) and
     ((ids | length) == (ids | unique | length)) and
-    (all(.tasks[]; (.id|type=="string" and length>0) and (.title|type=="string" and length>0) and (.scope|type=="string") and ((.requirements // [])|type=="array") and ((.dependencies // [])|type=="array") and ((.authorization // {})|type=="object") and (.authorization.approved == true) and ((.verification // {})|type=="object") and ((.status // "approved")|IN(statuses[])))) and
+    (all(.tasks[]; ((.correction_attempts // 0)|type=="number" and .>=0 and .==floor) and ((.batch_order // 0)|type=="number") and (.id|type=="string" and length>0) and (.title|type=="string" and length>0) and (.scope|type=="string") and ((.requirements // [])|type=="array") and ((.dependencies // [])|type=="array") and ((.authorization // {})|type=="object") and (.authorization.approved == true) and ((.verification // {})|type=="object") and ((.status // "approved")|IN(statuses[])))) and
     (([.tasks[].dependencies[]?] - [.tasks[].id]) | length == 0) and
     (all(.tasks[]; all((.requirements // [])[]; (.id|type=="string" and length>0) and (.text|type=="string" and length>0) and ((.status // "unverified")|IN(req_statuses[]))))) and
     (. as $root | ([ids[] | has_cycle($root; .; [])] | any) | not)
@@ -159,15 +160,17 @@ case "$command_name" in
       if [[ -n "$usage_session_id" ]]; then usage_json=$("$usage_tool" --json --session-id "$usage_session_id") || fail "usage session could not be identified"; fi
     elif [[ -z "$usage_json" ]]; then
       usage_tool=$(cd "$(dirname "$0")" && pwd -P)/agent-usage.sh
-      usage_json=$("$usage_tool" --json --require-identity) || fail "runtime session identity is required for autonomous checkpoints"
+      usage_json=$("$usage_tool" --json --require-identity 2>/dev/null) || usage_json='{"session_id":null,"selected_session_file":null,"warnings":["telemetry unavailable; checkpoint each bounded work unit"]}'
     fi
     if [[ -n "$usage_json" ]]; then
-      jq -e 'type=="object" and (.session_id|type=="string" and length>0) and (.selected_session_file|type=="string" and length>0) and (.warnings|type=="array")' <<<"$usage_json" >/dev/null || fail "usage checkpoint must include an identified session and selected file"
+      jq -e 'type=="object" and (.warnings|type=="array")' <<<"$usage_json" >/dev/null || fail "usage checkpoint must include an identified session and selected file"
     fi
-    write_jq "$state" --arg id "$task_id" --arg stage "$stage" --arg baseline "$baseline" --arg next "$next_action" --arg modified "$modified_json" --arg usage "$usage_json" --arg decisions "$decisions_json" --arg blockers "$blockers_json" '
+    checkpoint_head=$(git -C "$repo" rev-parse HEAD)
+    checkpoint_diff=$(git -C "$repo" diff HEAD --binary | sha256sum | awk '{print $1}')
+    write_jq "$state" --arg head "$checkpoint_head" --arg diff "$checkpoint_diff" --arg id "$task_id" --arg stage "$stage" --arg baseline "$baseline" --arg next "$next_action" --arg modified "$modified_json" --arg usage "$usage_json" --arg decisions "$decisions_json" --arg blockers "$blockers_json" '
       . as $root | ($root.tasks[] | select(.id==$id)) as $task |
-      .active = ((.active // {}) + {task_id:$id,stage:$stage,baseline:$baseline,next_action:$next}) |
-      .active.completed_requirements=[$task.requirements[]? | select(.status=="passed" or .status=="deferred") | .id] |
+      .active = ((.active // {}) + {task_id:$id,stage:$stage,baseline:$baseline,next_action:$next,checkpoint_head:$head,tracked_diff_sha256:$diff}) |
+      .active.completed_requirements=[$task.requirements[]? | select(.status=="passed" or (.status=="deferred" and .deferral.authorized==true and (.deferral.reason|type=="string" and length>0))) | .id] |
       .active.pending_requirements=[$task.requirements[]? | select(.status!="passed" and .status!="deferred") | .id] |
       (if $modified != "" then .active.modified_files=($modified|fromjson) else . end) |
       (if $usage != "" then .active.latest_usage=($usage|fromjson) else . end) |
@@ -175,10 +178,19 @@ case "$command_name" in
       (if $blockers != "" then .active.blockers=($blockers|fromjson) else . end) |
       .active.updated_at=(now|todateiso8601)'
     ;;
+  correction)
+    [[ -n "$task_id" ]] || fail "--task required"
+    validate_file "$state"
+    jq -e --arg id "$task_id" 'any(.tasks[]; .id==$id)' "$state" >/dev/null || fail "unknown task"
+    write_jq "$state" --arg id "$task_id" '(.tasks[] | select(.id==$id)) |= (.correction_attempts=((.correction_attempts // 0)+1) | if .correction_attempts>=2 then .status="blocked" else . end)'
+    ;;
   trace)
     [[ -n "$task_id" && -n "$requirement_id" && -n "$requirement_status" && -n "$implementation" && -n "$verification" ]] || fail "trace requires task, requirement, status, implementation and verification"
     validate_file "$state"
     jq -e --arg id "$task_id" --arg rid "$requirement_id" --arg status "$requirement_status" 'any(.tasks[] | select(.id==$id) | .requirements[]?; .id==$rid and ($status|IN("passed","failed","unverified","missing","deferred")))' "$state" >/dev/null || fail "unknown task/requirement or invalid requirement status"
+    if [[ "$requirement_status" == deferred ]]; then
+      jq -e --arg id "$task_id" --arg rid "$requirement_id" 'any(.tasks[] | select(.id==$id) | .requirements[] | select(.id==$rid); .deferral.authorized==true and (.deferral.reason|type=="string" and length>0))' "$state" >/dev/null || fail "deferral requires explicit authorization and reason"
+    fi
     write_jq "$state" --arg id "$task_id" --arg rid "$requirement_id" --arg status "$requirement_status" --arg impl "$implementation" --arg verification "$verification" '
       (.tasks[] | select(.id==$id) | .requirements[] | select(.id==$rid)) |= (.status=$status | .implementation=$impl | .verification=$verification)'
     ;;
@@ -197,9 +209,9 @@ case "$command_name" in
       (($task.status // "approved") as $from |
        allowed($from;$to) and
        (if $to=="accepted" then ($authorized and $from=="awaiting acceptance") else true end) and
-       (if $to=="engineering verified" or $to=="awaiting acceptance" or $to=="accepted" then all($task.requirements[]?; .status=="passed" or .status=="deferred") else true end) and
+       (if $to=="engineering verified" or $to=="awaiting acceptance" or $to=="accepted" then all($task.requirements[]?; .status=="passed" or (.status=="deferred" and .deferral.authorized==true and (.deferral.reason|type=="string" and length>0))) else true end) and
        (if $to=="awaiting acceptance" then (($task.review.ready_for_acceptance // false) == true and (($task.review.unresolved_defects // [])|length) == 0) else true end) and
-       (if $to=="in development" then ([$task.dependencies[]? as $dep | $root.tasks[] | select(.id==$dep) | .status | select(.=="engineering verified" or .=="accepted")] | length) == (($task.dependencies // [])|length) else true end))
+       (if $to=="in development" then (($task.correction_attempts // 0)<2) and ([$task.dependencies[]? as $dep | $root.tasks[] | select(.id==$dep) | .status | select(.=="engineering verified" or .=="accepted" or .=="awaiting acceptance")] | length) == (($task.dependencies // [])|length) else true end))
     ' "$state" >/dev/null 2>&1 || fail "invalid, unauthorized, incomplete, or dependency-blocked transition"
     write_jq "$state" --arg id "$task_id" --arg to "$to_status" '(.tasks[] | select(.id==$id)).status=$to'
     ;;

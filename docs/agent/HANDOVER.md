@@ -482,3 +482,8 @@ The implementation status above is preserved. Pending work from the recorded ses
 - **Known limitations:** Stage 3 rendered runtime behavior, narrow-layout runtime behavior, concurrent library mutation, source deletion during a live dialog and persistence-failure runtime paths remain unverified. Broad browser coverage was not run. Existing Analysis chunk and React compiler warnings remain non-blocking limitations.
 - **Proposed Stage 4 design — not approved:** Add a `/query` command to BlockNote Analysis and Rough Work that searches current-case Query properties and the global Query Library, previews the selected structured value and inserts an independent native BlockNote code block preserving language and literal text. Do not execute, translate, link or transmit query content. This proposal does not authorize implementation or finalize the design.
 - **Next action tomorrow:** Recover and validate this checkpoint, review practical acceptance of Stages 1–3, and await explicit authorization before any Stage 4 design or implementation work. If acceptance is provided, create the separate acceptance finalization; otherwise address only confirmed feedback.
+
+
+## ADW-009 cloud adaptation
+
+Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

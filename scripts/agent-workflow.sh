@@ -34,9 +34,10 @@ fail() { echo "agent-workflow: $*" >&2; exit 1; }
 case "$command_name" in
   admit)
     "$root/scripts/agent-state.sh" validate --state "$state" >/dev/null || fail "task state is invalid"
-    usage_json=$("$root/scripts/agent-usage.sh" --json --require-identity) || fail "reliable runtime identity and usage are required"
+    usage_json=$("$root/scripts/agent-usage.sh" --json --require-identity 2>/dev/null) || usage_json='{"warnings":["telemetry unavailable"]}'
     decision=$(jq -r '
-      if (.session_id|type)!="string" or (.session_id|length)==0 or (.estimated_context_percent|type)!="number" or (.five_hour_remaining_percent|type)!="number" or (.weekly_remaining_percent|type)!="number" then "stop: unknown resource measurement"
+      if (.measurement_stale == true or .measurement_age_seconds == null) then "proceed"
+      elif (.session_id|type)!="string" or (.session_id|length)==0 or (.estimated_context_percent|type)!="number" or (.five_hour_remaining_percent|type)!="number" or (.weekly_remaining_percent|type)!="number" then "proceed"
       elif .estimated_context_percent >= 80 then "stop: context threshold reached"
       elif .estimated_context_percent >= 75 then "checkpoint: prepare recovery before new work"
       elif ([.five_hour_remaining_percent,.weekly_remaining_percent]|min) < 10 then "stop: allowance threshold reached"
@@ -44,15 +45,17 @@ case "$command_name" in
       else "proceed" end' <<<"$usage_json")
     tasks=$(jq -c '
       . as $root |
-      [$root.tasks[] | select(.status=="approved") | {
+      [$root.tasks[] | select((.status=="approved" or .status=="in development")) | {
         id,
         title,
-        eligible: ((.authorization.approved // false) and ((.scope // "")|length>0) and ([(.dependencies // [])[] as $dep | $root.tasks[] | select(.id==$dep) | .status | select(. != "engineering verified" and . != "accepted")] | length)==0),
-        blocked_by: [(.dependencies // [])[] as $dep | $root.tasks[] | select(.id==$dep and .status != "engineering verified" and .status != "accepted") | {id,status}],
+        order: (.batch_order // 0),
+        resume: (.status=="in development"),
+        eligible: (((.correction_attempts // 0)<2) and (.authorization.approved // false) and ((.scope // "")|length>0) and ([(.dependencies // [])[] as $dep | $root.tasks[] | select(.id==$dep) | .status | select(. != "engineering verified" and . != "accepted" and . != "awaiting acceptance")] | length)==0),
+        blocked_by: [(.dependencies // [])[] as $dep | $root.tasks[] | select(.id==$dep and .status != "engineering verified" and .status != "accepted" and .status != "awaiting acceptance") | {id,status}],
         authorization_approved: (.authorization.approved // false),
         scope_present: ((.scope // "")|length>0)
       }]' "$state")
-    eligible=$(jq -c '[.[] | select(.eligible)]' <<<"$tasks")
+    eligible=$(jq -c '[.[] | select(.eligible)] | sort_by((.resume|not), .order)' <<<"$tasks")
     blocked=$(jq -c '[.[] | select(.eligible|not)]' <<<"$tasks")
     if [[ "$decision" == proceed && $(jq 'length' <<<"$eligible") -gt 0 ]]; then
       next="select the first eligible task and checkpoint before implementation"
@@ -62,7 +65,7 @@ case "$command_name" in
     else
       next="do not start substantial work; record a checkpoint or resolve the resource condition"
     fi
-    jq -n --arg decision "$decision" --arg next "$next" --argjson usage "$usage_json" --argjson eligible "$eligible" --argjson blocked "$blocked" '{decision:$decision,next_safe_action:$next,session_id:$usage.session_id,context_percent:$usage.estimated_context_percent,allowance_remaining:{five_hour:$usage.five_hour_remaining_percent,weekly:$usage.weekly_remaining_percent},eligible_tasks:$eligible,blocked_tasks:$blocked}'
+    jq -n --arg decision "$decision" --arg next "$next" --argjson usage "$usage_json" --argjson eligible "$eligible" --argjson blocked "$blocked" '{telemetry_reliable:($usage.measurement_age_seconds != null and $usage.measurement_stale != true),work_unit_limit:1,checkpoint_policy:"checkpoint at every stage and feature boundary",decision:$decision,next_safe_action:$next,session_id:$usage.session_id,context_percent:$usage.estimated_context_percent,allowance_remaining:{five_hour:$usage.five_hour_remaining_percent,weekly:$usage.weekly_remaining_percent},eligible_tasks:$eligible,blocked_tasks:$blocked}'
     ;;
   verify)
     [[ -n "$profile" ]] || fail "--profile is required"
@@ -72,6 +75,7 @@ case "$command_name" in
         bash -n "$root/scripts/agent-usage.sh" "$root/scripts/agent-state.sh" "$root/scripts/agent-commit.sh" "$root/scripts/agent-workflow.sh" "$root/scripts/test-agent-tools.sh" "$root/scripts/test-agent-state.sh" "$root/scripts/test-agent-workflow.sh"
         "$root/scripts/test-agent-tools.sh"
         "$root/scripts/test-agent-state.sh"
+        "$root/scripts/test-agent-workflow.sh"
         ;;
       app) "$root/scripts/verify.sh" && npm run build:dev ;;
       *) fail "invalid verification profile: $profile" ;;
@@ -86,7 +90,7 @@ case "$command_name" in
       committed_paths=$(git -C "$repo" diff --name-only "$baseline..HEAD" | jq -R -s 'split("\n")|map(select(length>0))')
       expected_paths=$(jq -c '.active.modified_files // []' "$state")
       if [[ $(jq --argjson committed "$committed_paths" --argjson expected "$expected_paths" '($committed|length)>0 and all($committed[]; . as $path | ($expected|index($path)) != null)' <<<"{}") == true ]]; then
-        classification=successful_task_commit
+        classification=unconfirmed_task_commit
       else
         classification=unexpected_head_advancement
       fi
