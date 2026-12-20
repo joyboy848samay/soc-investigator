@@ -618,3 +618,22 @@ refusal/ready outcomes. Tool verification passed via
 `scripts/agent-workflow.sh verify --profile tools`. This correction does not
 create a background daemon or guarantee execution beyond the platform's active
 turn lifecycle; the agent must still invoke admission and completion checks.
+
+### ADW-009 incident — stale local remote-tracking ref
+
+- **Observed state:** The local `work` checkout was at `7723af5`, while the
+  local `origin/work` tracking ref incorrectly remained at `4b3641b`.
+- **Direct evidence:** `git ls-remote origin refs/heads/work` returned
+  `7723af589fa0564a694c3f024b902b64b1a2895b` before publication. A normal
+  `git push origin work` reported `Everything up-to-date`, proving the server
+  already contained the checkpoint. The first `git fetch origin work` updated
+  `FETCH_HEAD` but did not refresh the tracking ref; an explicit refspec fetch
+  (`refs/heads/work:refs/remotes/origin/work`) then advanced `origin/work` to
+  `7723af5`.
+- **Confirmed cause:** stale local remote-tracking metadata, not a failed or
+  missing GitHub publication. The prior comparison relied on `origin/work`
+  without independently checking the server-side ref.
+- **Resolution and verification:** Local `HEAD`, `origin/work`, and the direct
+  `git ls-remote` result now all equal `7723af589fa0564a694c3f024b902b64b1a2895b`;
+  the working tree remains clean. No force-push, reset, main-branch change or
+  product implementation was performed.
