@@ -58,7 +58,7 @@ At task start, after substantial planning, after implementation, after review, a
 - verification completed and manual checks remaining;
 - last stable Git checkpoint.
 
-Distinguish context-window estimates, token counts and subscription allowance. These may be delayed, missing or unreliable; never invent measurements. Use conservative thresholds: checkpoint before roughly 70% of the usable context is consumed, stop new exploration by roughly 80%, and hand off recoverable work before exhaustion. Do not automatically switch models. ADW-005 provides advisory usage monitoring; continuous enforcement remains intentionally out of scope.
+Distinguish optional context-window estimates, token counts and subscription allowance. These may be delayed, missing or unreliable; never invent measurements. Rely on native context management and platform limits. Checkpoint at meaningful stage and feature boundaries. Missing or stale telemetry never blocks cloud development.
 
 ## Self-review and correction
 
@@ -86,7 +86,7 @@ ADW-005 correction: agent-usage reads observed token_count metadata when availab
 
 ADW-006 is operational state only. It does not execute tasks, orchestrate agents, add a database or run background services; those concerns remain outside this task.
 
-ADW-007 autonomous execution uses `scripts/agent-workflow.sh` as a thin decision layer over the existing state, usage and verification helpers. Admission requires an approved, in-scope task whose dependencies are engineering verified or accepted. An awaiting-acceptance task does not block independent approved work. Local telemetry is optional under the ADW-009 cloud batch policy below. At 75% context or allowance checkpoint thresholds, prepare a recovery checkpoint; at 80% context or existing stop thresholds, do not start substantial work. Keep the seven responsibilities adaptive, limit substantial correction to two cycles before escalating, preserve explicit user acceptance boundaries, classify expected task commits separately from unexpected HEAD advancement, and never restart sessions automatically.
+ADW-007 autonomous execution uses `scripts/agent-workflow.sh` as a thin decision layer over the existing state, usage and verification helpers. Admission requires an approved, in-scope task whose dependencies are engineering verified or accepted. An awaiting-acceptance task does not block independent approved work. Local telemetry is optional under the ADW-009 cloud batch policy below. Use native context management and platform limits, with checkpoints at meaningful boundaries. Keep the seven responsibilities adaptive, limit substantial correction to two cycles before escalating, preserve explicit user acceptance boundaries, classify expected task commits separately from unexpected HEAD advancement, and never restart sessions automatically.
 
 
 ## ADW-009 cloud batches
@@ -102,9 +102,9 @@ independently within requirements and these standards. Separate prototypes are
 optional. Inspect rendered changes, interact with them, correct defects and verify
 the result. Request design approval only where the approved task reserves it.
 
-Local session telemetry is optional. Unknown, missing or stale observations cannot
-establish resource headroom. In that case use one feature/stage at a time and
-checkpoint at each boundary. Apply existing thresholds to fresh valid measurements.
+Local session telemetry is optional. Unknown, missing or stale observations are
+recorded as unavailable and never block cloud development. Use native context
+management and checkpoint at meaningful stage and feature boundaries.
 Record uncertainty. After two substantial unsuccessful correction cycles, record
 attempts and block the affected task, then continue independent work.
 

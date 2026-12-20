@@ -41,9 +41,9 @@ independently within requirements and these standards. Separate prototypes are
 optional. Inspect rendered changes, interact with them, correct defects and verify
 the result. Request design approval only where the approved task reserves it.
 
-Local session telemetry is optional. Unknown, missing or stale observations cannot
-establish resource headroom. In that case use one feature/stage at a time and
-checkpoint at each boundary. Apply existing thresholds to fresh valid measurements.
+Local session telemetry is optional. Unknown, missing or stale observations are
+recorded as unavailable and never block cloud development. Use native context
+management and checkpoint at meaningful stage and feature boundaries.
 Record uncertainty. After two substantial unsuccessful correction cycles, record
 attempts and block the affected task, then continue independent work.
 

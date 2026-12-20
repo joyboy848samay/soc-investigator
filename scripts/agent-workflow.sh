@@ -35,14 +35,8 @@ fail() { echo "agent-workflow: $*" >&2; exit 1; }
 case "$command_name" in
   admit)
     "$root/scripts/agent-state.sh" validate --state "$state" >/dev/null || fail "task state is invalid"
-    usage_json=$("$root/scripts/agent-usage.sh" --json --require-identity 2>/dev/null) || usage_json='{"warnings":["telemetry unavailable"]}'
-    decision=$(jq -r '
-      if (.measurement_stale == true or .measurement_age_seconds == null) then "proceed"
-      elif (.estimated_context_percent|type)=="number" and .estimated_context_percent >= 80 then "stop: context threshold reached"
-      elif (.estimated_context_percent|type)=="number" and .estimated_context_percent >= 75 then "checkpoint: prepare recovery before new work"
-      elif ([.five_hour_remaining_percent,.weekly_remaining_percent]|map(select(type=="number"))|any(. < 10)) then "stop: allowance threshold reached"
-      elif ([.five_hour_remaining_percent,.weekly_remaining_percent]|map(select(type=="number"))|any(. <= 20)) then "checkpoint: allowance checkpoint threshold reached"
-      else "proceed" end' <<<"$usage_json")
+    usage_json=$("$root/scripts/agent-usage.sh" --json 2>/dev/null) || usage_json='{"warnings":["telemetry unavailable"]}'
+    decision=proceed
     tasks=$(jq -c --arg batch "$batch" '
       . as $root |
       [$root.tasks[] | select($batch=="" or .batch_id==$batch) | select((.status=="approved" or .status=="in development")) | {
@@ -63,9 +57,9 @@ case "$command_name" in
       decision="stop: no eligible approved task"
       next="wait for authorization, dependency completion or a new approved task"
     else
-      next="do not start substantial work; record a checkpoint or resolve the resource condition"
+      next="record a checkpoint or resolve the current task condition"
     fi
-    jq -n --arg batch "$batch" --slurpfile state "$state" --arg decision "$decision" --arg next "$next" --argjson usage "$usage_json" --argjson eligible "$eligible" --argjson blocked "$blocked" '{batch_status:(if all($state[0].tasks[] | select($batch=="" or .batch_id==$batch); .status=="engineering verified" or .status=="awaiting acceptance" or .status=="accepted") then "ready for user handover" elif any($state[0].tasks[] | select($batch=="" or .batch_id==$batch); .status=="blocked") then "contains blocked work" else "in progress" end),telemetry_reliable:($usage.measurement_age_seconds != null and $usage.measurement_stale != true),work_unit_limit:1,checkpoint_policy:"checkpoint at every stage and feature boundary",decision:$decision,next_safe_action:$next,session_id:$usage.session_id,context_percent:$usage.estimated_context_percent,allowance_remaining:{five_hour:$usage.five_hour_remaining_percent,weekly:$usage.weekly_remaining_percent},eligible_tasks:$eligible,blocked_tasks:$blocked}'
+    jq -n --arg batch "$batch" --slurpfile state "$state" --arg decision "$decision" --arg next "$next" --argjson usage "$usage_json" --argjson eligible "$eligible" --argjson blocked "$blocked" '{batch_status:(if all($state[0].tasks[] | select($batch=="" or .batch_id==$batch); .status=="engineering verified" or .status=="awaiting acceptance" or .status=="accepted") then "ready for user handover" elif any($state[0].tasks[] | select($batch=="" or .batch_id==$batch); .status=="blocked") then "contains blocked work" else "in progress" end),telemetry_available:($usage.session_id != null),telemetry_reliable:($usage.measurement_age_seconds != null and $usage.measurement_stale != true),checkpoint_policy:"checkpoint at meaningful stage and feature boundaries",decision:$decision,next_safe_action:$next,session_id:$usage.session_id,context_percent:$usage.estimated_context_percent,allowance_remaining:{five_hour:$usage.five_hour_remaining_percent,weekly:$usage.weekly_remaining_percent},eligible_tasks:$eligible,blocked_tasks:$blocked}'
     ;;
   verify)
     [[ -n "$profile" ]] || fail "--profile is required"

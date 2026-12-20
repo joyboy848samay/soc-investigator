@@ -486,7 +486,7 @@ The implementation status above is preserved. Pending work from the recorded ses
 
 ## ADW-009 cloud adaptation
 
-Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.
+Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and never blocks development. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.
 
 ### ADW-009 website stage evidence
 

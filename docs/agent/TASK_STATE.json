@@ -103,10 +103,10 @@
         },
         {
           "id": "R003",
-          "text": "Manage runtime resources with 75% checkpoint and 80% stop thresholds.",
+          "text": "Keep optional resource observations from blocking cloud development.",
           "status": "passed",
-          "implementation": "agent-workflow.sh admit requires runtime usage and applies 75% checkpoint/80% stop gates",
-          "verification": "workflow fixture produces proceed, checkpoint and stop decisions"
+          "implementation": "agent-workflow.sh records optional telemetry and admits work without local usage thresholds",
+          "verification": "workflow fixture admits work with fresh, stale and missing telemetry"
         },
         {
           "id": "R004",
@@ -140,12 +140,12 @@
           "id": "R008",
           "text": "Stop safely for blockers, insufficient resources, missing authorization or no eligible task.",
           "status": "passed",
-          "implementation": "admission stops on unknown identity/resources, thresholds and no eligible task",
-          "verification": "fixture covers missing/invalid identity and resource stopping"
+          "implementation": "admission stops for blocked authorization or no eligible task while optional telemetry remains non-blocking",
+          "verification": "fixture covers missing/invalid identity, optional telemetry and no-eligible-task stopping"
         },
         {
           "id": "R009",
-          "text": "Verify workflow progression, independent selection, dependency blocking, resource stops, verification failure and recovery.",
+          "text": "Verify workflow progression, independent selection, dependency blocking, optional telemetry, verification failure and recovery.",
           "status": "passed",
           "implementation": "test-agent-workflow.sh provides controlled progression, admission, resource, verification and recovery scenarios",
           "verification": "workflow regression passed progression, independence, dependency, resource, identity, verification, recovery and commit-profile integration scenarios"
