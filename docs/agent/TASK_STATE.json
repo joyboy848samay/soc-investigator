@@ -853,7 +853,7 @@
         "design_delegated": true,
         "checkpoint_commits": true
       },
-      "status": "in development",
+      "status": "blocked",
       "dependencies": [],
       "requirements": [
         {
@@ -865,12 +865,15 @@
         {
           "id": "S2",
           "text": "Website browser automation",
-          "status": "unverified"
+          "status": "unverified",
+          "implementation": "Separate website config and nine HTTP scenarios",
+          "verification": "All nine attempts blocked at Chromium SUID sandbox launch before assertions"
         },
         {
           "id": "S3",
           "text": "Synthetic execution validation",
-          "status": "unverified"
+          "status": "passed",
+          "verification": "Full tools profile passed ordered admission, dependency readiness, interrupted priority, stale/missing telemetry, correction limit, independent continuation and explicit acceptance fixtures"
         }
       ],
       "verification": {
@@ -884,11 +887,23 @@
   ],
   "active": {
     "task_id": "ADW-009",
-    "stage": "workflow adaptation",
-    "baseline": "f4384ce3f5603376c5b9b8f787d8ede4f17ef110",
-    "next_action": "Validate website infrastructure and synthetic batch fixtures",
-    "blockers": [],
-    "correction_attempts": 0
+    "stage": "handover",
+    "baseline": "e308be6205adf5bb8719c0e6560f48a2339db091",
+    "next_action": "Run website suite on a host with functioning Chromium sandbox, inspect rendered flows, then complete engineering verification. Product batches require explicit approved task records.",
+    "blockers": [
+      "Website automation cannot launch Chromium because SUID sandbox helper is misconfigured. Application assertions remain unverified."
+    ],
+    "correction_attempts": 0,
+    "verification": {
+      "tools": "passed",
+      "lint": "passed",
+      "unit": "87 passed",
+      "typescript": "passed including website config/tests",
+      "production_build": "passed",
+      "development_build": "passed",
+      "audit": "zero vulnerabilities",
+      "website": "9 launch failures, 0 application assertions"
+    }
   },
   "history": [
     {

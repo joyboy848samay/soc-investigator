@@ -124,4 +124,14 @@ jq '(.tasks[]|select(.id=="C")|.status)="awaiting acceptance"' "$state" > "$tmp/
 mv "$tmp/end.json" "$state"
 admit=$("$root/scripts/agent-workflow.sh" admit --state "$state")
 [[ $(jq -r .decision <<<"$admit") == "stop: no eligible approved task" ]]
+
+# A fully engineering-ready batch hands off without asserting user acceptance.
+jq '(.tasks[].status)="awaiting acceptance"' "$state" > "$tmp/ready.json"
+mv "$tmp/ready.json" "$state"
+admit=$("$root/scripts/agent-workflow.sh" admit --state "$state")
+[[ $(jq -r .batch_status <<<"$admit") == "ready for user handover" ]]
+if "$root/scripts/agent-state.sh" transition --state "$state" --task A --to accepted >/dev/null 2>&1; then
+  echo "acceptance was inferred without user authorization" >&2
+  exit 1
+fi
 echo "agent workflow tests passed"

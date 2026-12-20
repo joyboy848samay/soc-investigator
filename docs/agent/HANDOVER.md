@@ -504,3 +504,21 @@ Run npm run test:website on a sandbox-capable host. The runner starts Vite on
 remain pending. Unit tests passed 87/87, lint and both builds passed. npm audit
 reported zero vulnerabilities. Website test/config TypeScript checking passed
 with ESNext module and bundler resolution.
+
+### Starting the first approved product batch
+
+Supply explicitly approved task JSON records with stable IDs, requirements,
+dependencies, scope, verification profiles and batch_order numbers. Assign batch_id and use admit --batch ID to select one approved batch. Record design
+delegation and scoped commit authorization in each task's authorization object.
+Add prerequisites before dependents with agent-state.sh add-task --task-file FILE.
+Run agent-state.sh validate, inspect the actual checkout and recover any active
+work, then run agent-workflow.sh admit. Execute only its first eligible task.
+Checkpoint each stage and record requirement evidence. Use agent-state.sh correction
+--task ID for each substantial unsuccessful correction cycle. After two attempts
+the task is blocked. Re-admit to continue independent approved work.
+
+After verification, transition through implemented and engineering verified to
+awaiting acceptance with review evidence. Keep user acceptance pending. Commit with
+the existing scoped helper, record the resulting revision, and repeat admission.
+A handover must list blocked work and remaining manual extension checks.
+Current ADW-009 remains blocked on automated website runtime validation.
