@@ -1460,10 +1460,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-03",
+    "task_id": "B001-06",
     "stage": "admission",
     "baseline": "HEAD",
-    "next_action": "Implement /ioc insertion using event-derived and standalone indicators",
+    "next_action": "Implement missing telemetry marker records, context-menu creation, editor and graph relationships",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1477,8 +1477,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "c669b9ca42b0a2794913bf38b1efeb2df42997b5",
-    "tracked_diff_sha256": "f1d4b5c8a5f610eff47ed25050f47c3864bead428d7975459541f50f05bd682f",
+    "checkpoint_head": "d682bcf8f45b25a0fd468e7181a3f6e305fcf522",
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "completed_requirements": [],
     "pending_requirements": [
       "R001"
@@ -1491,8 +1491,10 @@
         "telemetry unavailable; checkpoint each bounded work unit"
       ]
     },
-    "decisions": [],
-    "updated_at": "2026-12-20T22:08:15Z"
+    "decisions": [
+      "B001-03 is engineering verified; continue batch order with B001-06."
+    ],
+    "updated_at": "2026-12-20T22:12:59Z"
   },
   "history": [
     {
