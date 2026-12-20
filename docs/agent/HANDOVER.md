@@ -566,6 +566,11 @@ checks and undo/redo. IOC outputs provide Add/Edit/Delete/Copy and search/filter
 coverage. Full engineering verification passed; practical acceptance remains
 pending.
 
+B001-03 is now engineering-verified in the current continuation: `/ioc` indexes
+event-marked and standalone values in both document editors, preserves filtered
+multi-selection and inserts Text, Key-value or Table snapshots. Full verification
+passed with 92 tests; practical acceptance remains pending.
+
 The previous execution state did not persist the user's batch authorization:
 the workflow admitted approved status records but had no supported authorization
 write command. `agent-state.sh authorize-batch --batch BATCH-001` now records

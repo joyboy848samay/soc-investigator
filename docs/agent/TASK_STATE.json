@@ -935,6 +935,11 @@
             "event": "execution_authorized",
             "at": "2026-12-20T21:48:53Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -978,6 +983,11 @@
             "event": "execution_authorized",
             "at": "2026-12-20T21:48:53Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1004,7 +1014,9 @@
         {
           "id": "R001",
           "text": "Implement the approved IOC editor integration behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-03.",
-          "status": "unverified"
+          "status": "passed",
+          "implementation": "BlockNote /ioc dialog combines event-marked and standalone indicators with preserved selection, filtering, source context and Text/Key-value/Table snapshots.",
+          "verification": "npm run check: 15 files, 92 tests, TypeScript and Vite build passed."
         }
       ],
       "dependencies": [
@@ -1021,10 +1033,20 @@
             "event": "execution_authorized",
             "at": "2026-12-20T21:48:53Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "preparation_gate_released",
+            "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
           }
         ]
       },
-      "status": "blocked",
+      "status": "engineering verified",
       "verification": {
         "profiles": [
           "app",
@@ -1063,6 +1085,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:08:06Z",
             "batch": "BATCH-001"
           }
         ]
@@ -1107,6 +1134,11 @@
             "event": "execution_authorized",
             "at": "2026-12-20T21:48:53Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1147,6 +1179,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:08:06Z",
             "batch": "BATCH-001"
           }
         ]
@@ -1189,10 +1226,20 @@
             "event": "execution_authorized",
             "at": "2026-12-20T21:48:53Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "preparation_gate_released",
+            "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
           }
         ]
       },
-      "status": "blocked",
+      "status": "in development",
       "verification": {
         "profiles": [
           "app",
@@ -1230,10 +1277,20 @@
             "event": "execution_authorized",
             "at": "2026-12-20T21:48:53Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "preparation_gate_released",
+            "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
           }
         ]
       },
-      "status": "blocked",
+      "status": "in development",
       "verification": {
         "profiles": [
           "app",
@@ -1273,6 +1330,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:08:06Z",
             "batch": "BATCH-001"
           }
         ]
@@ -1316,6 +1378,11 @@
           {
             "event": "execution_authorized",
             "at": "2026-12-20T21:48:53Z",
+            "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:08:06Z",
             "batch": "BATCH-001"
           }
         ]
@@ -1369,6 +1436,11 @@
             "event": "execution_authorized",
             "at": "2026-12-20T21:48:53Z",
             "batch": "BATCH-001"
+          },
+          {
+            "event": "execution_authorized",
+            "at": "2026-12-20T22:08:06Z",
+            "batch": "BATCH-001"
           }
         ]
       },
@@ -1388,10 +1460,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-06",
+    "task_id": "B001-03",
     "stage": "admission",
     "baseline": "HEAD",
-    "next_action": "Implement missing telemetry marker records, context-menu creation, editor and graph relationships",
+    "next_action": "Implement /ioc insertion using event-derived and standalone indicators",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1405,8 +1477,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "62de00c980a4c698310a6ffd70f3ca54403b6dc2",
-    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "checkpoint_head": "c669b9ca42b0a2794913bf38b1efeb2df42997b5",
+    "tracked_diff_sha256": "f1d4b5c8a5f610eff47ed25050f47c3864bead428d7975459541f50f05bd682f",
     "completed_requirements": [],
     "pending_requirements": [
       "R001"
@@ -1419,10 +1491,8 @@
         "telemetry unavailable; checkpoint each bounded work unit"
       ]
     },
-    "decisions": [
-      "Missing telemetry markers remain explicit evidence-gap annotations and are excluded from event/timeline/IOC projections."
-    ],
-    "updated_at": "2026-12-20T21:59:04Z"
+    "decisions": [],
+    "updated_at": "2026-12-20T22:08:15Z"
   },
   "history": [
     {

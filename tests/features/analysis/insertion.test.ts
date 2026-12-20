@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildInsertionEvents, buildInsertionQueries, buildInsertionTimeline, filterInsertionEvents, filterInsertionProperties, filterInsertionQueries, filterInsertionTimeline, rankValueSuggestions } from '../../../src/features/analysis/insertion'
-import type { InvestigationNode, QueryLibraryRecord } from '../../../src/domain/model'
+import { buildInsertionEvents, buildInsertionIOCs, buildInsertionQueries, buildInsertionTimeline, filterInsertionEvents, filterInsertionIOCs, filterInsertionProperties, filterInsertionQueries, filterInsertionTimeline, rankValueSuggestions } from '../../../src/features/analysis/insertion'
+import type { InvestigationNode, QueryLibraryRecord, StandaloneIndicator } from '../../../src/domain/model'
 
 const nodes: InvestigationNode[] = [
   {
@@ -64,5 +64,14 @@ describe('investigation insertion index', () => {
     expect(timeline[1]).toMatchObject({ name: 'Windows logon', timestamp: 'Unknown' })
     expect(filterInsertionTimeline(timeline, 'process')).toHaveLength(1)
     expect(filterInsertionTimeline(timeline, '', true)).toHaveLength(0)
+  })
+
+  it('combines event-marked and standalone indicators without losing source context', () => {
+    const marked = structuredClone(nodes)
+    marked[0]!.properties[0]!.ioc = { markedAt: 1 }
+    const standalone: StandaloneIndicator = { id: 'ioc-1', caseId: 'case-a', dataType: 'hash', value: 'A'.repeat(64), description: 'watch', source: 'analyst', createdAt: 0, updatedAt: 0, revision: 0 }
+    const items = buildInsertionIOCs(marked, [standalone])
+    expect(items).toHaveLength(2)
+    expect(filterInsertionIOCs(items, 'analyst')[0]).toMatchObject({ id: 'ioc-1', source: 'analyst' })
   })
 })

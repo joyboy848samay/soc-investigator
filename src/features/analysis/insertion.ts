@@ -1,4 +1,4 @@
-import { propertyValueLabel, type InvestigationNode, type PropertyValue, type QueryLibraryRecord, type QueryValue } from '../../domain/model'
+import { propertyValueLabel, type InvestigationNode, type PropertyValue, type QueryLibraryRecord, type QueryValue, type StandaloneIndicator } from '../../domain/model'
 import { timelineTimestamp } from '../../domain/timeline'
 
 export interface InsertionProperty {
@@ -33,6 +33,12 @@ export interface InsertionQuery {
   sourceType: 'investigation' | 'library'
 }
 export interface InsertionTimeline { id: string; name: string; timestamp: string; eventType: string; occurrenceCount: number | null; significant: boolean }
+export interface InsertionIOC { id: string; value: string; dataType: string; source: string }
+export function buildInsertionIOCs(nodes: InvestigationNode[], standalone: StandaloneIndicator[] = []): InsertionIOC[] {
+  const eventValues = nodes.flatMap(node => node.properties.filter(property => property.ioc && typeof property.value === 'string' && property.value.trim()).map(property => ({ id: `${node.id}:${property.id}`, value: String(property.value), dataType: property.dataType, source: node.title })))
+  return [...eventValues, ...standalone.map(item => ({ id: item.id, value: item.value, dataType: item.dataType, source: item.source || 'Standalone' }))]
+}
+export function filterInsertionIOCs(items: InsertionIOC[], query: string) { const lower = query.trim().toLowerCase(); return items.filter(item => [item.value, item.dataType, item.source].join(' ').toLowerCase().includes(lower)) }
 export function buildInsertionTimeline(nodes: InvestigationNode[]): InsertionTimeline[] { return nodes.map(node => { const point = timelineTimestamp(node); return { id: node.id, name: node.title, timestamp: point.timestamp === null ? 'Unknown' : new Date(point.timestamp).toISOString(), eventType: node.eventType || 'Event', occurrenceCount: node.occurrenceCount, significant: node.significant } }).sort((a, b) => (a.timestamp === 'Unknown' ? Infinity : Date.parse(a.timestamp)) - (b.timestamp === 'Unknown' ? Infinity : Date.parse(b.timestamp)) || a.id.localeCompare(b.id)) }
 export function filterInsertionTimeline(items: InsertionTimeline[], query: string, significantOnly = false) { const lower = query.trim().toLowerCase(); return items.filter(item => (!significantOnly || item.significant) && [item.name, item.eventType, item.timestamp].join(' ').toLowerCase().includes(lower)) }
 
