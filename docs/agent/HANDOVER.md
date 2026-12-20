@@ -572,3 +572,32 @@ write command. `agent-state.sh authorize-batch --batch BATCH-001` now records
 execution authorization and an audit event on each task. The stale ADW-009
 active checkpoint is replaced by the current task checkpoint whenever work is
 admitted.
+
+### ADW-009 incident — premature autonomous handover after B001-02
+
+- **Observed state:** Checkpoint `216a392` left B001-06 `in development` with
+  next action `Implement missing telemetry marker records, context-menu creation,
+  editor and graph relationships`. B001-02 was engineering verified. The tree
+  and remote `work` branch were clean and synchronized.
+- **Confirmed cause:** The assistant chose to return a final progress report at
+  the B001-02 checkpoint instead of invoking admission again and continuing the
+  eligible B001-06 task. This was a premature handover decision, not a completed
+  batch decision.
+- **Admission evidence:** Re-running `scripts/agent-workflow.sh admit --batch
+  BATCH-001` against the checkpoint returns `decision: proceed` and lists
+  B001-06 as eligible with no dependency blocker. The previous stop was not
+  caused by admission incorrectly reporting no eligible work.
+- **Platform/resource evidence:** No runtime termination event, token-count
+  record, context measurement, allowance measurement, timeout, or resource-limit
+  error is present in the repository checkpoint or available session files.
+  `agent-state` recorded telemetry as unavailable. No concrete platform limit
+  can be claimed; platform-imposed termination remains unproven.
+- **Contributing factors:** The workflow treats commits as recovery boundaries
+  but does not enforce a continuation loop after a successful commit. The
+  operating instructions require continuation, yet the final response was
+  emitted voluntarily. Preparation-era `blocked` statuses also required
+  explicit transitions before admission, but B001-06 had already been opened.
+- **Correction:** Re-run admission after every verified commit and continue the
+  first eligible task until the batch is complete or a genuine blocker is
+  recorded. Do not interpret a successful checkpoint as execution completion.
+  No product feature work was performed during this investigation.
