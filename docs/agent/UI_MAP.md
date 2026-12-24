@@ -438,3 +438,11 @@ technique rows and mapped-event counts, Select all visible/Clear, optional sourc
 events, output format, preview and Insert controls.
 
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.
+
+
+### Timeline insertion controls
+
+In Analysis or Rough Work, `/timeline` opens event search and significant-only
+filtering, preserves selections across filters, and supports Select all visible
+and Clear. Selected events preview chronologically in UTC. The analyst chooses
+whether to include occurrence counts, then inserts a Table or Timeline list.

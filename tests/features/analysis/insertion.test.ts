@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildInsertionEvents, buildInsertionIOCs, buildInsertionMitre, buildInsertionQueries, buildInsertionTimeline, filterInsertionEvents, filterInsertionIOCs, filterInsertionMitre, filterInsertionProperties, filterInsertionQueries, filterInsertionTimeline, filterInsertionSlashCommands, insertionMitreOutputRows, parseInsertionSlash, rankValueSuggestions } from '../../../src/features/analysis/insertion'
+import { buildInsertionEvents, buildInsertionIOCs, buildInsertionMitre, buildInsertionQueries, buildInsertionTimeline, filterInsertionEvents, filterInsertionIOCs, filterInsertionMitre, filterInsertionProperties, filterInsertionQueries, filterInsertionTimeline, filterInsertionSlashCommands, insertionMitreOutputRows, insertionTimelineOutputRows, parseInsertionSlash, rankValueSuggestions } from '../../../src/features/analysis/insertion'
 import type { InvestigationNode, MitreMapping, QueryLibraryRecord, StandaloneIndicator } from '../../../src/domain/model'
 
 const nodes: InvestigationNode[] = [
@@ -74,6 +74,12 @@ describe('investigation insertion index', () => {
     expect(timeline[1]).toMatchObject({ name: 'Windows logon', timestamp: 'Unknown' })
     expect(filterInsertionTimeline(timeline, 'process')).toHaveLength(1)
     expect(filterInsertionTimeline(timeline, '', true)).toHaveLength(0)
+    expect(insertionTimelineOutputRows(timeline, false)).toEqual([
+      { timestamp: '1970-01-01T00:00:00.000Z', name: 'Process start', eventType: 'Process' },
+      { timestamp: 'Unknown', name: 'Windows logon', eventType: 'Authentication' },
+    ])
+    expect(insertionTimelineOutputRows(timeline, true)[0]).toMatchObject({ name: 'Process start', occurrenceCount: 1 })
+    expect(insertionTimelineOutputRows(timeline, true)[1]).toMatchObject({ name: 'Windows logon', occurrenceCount: null })
   })
 
   it('groups mappings by tactic and technique and preserves distinct source events', () => {

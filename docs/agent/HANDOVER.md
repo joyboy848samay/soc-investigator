@@ -913,3 +913,15 @@ was deleted afterward. Lint, focused insertion tests (9), and TypeScript passed
 after correction. Full app verification and scoped checkpoint remain the next
 step. Website/extension Playwright remain blocked by the documented Chromium
 SUID sandbox.
+
+
+### Stable release correction — B001-04 timeline insertion
+
+The timeline dialog lacked an optional count toggle and preview, and its Select
+all visible action replaced selections hidden by filtering. Added a default-on
+occurrence count option, a chronological UTC preview, count-aware Table/list
+output, and additive Select all visible behavior. Count-free output omits the
+Occurrences column and count text. Regression coverage now verifies chronological
+row ordering, explicit `Unknown`, count inclusion, and omission. Native Chromium
+review showed the preview, count toggle and format controls; toggling counts
+removed the `×1` suffix, and Escape closed the dialog without inserting.

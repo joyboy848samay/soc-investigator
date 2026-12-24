@@ -1102,8 +1102,8 @@
           "id": "R001",
           "text": "Implement the approved Timeline insertion behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-04.",
           "status": "passed",
-          "implementation": "BlockNoteEditor.tsx and insertion.ts implement /timeline using domain timeline ordering, significant filtering and editable table/list snapshots.",
-          "verification": "npm run lint; full Vitest 15 files/89 tests; TypeScript and Vite production build passed; native UI/browser inspection pending."
+          "implementation": "Timeline selection preserves hidden picks across filtering; Select all visible is additive; count toggle shapes Table/list output; selected rows preview in chronological UTC order.",
+          "verification": "Full local suite passed: lint, 100 Vitest tests, TypeScript/production build, development build, npm audit (0 vulnerabilities), diff check. Native Chromium showed timeline dialog, UTC preview, count toggle and format controls; turning counts off removed count from preview; Escape cancelled without insertion. Playwright remains sandbox-blocked."
         }
       ],
       "dependencies": [],
@@ -1147,7 +1147,8 @@
       "review": {
         "ready_for_acceptance": false,
         "unresolved_defects": []
-      }
+      },
+      "correction_attempts": 1
     },
     {
       "id": "B001-05",
@@ -1603,10 +1604,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-10",
-    "stage": "Grouped MITRE insertion corrected and engineering verified",
-    "baseline": "78b5fcf3ed86663ad1fd3bab206dd4a65ff29e3f",
-    "next_action": "Commit and publish B001-10; inspect batch admission and unresolved audit items.",
+    "task_id": "B001-04",
+    "stage": "Optional count and chronological preview correction fully verified",
+    "baseline": "5341c5d7f6dee2e8171079343458a10b80d96958",
+    "next_action": "Commit and publish B001-04, then review B001-05 native image behavior and test coverage.",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1620,8 +1621,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "78b5fcf3ed86663ad1fd3bab206dd4a65ff29e3f",
-    "tracked_diff_sha256": "7f0ac73acc9aa899ccef6e8a1a0a10df25f92eb117d2093fab3faf2d4514f2c1",
+    "checkpoint_head": "5341c5d7f6dee2e8171079343458a10b80d96958",
+    "tracked_diff_sha256": "64c6b00a3a5f854191c9c2ad4d242cc6b378729afdfb9d41ef6fa204b525e928",
     "completed_requirements": [
       "R001"
     ],
@@ -1639,7 +1640,7 @@
       "Keep standalone indicators in case-scoped Graph persistence and history",
       "Group event and standalone sources while preserving source records"
     ],
-    "updated_at": "2026-12-24T20:47:03Z"
+    "updated_at": "2026-12-24T20:54:35Z"
   },
   "history": [
     {

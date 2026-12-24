@@ -307,3 +307,9 @@ Query, IOC, timeline, images, missing telemetry, graph relationships, shared
 Presentation/MITRE tabs, mappings, backup boundaries and graph history are
 covered by the full engineering suite. Status: engineering verified; manual
 acceptance deferred.
+
+
+B001-04 quality correction: `/timeline` previews the selected rows in existing
+chronological order with UTC context. Analysts can include or omit occurrence
+counts; omitting them also removes the count column from Table output. Select all
+visible adds to the current selection, so filtering does not drop hidden picks.

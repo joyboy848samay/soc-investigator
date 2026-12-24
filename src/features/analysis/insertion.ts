@@ -33,6 +33,7 @@ export interface InsertionQuery {
   sourceType: 'investigation' | 'library'
 }
 export interface InsertionTimeline { id: string; name: string; timestamp: string; eventType: string; occurrenceCount: number | null; significant: boolean }
+export interface InsertionTimelineOutputRow { timestamp: string; name: string; eventType: string; occurrenceCount?: number | null }
 export interface InsertionIOC { id: string; value: string; dataType: string; source: string; sourceKind: 'event' | 'standalone' }
 export interface InsertionMitreEvent { id: string; title: string }
 export interface InsertionMitre { id: string; tacticId: string; techniqueId: string; techniqueName: string; tactic: string; events: InsertionMitreEvent[] }
@@ -82,6 +83,9 @@ export function buildInsertionIOCs(nodes: InvestigationNode[], standalone: Stand
 export function filterInsertionIOCs(items: InsertionIOC[], query: string) { const lower = query.trim().toLowerCase(); return items.filter(item => [item.value, item.dataType, item.source].join(' ').toLowerCase().includes(lower)) }
 export function buildInsertionTimeline(nodes: InvestigationNode[]): InsertionTimeline[] { return nodes.map(node => { const point = timelineTimestamp(node); return { id: node.id, name: node.title, timestamp: point.timestamp === null ? 'Unknown' : new Date(point.timestamp).toISOString(), eventType: node.eventType || 'Event', occurrenceCount: node.occurrenceCount, significant: node.significant } }).sort((a, b) => (a.timestamp === 'Unknown' ? Infinity : Date.parse(a.timestamp)) - (b.timestamp === 'Unknown' ? Infinity : Date.parse(b.timestamp)) || a.id.localeCompare(b.id)) }
 export function filterInsertionTimeline(items: InsertionTimeline[], query: string, significantOnly = false) { const lower = query.trim().toLowerCase(); return items.filter(item => (!significantOnly || item.significant) && [item.name, item.eventType, item.timestamp].join(' ').toLowerCase().includes(lower)) }
+export function insertionTimelineOutputRows(items: InsertionTimeline[], includeCounts: boolean): InsertionTimelineOutputRow[] {
+  return items.map(item => ({ timestamp: item.timestamp, name: item.name, eventType: item.eventType, ...(includeCounts ? { occurrenceCount: item.occurrenceCount } : {}) }))
+}
 
 export function buildInsertionQueries(nodes: InvestigationNode[], records: QueryLibraryRecord[]): InsertionQuery[] {
   const eventQueries = nodes.flatMap(node => node.properties.flatMap(property => {

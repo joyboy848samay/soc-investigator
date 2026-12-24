@@ -30,6 +30,7 @@
 .analysis-insertion-source-filter button { padding: 5px 9px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: 10px; }
 .analysis-insertion-source-filter button.selected { color: #245b6c; border-color: #9ac0ca; background: #edf7f8; }
 .analysis-insertion-source-option { display: flex; align-items: center; gap: 7px; padding: 7px 12px 2px; color: var(--muted); font-size: 10px; }
+.analysis-insertion-option { display: flex; align-items: center; gap: 7px; padding: 7px 12px 2px; color: var(--muted); font-size: 10px; }
 .analysis-insertion-mitre-tactic { display: grid; gap: 4px; padding: 0 12px 5px; color: var(--muted); font-size: 10px; }
 .analysis-insertion-mitre-tactic select { min-width: 0; padding: 7px 8px; color: var(--text); border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
 .analysis-inline-menu { width: min(390px, calc(100% - 32px)); }
