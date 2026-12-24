@@ -978,7 +978,7 @@
           "text": "Implement the approved standalone IOC behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-02.",
           "status": "passed",
           "implementation": "Rebuilt standalone IOC management with shared dialog/control primitives, inline validation, awaited graph persistence and retry feedback; fixed IOC-page graph admission and empty draft ID fallback; groups event and standalone source records by normalized indicator while preserving source identity.",
-          "verification": "Passed npm run lint, npm run test (15 files/96 tests), npm run build and Pages-base development build. Native browser confirmed whitespace validation, standalone create/edit, local save status and coexistence with a marked event property. Website Playwright could not start because existing Vite PID 5313 held the project lock; it is not claimed passed. Manual website acceptance remains pending."
+          "verification": "Passed lint, 96 unit tests, production build and Pages-base development build; GitHub Actions passed lint/tests/development build but Pages configure failed because site is disabled. Native browser confirmed create/edit/cancel/delete, whitespace validation, event-source search, long-value wrapping, reload persistence and event/standalone coexistence. Website Playwright blocked before startup by Vite PID 5313 lock; no suite pass claimed. Case isolation, narrow UI, copy and storage-failure retry remain unverified in native UI. Website acceptance pending."
         }
       ],
       "dependencies": [],
@@ -1598,11 +1598,11 @@
   ],
   "active": {
     "task_id": "B001-02",
-    "stage": "B001-02 website pilot correction verified",
-    "baseline": "a1d8be2fea10b1dfdd0ca6921f1f9c97c3345a3e",
-    "next_action": "Publish the scoped checkpoint to work, verify the Pages workflow deployment and public preview, then await website acceptance.",
+    "stage": "Pages enablement blocker documented",
+    "baseline": "08e0ba82fa7e0044528b2783561ffbbe476cafc9",
+    "next_action": "Owner enables Pages source as GitHub Actions; rerun Deploy development preview and verify live app before website acceptance.",
     "blockers": [
-      "Focused website Playwright runner blocked before startup by existing Vite project lock; native UI used"
+      "Repository Pages is disabled; agent API receives 403 when attempting enablement"
     ],
     "correction_attempts": 0,
     "verification": {
@@ -1616,8 +1616,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "a1d8be2fea10b1dfdd0ca6921f1f9c97c3345a3e",
-    "tracked_diff_sha256": "19a94ac81deccdeb0fdff60992270d5fcc83426b5c37ef26338d4ca6b9588f76",
+    "checkpoint_head": "08e0ba82fa7e0044528b2783561ffbbe476cafc9",
+    "tracked_diff_sha256": "bbd7333341bdb2994481f88e0d8221416b51f833f3027cd2851435f051093e51",
     "completed_requirements": [
       "R001"
     ],
@@ -1635,7 +1635,7 @@
       "Keep standalone indicators in case-scoped Graph persistence and history",
       "Group event and standalone sources while preserving source records"
     ],
-    "updated_at": "2026-12-24T11:16:32Z"
+    "updated_at": "2026-12-24T11:18:59Z"
   },
   "history": [
     {

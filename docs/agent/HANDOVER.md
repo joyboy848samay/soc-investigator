@@ -756,3 +756,32 @@ GitHub Actions run; Pages configuration may require the repository's Pages
 source to be set to GitHub Actions. IndexedDB remains browser-local; no
 backend, telemetry or investigation data is published. See the pilot checkpoint
 for the pushed commit and workflow outcome.
+
+
+#### Deployment verification incident — Pages site disabled
+
+The push created Actions run `51573640568` for checkpoint
+`08e0ba82fa7e0044528b2783561ffbbe476cafc9`. Lint, unit tests and the shared
+website development build passed on GitHub Actions. `actions/configure-pages@v5`
+then failed because the repository has no Pages site enabled (`Get Pages site
+failed`, REST 404). The authorized attempt to enable it through the GitHub Pages
+API was denied with HTTP 403 (`Resource not accessible by integration`). The
+upstream action's `enablement: true` option requires a token other than
+`GITHUB_TOKEN`, so adding it cannot solve this credential boundary. The deployed
+URL currently returns HTTP 404; no public preview is claimed.
+
+**Required owner action:** in the repository, open Settings → Pages → Build and
+deployment, choose **GitHub Actions** as the source, then rerun the
+`Deploy development preview` workflow (or push another `work` checkpoint). The
+workflow already builds to `/soc-investigator/` and will publish the shared app
+when the Pages site is enabled. This is a GitHub repository permission/settings
+blocker, not an application build failure.
+
+Further native browser checks completed before handoff: cancel closed the new
+form; a long value wrapped within the indicator card; search matched event
+source metadata; delete removed only the standalone row while its event-derived
+source stayed visible; reload retained the event IOC and prior standalone
+record before the manual deletion. Case isolation, narrow viewport behavior,
+copy, and persistence-failure retry are covered by code-level tests only or
+remain unverified in native UI. The new focused Playwright website suite is
+still blocked before startup by the active Vite project lock.
