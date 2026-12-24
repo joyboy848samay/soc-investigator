@@ -837,3 +837,22 @@ Lint, TypeScript and focused insertion tests (8) passed. Playwright was not
 rerun because its Chromium SUID sandbox limitation is already confirmed. The
 quality audit remains preserved; no claim is made that the unrun website or
 extension suites passed.
+
+### Stable release correction — B001-06 missing telemetry details
+
+The approved marker dialog discarded the `affectedPeriod` field and always
+saved `unknown`, despite the domain model supporting exact and approximate
+periods. The canvas also styled every relationship as a solid event edge. The
+marker editor now exposes Unknown, Exact time (UTC), and Approximate range
+(UTC start/end) controls, validates ordering, preserves existing marker values
+on edit and reports queue/parse failures in the dialog. Relationships touching
+a marker now use a dashed stroke.
+
+Native cloud UI reproduced marker creation from the canvas context menu. The
+new dashed marker appeared immediately without creating another graph node;
+delete removed it and Undo restored it. Edit exposed the new period controls.
+The report that a new marker stayed invisible until another node was created
+did not reproduce in this runtime check, so its historical cause remains
+unconfirmed. The marker created during the smoke check remains in the local
+synthetic `UI Pilot B001-02` case for inspection; it contains only the title
+“Cloud marker smoke check” and synthetic reason text.

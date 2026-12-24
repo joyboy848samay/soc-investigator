@@ -362,3 +362,17 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
   retained a selected standalone item after switching to its source filter,
   and wrapped a long value without horizontal overflow. Lint, TypeScript and
   focused insertion tests passed; Playwright remains sandbox-blocked.
+
+## BATCH-001 quality correction — missing telemetry
+
+- **Decision:** Persist an evidence gap's approved affected period using the
+  existing `EventTime` domain: Unknown, Exact UTC, or Approximate UTC range.
+  Render graph relationships touching markers as dashed. Keep markers on their
+  current case-owned graph patch/history path.
+- **Reason:** The old editor hard-coded every saved period to Unknown, and
+  canvas relationship styling did not distinguish evidence-gap associations.
+- **Verification:** Native cloud UI created a marker and observed it render
+  immediately, then deleted and restored it with Undo. The edit dialog showed
+  exact and approximate controls. The reported delayed-visibility defect did
+  not reproduce in this runtime check. Website Playwright assertions were added
+  but remain unexecuted because Chromium SUID sandbox setup blocks startup.

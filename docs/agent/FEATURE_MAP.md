@@ -262,10 +262,13 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
 
 Case-owned markers are visual evidence-gap annotations, not events. The canvas
 context menu supports Add missing telemetry; marker cards show the required
-label, title and reason with muted amber dashed styling. Markers persist,
-move, connect, delete, restore through undo/redo and remain excluded from event
-counts and ordinary event collections. Engineering verification passed; manual
-acceptance remains pending.
+label, title and reason with muted amber dashed styling. The shared dialog
+supports unknown, exact UTC and approximate UTC range periods with validation;
+marker-linked relationships are dashed. Markers persist, move, connect, delete,
+restore through undo/redo and remain excluded from event counts and ordinary
+event collections. Native cloud UI verified immediate create, delete and undo.
+Automated Playwright remains blocked by Chromium sandbox setup; manual
+acceptance is pending.
 
 ### BATCH-001-07 — Shared workspace panel
 

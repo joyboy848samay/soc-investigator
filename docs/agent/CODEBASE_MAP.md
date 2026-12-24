@@ -259,13 +259,14 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
 ### B001-06 missing telemetry
 
 `src/domain/model.ts` defines case-owned `MissingTelemetryMarker` records and
-`src/domain/validation.ts` validates stable identity, reason, unknown/partial
-time and position. `src/application/graph.ts` carries marker changes through
-the existing revisioned graph patch and undo/redo path; `src/persistence/
-repositories.ts` persists them in the case record and permits validated marker
-relationships. `src/features/canvas/Canvas.tsx` renders dashed marker cards,
-context-menu creation/edit/delete and movement. Backup and case deletion reuse
-the existing case-owned record boundary.
+`src/domain/validation.ts` validates stable identity, reason, unknown/exact/
+approximate time and position. `src/application/graph.ts` carries marker
+changes through the existing revisioned graph patch and undo/redo path;
+`src/persistence/repositories.ts` persists them in the case record and permits
+validated marker relationships. `src/features/canvas/Canvas.tsx` renders
+dashed marker cards and marker-connected edges, and provides context-menu
+creation/edit/delete/movement with affected-period input and feedback. Backup
+and case deletion reuse the existing case-owned record boundary.
 
 ### B001-07 shared workspace panel
 

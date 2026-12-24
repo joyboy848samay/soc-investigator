@@ -74,6 +74,19 @@ test('developer scenario canvas, search, pivot and reload persistence', async ({
   await expect(page.locator('.react-flow__node')).toHaveCount(6)
   await expect(page.locator('.react-flow__node').filter({ hasText: 'SSH failures' })).toBeVisible()
 
+  await canvas.click({ button: 'right', position: { x: 70, y: 80 } })
+  await page.getByRole('button', { name: 'Add missing telemetry', exact: true }).click()
+  const markerDialog = page.getByRole('dialog', { name: 'Add missing telemetry' })
+  await markerDialog.getByLabel('Title').fill('Missing endpoint audit stream')
+  await markerDialog.getByLabel('Reason / Description').fill('Synthetic browser regression coverage.')
+  await markerDialog.getByLabel('Affected period').selectOption('approximate')
+  await markerDialog.getByLabel('Start (UTC)').fill('2026-12-24T10:00')
+  await markerDialog.getByLabel('End (UTC)').fill('2026-12-24T11:00')
+  await markerDialog.getByRole('button', { name: 'Save marker', exact: true }).click()
+  await expect(page.locator('.telemetry-card')).toHaveCount(1)
+  await expect(page.locator('.telemetry-card')).toContainText('Missing endpoint audit stream')
+  await saveScreenshot(page, 'missing-telemetry-created-immediately')
+
   const report = { pageErrors, consoleErrors, screenshots, dimensions }
   await testInfo.attach('browser-evidence.json', { body: JSON.stringify(report, null, 2), contentType: 'application/json' })
   expect(pageErrors).toEqual([])

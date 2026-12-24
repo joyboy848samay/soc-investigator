@@ -1218,8 +1218,8 @@
           "id": "R001",
           "text": "Implement the approved missing telemetry behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-06.",
           "status": "passed",
-          "implementation": "Implemented case-owned missing telemetry markers with validated identity, unknown-time preservation, graph persistence, marker relationships, canvas context-menu form, dashed cards, movement, deletion and undo/redo.",
-          "verification": "93 Vitest tests passed; npm run lint passed; npm run build passed (TypeScript and production bundle)."
+          "implementation": "Canvas marker editor now supports unknown, exact UTC and approximate UTC affected periods, preserves values on edit, validates range order and presents save errors. Canvas graph edges incident to markers render dashed. Website regression asserts immediate marker visibility after save.",
+          "verification": "Native cloud Chromium created a marker from the canvas menu and observed it immediately before adding another graph node; Delete and Undo removed/restored it. Edit rendered exact/approximate controls. npm run lint, TypeScript and all unit tests (15 files, 97 tests) passed. Playwright remains blocked by Chromium SUID sandbox."
         }
       ],
       "dependencies": [],
@@ -1263,7 +1263,8 @@
       "review": {
         "ready_for_acceptance": false,
         "unresolved_defects": []
-      }
+      },
+      "correction_attempts": 1
     },
     {
       "id": "B001-07",
@@ -1599,10 +1600,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-03",
-    "stage": "IOC insertion review and correction verified",
-    "baseline": "e1e7640b3d19da74b73395a84556d703c4471cc7",
-    "next_action": "Commit and publish B001-03 correction, then assess the next confirmed release defect.",
+    "task_id": "B001-06",
+    "stage": "Marker period and relationship rendering corrected and reviewed",
+    "baseline": "8c1687c5a96be8422924be5343f4d712f842d233",
+    "next_action": "Commit and publish B001-06 correction, then continue to next confirmed release issue.",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1616,8 +1617,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "e1e7640b3d19da74b73395a84556d703c4471cc7",
-    "tracked_diff_sha256": "877f57c4ae4f0d9dbf2190a4fe21b1046124f176a5b6448df03b511e698c4a4e",
+    "checkpoint_head": "8c1687c5a96be8422924be5343f4d712f842d233",
+    "tracked_diff_sha256": "864050d282d5d0e8f45e3a873f26169f7fe7438a9be5b5a53724a2b30e42358e",
     "completed_requirements": [
       "R001"
     ],
@@ -1635,7 +1636,7 @@
       "Keep standalone indicators in case-scoped Graph persistence and history",
       "Group event and standalone sources while preserving source records"
     ],
-    "updated_at": "2026-12-24T20:19:37Z"
+    "updated_at": "2026-12-24T20:27:04Z"
   },
   "history": [
     {

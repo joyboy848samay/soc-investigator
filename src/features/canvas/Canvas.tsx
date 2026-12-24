@@ -15,6 +15,7 @@ import type { InvestigationNode, MissingTelemetryMarker, NodeTemplate, PropertyD
 import { SaveTemplate } from '../Library'
 import { FloatingWindow } from '../../components/FloatingWindow'
 import { Button, Dialog, IconButton, Message } from '../../components/ui'
+import { parseTimestamp } from '../../domain/time'
 import { occurrenceRangeLabel } from './fields'
 import { SearchPanel } from './SearchPanel'
 import { NodeEditor } from './NodeEditor'
@@ -81,6 +82,9 @@ const MarkerCard = memo(function MarkerCard({ data }: NodeProps<Card>) {
 })
 
 const nodeTypes = { event: EventCard, marker: MarkerCard }
+function timeInput(time: MissingTelemetryMarker['affectedPeriod'] | undefined) {
+  return time && time.kind !== 'unknown' ? new Date(time.utcMs).toISOString().slice(0, 16) : ''
+}
 type Transient = Pick<Card, 'selected' | 'measured' | 'dragging'> & { position?: XYPosition }
 type Editor = { id: string; minimized: boolean; layer: number }
 type ChecklistWindow = { open: boolean; minimized: boolean; layer: number }
@@ -101,6 +105,8 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
   const [prompt, setPrompt] = useState<Prompt>()
   const [notice, setNotice] = useState('')
   const [markerEditor, setMarkerEditor] = useState<{ marker?: MissingTelemetryMarker; point?: XYPosition }>()
+  const [markerError, setMarkerError] = useState('')
+  const [markerPeriodKind, setMarkerPeriodKind] = useState<'unknown' | 'exact' | 'approximate'>('unknown')
   const [search, setSearch] = useState<{ value?: string }>()
   const feedback = useStore(graph.feedback)
   const locked = !!feedback.error || feedback.replaying
@@ -189,11 +195,15 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
   }) as Card)), [snapshot.nodes, snapshot.missingTelemetryMarkers, attachmentCounts, add])
   const nodes = useMemo(() => cards.map(card => ({ ...card, ...transient[card.id] })), [cards, transient])
 
-  const edges = useMemo(() => snapshot.relationships.map(item => ({
-    id: item.id, source: item.sourceNodeId, target: item.targetNodeId, label: item.label || undefined,
-    selected: !!selected[item.id], markerEnd: { type: MarkerType.ArrowClosed },
-    style: { stroke: selected[item.id] ? '#111' : '#888', strokeWidth: selected[item.id] ? 2.5 : 1.6 },
-  })), [snapshot.relationships, selected])
+  const markerIds = useMemo(() => new Set((snapshot.missingTelemetryMarkers ?? []).map(item => item.id)), [snapshot.missingTelemetryMarkers])
+  const edges = useMemo(() => snapshot.relationships.map(item => {
+    const markerEdge = markerIds.has(item.sourceNodeId) || markerIds.has(item.targetNodeId)
+    return {
+      id: item.id, source: item.sourceNodeId, target: item.targetNodeId, label: item.label || undefined,
+      selected: !!selected[item.id], markerEnd: { type: MarkerType.ArrowClosed },
+      style: { stroke: selected[item.id] ? '#111' : '#888', strokeWidth: selected[item.id] ? 2.5 : 1.6, ...(markerEdge ? { strokeDasharray: '6 4' } : {}) },
+    }
+  }), [snapshot.relationships, selected, markerIds])
 
   const onNodesChange = useCallback<OnNodesChange<Card>>(changes => {
     const events = changes.toArray()
@@ -363,7 +373,7 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
       <div className="actions" style={{ left: Math.max(4, Math.min(menu.x, innerWidth - 235)),
         top: Math.max(4, Math.min(menu.y, innerHeight - 425)) }} onClick={e => { if ((e.target as Element).closest('button')) setMenu(undefined) }}>
         {markerTarget ? <>
-          <button autoFocus onClick={() => setMarkerEditor({ marker: markerTarget })}>Edit missing telemetry</button>
+          <button autoFocus onClick={() => { setMarkerPeriodKind(markerTarget.affectedPeriod.kind); setMarkerError(''); setMarkerEditor({ marker: markerTarget }) }}>Edit missing telemetry</button>
           <button onClick={() => { graph.removeMissingTelemetryMarker(markerTarget.id, markerTarget); setMenu(undefined) }}>Delete missing telemetry</button>
         </> : target ? <>
           <button autoFocus onClick={() => open(target.id)}>Open node details</button>
@@ -384,15 +394,44 @@ function Board({ graph, snapshot, templates, definitions, focusId }: Props) {
           <button disabled={locked || historyBlocked} onClick={() => updatePresentation('details', target.id, !snapshot.presentation.eventDetails.some(item => item.nodeId === target.id))}>
             {snapshot.presentation.eventDetails.some(item => item.nodeId === target.id) ? 'Remove event details' : 'Include event details'}</button>
           <button onClick={() => ask('remove', target.id)}>Delete node</button>
-        </> : <><button autoFocus onClick={() => add(undefined, menu.point)}><Plus />Add node here</button><button onClick={() => setMarkerEditor({ point: menu.point })}>Add missing telemetry</button></>}
+        </> : <><button autoFocus onClick={() => add(undefined, menu.point)}><Plus />Add node here</button><button onClick={() => { setMarkerPeriodKind('unknown'); setMarkerError(''); setMarkerEditor({ point: menu.point }) }}>Add missing telemetry</button></>}
       </div>
     </div>}
     {markerEditor && <Dialog title={markerEditor.marker ? 'Edit missing telemetry' : 'Add missing telemetry'} busy={false} cancel={() => setMarkerEditor(undefined)}>
-      <form onSubmit={event => { event.preventDefault(); const data = new FormData(event.currentTarget); const title = String(data.get('title') ?? '').trim(); const reason = String(data.get('reason') ?? '').trim(); if (!title || !reason) return; const marker = markerEditor.marker; graph.missingTelemetryMarker({ title, expectedSource: String(data.get('source') ?? '').trim(), reason, affectedPeriod: { kind: 'unknown' }, position: marker?.position ?? markerEditor.point ?? { x: 0, y: 0 } }, marker); setMarkerEditor(undefined) }}>
+      <form onSubmit={event => {
+        event.preventDefault()
+        const data = new FormData(event.currentTarget)
+        const title = String(data.get('title') ?? '').trim()
+        const reason = String(data.get('reason') ?? '').trim()
+        const kind = String(data.get('periodKind') ?? 'unknown')
+        let affectedPeriod: MissingTelemetryMarker['affectedPeriod'] = { kind: 'unknown' }
+        try {
+          if (!title || !reason) throw new Error('Provide a title and reason for the evidence gap.')
+          if (kind === 'exact') affectedPeriod = parseTimestamp(String(data.get('periodStart') ?? ''), 'UTC')
+          if (kind === 'approximate') {
+            const start = parseTimestamp(String(data.get('periodStart') ?? ''), 'UTC')
+            const end = parseTimestamp(String(data.get('periodEnd') ?? ''), 'UTC')
+            if (end.utcMs < start.utcMs) throw new Error('The period end must be after its start.')
+            affectedPeriod = { kind: 'approximate', utcMs: start.utcMs + (end.utcMs - start.utcMs) / 2, earliestUtcMs: start.utcMs, latestUtcMs: end.utcMs }
+          }
+          const marker = markerEditor.marker
+          const saved = graph.missingTelemetryMarker({ title, expectedSource: String(data.get('source') ?? '').trim(), reason, affectedPeriod, position: marker?.position ?? markerEditor.point ?? { x: 0, y: 0 } }, marker)
+          if (!saved) throw new Error('The marker could not be queued. Check the workspace status and try again.')
+          setMarkerError('')
+          setMarkerEditor(undefined)
+        } catch (error) { setMarkerError(error instanceof Error ? error.message : 'The marker could not be saved.') }
+      }}>
         <label>Title<input data-focus name="title" defaultValue={markerEditor.marker?.title ?? ''} required /></label>
         <label>Expected log source<input name="source" defaultValue={markerEditor.marker?.expectedSource ?? ''} /></label>
         <label>Reason / Description<textarea name="reason" defaultValue={markerEditor.marker?.reason ?? ''} required /></label>
-        <footer><Button onClick={() => setMarkerEditor(undefined)}>Cancel</Button><Button primary type="submit">Save marker</Button></footer>
+        <label>Affected period<select name="periodKind" value={markerPeriodKind} onChange={event => setMarkerPeriodKind(event.target.value as typeof markerPeriodKind)}><option value="unknown">Unknown</option><option value="exact">Exact time</option><option value="approximate">Approximate range</option></select></label>
+        {markerPeriodKind === 'exact' && <label>Timestamp (UTC)<input type="datetime-local" name="periodStart" defaultValue={timeInput(markerEditor.marker?.affectedPeriod)} required /></label>}
+        {markerPeriodKind === 'approximate' && <>
+          <label>Start (UTC)<input type="datetime-local" name="periodStart" defaultValue={markerEditor.marker?.affectedPeriod.kind === 'approximate' ? timeInput({ kind: 'exact', utcMs: markerEditor.marker.affectedPeriod.earliestUtcMs ?? markerEditor.marker.affectedPeriod.utcMs }) : ''} required /></label>
+          <label>End (UTC)<input type="datetime-local" name="periodEnd" defaultValue={markerEditor.marker?.affectedPeriod.kind === 'approximate' ? timeInput({ kind: 'exact', utcMs: markerEditor.marker.affectedPeriod.latestUtcMs ?? markerEditor.marker.affectedPeriod.utcMs }) : ''} required /></label>
+        </>}
+        {markerError && <p role="alert">{markerError}</p>}
+        <footer><Button onClick={() => { setMarkerError(''); setMarkerEditor(undefined) }}>Cancel</Button><Button primary type="submit">Save marker</Button></footer>
       </form>
     </Dialog>}
     {prompt && (event || edge) && <Dialog title={edge ? 'Relationship' : prompt.kind === 'remove' ? 'Delete node?' : 'Rename event'}
