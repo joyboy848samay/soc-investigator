@@ -35,6 +35,21 @@ export interface InsertionQuery {
 export interface InsertionTimeline { id: string; name: string; timestamp: string; eventType: string; occurrenceCount: number | null; significant: boolean }
 export interface InsertionIOC { id: string; value: string; dataType: string; source: string }
 export interface InsertionMitre { id: string; techniqueId: string; techniqueName: string; tactic: string; event: string; eventId: string }
+export const insertionSlashCommands = [
+  { command: 'event', label: 'Insert event snapshot', detail: 'Search event fields and insert an editable snapshot.' },
+  { command: 'query', label: 'Insert query', detail: 'Choose an investigation query or saved library query.' },
+  { command: 'timeline', label: 'Insert timeline', detail: 'Select events and insert chronological details.' },
+  { command: 'ioc', label: 'Insert indicators', detail: 'Choose event and standalone indicators.' },
+  { command: 'mitre', label: 'Insert MITRE ATT&CK mappings', detail: 'Choose current case mappings.' },
+] as const
+export type InsertionSlashCommand = typeof insertionSlashCommands[number]
+export function parseInsertionSlash(text: string): string | null {
+  return text.match(/(?:^|\s)\/([\w-]*)$/)?.[1]?.toLowerCase() ?? null
+}
+export function filterInsertionSlashCommands(query: string) {
+  const lower = query.trim().toLowerCase()
+  return insertionSlashCommands.filter(item => `${item.command} ${item.label} ${item.detail}`.toLowerCase().includes(lower))
+}
 export function buildInsertionMitre(mappings: MitreMapping[], nodes: InvestigationNode[]): InsertionMitre[] { const names = new Map(nodes.map(node => [node.id, node.title])); return mappings.map(item => ({ id: item.id, techniqueId: item.techniqueId, techniqueName: item.techniqueName, tactic: item.tacticName, event: names.get(item.eventId) ?? 'Event', eventId: item.eventId })) }
 export function filterInsertionMitre(items: InsertionMitre[], query: string) { const lower = query.toLowerCase(); return items.filter(item => `${item.techniqueId} ${item.techniqueName} ${item.tactic} ${item.event}`.toLowerCase().includes(lower)) }
 export function buildInsertionIOCs(nodes: InvestigationNode[], standalone: StandaloneIndicator[] = []): InsertionIOC[] {

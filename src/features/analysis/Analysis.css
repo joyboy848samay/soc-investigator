@@ -22,6 +22,10 @@
 .analysis-help { padding: 13px 2px; color: #7e8c94; font-size: 10px; }
 .analysis-insertion-popover { position: absolute; z-index: 20; top: 58px; right: 25px; overflow: hidden; border: 1px solid #bfcbd1; border-radius: 5px; background: var(--surface); box-shadow: 0 12px 30px #20303a2e; }
 .analysis-editor-shell { position: relative; }
+.analysis-editor-shell .bn-suggestion-menu { z-index: 25; max-width: min(390px, calc(100vw - 40px)); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: 0 12px 30px #20303a2e; }
+.analysis-editor-shell .bn-suggestion-menu-item { min-height: 42px; padding: 8px 11px; }
+.analysis-editor-shell .bn-suggestion-menu-item[aria-selected="true"] { background: var(--canvas); }
+.analysis-editor-shell .bn-suggestion-menu-item span, .analysis-editor-shell .bn-suggestion-menu-item p { overflow-wrap: anywhere; }
 .analysis-inline-menu { width: min(390px, calc(100% - 32px)); }
 .analysis-event-menu { width: min(520px, calc(100% - 32px)); }
 .analysis-insertion-head { display: flex; justify-content: space-between; gap: 16px; padding: 15px 16px 12px; border-bottom: 1px solid #e1e7ea; background: var(--canvas); }

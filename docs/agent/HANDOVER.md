@@ -785,3 +785,31 @@ record before the manual deletion. Case isolation, narrow viewport behavior,
 copy, and persistence-failure retry are covered by code-level tests only or
 remain unverified in native UI. The new focused Playwright website suite is
 still blocked before startup by the active Vite project lock.
+
+
+### Stable release correction — B001-01 slash command discovery
+
+The quality audit confirmed that custom commands were recognized only after the
+full command text was entered, so partial discovery and the standard slash menu
+were unavailable. `BlockNoteEditor` now uses BlockNote's native
+`SuggestionMenuController`, merges the five project commands with built-in
+items, and opens the existing insertion dialogs after selection. CSS keeps the
+menu aligned with app surfaces and bounded on narrow viewports. The actual Vite
+app was inspected in the native cloud Chromium: typing `/eve` showed the
+filtered “Insert event snapshot” suggestion; Enter opened the event search
+dialog. No Playwright suite was used for this runtime check.
+
+`npm run lint`, `npx tsc -b --pretty false`, all Vitest tests (15 files, 97
+tests), and `npm run build` passed. The existing large-chunk and React compiler
+directive warnings remain. The updated Playwright assertions are present but
+the browser suite remains blocked before application assertions by Chromium's
+SUID sandbox configuration.
+
+The Pages site is enabled, but the `github-pages` environment still allowed
+only `main` when checked. The Deploy development preview workflow therefore
+failed for `work`; adding the branch via API returned HTTP 403
+`Resource not accessible by integration`. The user said they will add `work`
+to the environment's allowed deployment branches. The public URL currently
+returns 404, so deployment and user-facing live preview remain unverified.
+Rerun the existing workflow and verify the deployed site after that branch
+policy change.

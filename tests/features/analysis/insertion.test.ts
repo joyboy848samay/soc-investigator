@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildInsertionEvents, buildInsertionIOCs, buildInsertionQueries, buildInsertionTimeline, filterInsertionEvents, filterInsertionIOCs, filterInsertionProperties, filterInsertionQueries, filterInsertionTimeline, rankValueSuggestions } from '../../../src/features/analysis/insertion'
+import { buildInsertionEvents, buildInsertionIOCs, buildInsertionQueries, buildInsertionTimeline, filterInsertionEvents, filterInsertionIOCs, filterInsertionProperties, filterInsertionQueries, filterInsertionTimeline, filterInsertionSlashCommands, parseInsertionSlash, rankValueSuggestions } from '../../../src/features/analysis/insertion'
 import type { InvestigationNode, QueryLibraryRecord, StandaloneIndicator } from '../../../src/domain/model'
 
 const nodes: InvestigationNode[] = [
@@ -19,6 +19,16 @@ const nodes: InvestigationNode[] = [
     ], position: { x: 0, y: 0 }, eventTime: { kind: 'exact', utcMs: 0 }, occurrenceCount: 1, lastOccurrenceTime: null, significant: false, provenance: { kind: 'manual' }, createdAt: 0, updatedAt: 0,
   },
 ]
+
+describe('slash command discovery', () => {
+  it('matches partial slash input and keeps command matching case-insensitive', () => {
+    expect(parseInsertionSlash('/tim')).toBe('tim')
+    expect(parseInsertionSlash('notes /IOC')).toBe('ioc')
+    expect(parseInsertionSlash('notes/ti')).toBeNull()
+    expect(filterInsertionSlashCommands('tim').map(item => item.command)).toEqual(['timeline'])
+    expect(filterInsertionSlashCommands('MITRE').map(item => item.command)).toEqual(['mitre'])
+  })
+})
 
 describe('investigation insertion index', () => {
   const events = buildInsertionEvents(nodes)

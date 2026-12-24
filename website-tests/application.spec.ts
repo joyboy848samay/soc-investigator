@@ -303,7 +303,11 @@ test('investigation analysis inserts current-case property values and searchable
   await editor.press('Tab')
   await expect(editor).toContainText('192.0.2.15')
 
-  await editor.pressSequentially(' /event')
+  await editor.pressSequentially(' /eve')
+  const slashMenu = page.locator('.bn-suggestion-menu')
+  await expect(slashMenu).toBeVisible()
+  await expect(slashMenu).toContainText('Insert event snapshot')
+  await editor.press('Enter')
   const eventMenu = page.locator('.analysis-event-menu')
   await expect(eventMenu).toBeVisible()
   await saveScreenshot(page, 'analysis-event-search-production')

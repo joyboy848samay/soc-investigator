@@ -919,8 +919,8 @@
           "id": "R001",
           "text": "Implement the approved Query insertion behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-01.",
           "status": "passed",
-          "implementation": "BlockNoteEditor.tsx and insertion.ts implement /query across case and global Query sources with native snapshots.",
-          "verification": "npm run lint; focused insertion test 5/5; npm run check: 15 files, 88 tests, TypeScript and Vite build passed; browser profile blocked by known Chromium SUID sandbox."
+          "implementation": "BlockNoteEditor.tsx registers partial slash command suggestions through the native SuggestionMenuController and opens the existing event/query/timeline/IOC/MITRE dialogs; insertion.ts filters names and aliases.",
+          "verification": "Native cloud Chromium showed /eve filtered to Insert event snapshot and Enter opened the existing event picker. npm run lint; npx tsc -b --pretty false; npm run test -- --run (15 files, 97 tests); npm run build passed. Playwright startup blocked by Chromium SUID sandbox."
         }
       ],
       "dependencies": [],
@@ -964,7 +964,8 @@
       "review": {
         "ready_for_acceptance": false,
         "unresolved_defects": []
-      }
+      },
+      "correction_attempts": 1
     },
     {
       "id": "B001-02",
@@ -1597,13 +1598,11 @@
     }
   ],
   "active": {
-    "task_id": "B001-02",
-    "stage": "Pages enablement blocker documented",
-    "baseline": "08e0ba82fa7e0044528b2783561ffbbe476cafc9",
-    "next_action": "Owner enables Pages source as GitHub Actions; rerun Deploy development preview and verify live app before website acceptance.",
-    "blockers": [
-      "Repository Pages is disabled; agent API receives 403 when attempting enablement"
-    ],
+    "task_id": "B001-01",
+    "stage": "Slash command discovery corrected and verified",
+    "baseline": "f6d7354c3d3549c40b3b8241b449d6ad37127ca8",
+    "next_action": "Commit and publish B001-01 correction, then admit the next release correction.",
+    "blockers": [],
     "correction_attempts": 0,
     "verification": {
       "tools": "passed",
@@ -1616,8 +1615,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "08e0ba82fa7e0044528b2783561ffbbe476cafc9",
-    "tracked_diff_sha256": "bbd7333341bdb2994481f88e0d8221416b51f833f3027cd2851435f051093e51",
+    "checkpoint_head": "f6d7354c3d3549c40b3b8241b449d6ad37127ca8",
+    "tracked_diff_sha256": "1e0e44c3ecfb2d30188dc22caf61d25bd597efc3e684b9dab960139386506b8d",
     "completed_requirements": [
       "R001"
     ],
@@ -1635,7 +1634,7 @@
       "Keep standalone indicators in case-scoped Graph persistence and history",
       "Group event and standalone sources while preserving source records"
     ],
-    "updated_at": "2026-12-24T11:18:59Z"
+    "updated_at": "2026-12-24T20:13:52Z"
   },
   "history": [
     {

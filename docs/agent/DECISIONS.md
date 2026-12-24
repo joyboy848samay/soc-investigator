@@ -335,3 +335,17 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
 - **Rationale:** Reuses the durable case transaction and source graph without introducing a parallel persistence path. Shared dialog/control primitives keep the form consistent with working application interfaces.
 - **Verification boundary:** Native live UI interaction and engineering checks are recorded in `HANDOVER.md`; automated website Playwright remains unexecuted because the existing Vite process lock prevented runner startup. User website acceptance remains pending.
 - **Status:** Implemented; website acceptance pending.
+
+
+## BATCH-001 quality correction — native slash discovery
+
+- **Decision:** Use BlockNote's `SuggestionMenuController` for partial `/`
+  discovery, built-in slash menu integration and keyboard navigation. Keep the
+  existing project-specific insertion dialogs as command destinations.
+- **Reason:** Manual acceptance found commands required full exact input and
+  were undiscoverable. Native suggestion behavior is already part of the
+  installed editor and avoids a parallel menu/trigger implementation.
+- **Verification:** Native cloud UI showed `/eve` filtering to Insert event
+  snapshot and Enter opened the existing event picker; lint, TypeScript, 97
+  unit tests and production build passed. Automated Playwright remains blocked
+  by the Chromium SUID sandbox configuration.

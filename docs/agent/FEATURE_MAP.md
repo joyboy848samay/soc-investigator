@@ -193,7 +193,7 @@ The built-in property library includes network addressing, transport, traffic, c
 
 ### Investigation Analysis (F-024)
 
-`App` exposes an active-case `Investigation Analysis` navigation page, lazy-loaded through `InvestigationAnalysis.tsx`. The page contains independent Analysis and Rough Work tabs using two mounted `BlockNoteEditor` instances. The restricted native schema supports headings, formatting, ordered/unordered/check lists, tables, code blocks, slash commands, block movement, clipboard and native undo/redo. Media/file blocks and custom event/timeline/IOC blocks are not included.
+`App` exposes an active-case `Investigation Analysis` navigation page, lazy-loaded through `InvestigationAnalysis.tsx`. The page contains independent Analysis and Rough Work tabs using two mounted `BlockNoteEditor` instances. The restricted native schema supports headings, formatting, ordered/unordered/check lists, tables, code blocks, partial searchable slash commands with keyboard selection, block movement, clipboard and native undo/redo. Media/file blocks and custom event/timeline/IOC blocks are not included.
 
 `InvestigationCase.analysisDocuments` embeds the two native BlockNote JSON arrays. Older cases normalize to one empty paragraph per document; `validateDocuments` rejects unsupported block types, unsafe non-JSON values, excessive nesting/count or a document pair over 5 MiB. `Graph.documents` queues validated document changes through the existing revision-checked `commitGraph`; document patches persist and autosave but deliberately do not enter the investigation graph undo/redo stack. Embedded case data automatically participates in backup/restore and case deletion cleanup. Rough Work has no report consumer and is excluded by default.
 
