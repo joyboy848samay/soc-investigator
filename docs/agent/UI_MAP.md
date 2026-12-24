@@ -252,9 +252,10 @@ The canvas toolbar includes a compact `Checklist` button showing completed/total
 
 - Location: `Outputs` in `src/features/Outputs.tsx`.
 - Common controls: page heading, search field, status, source buttons.
-- IOC: type select; derived grouped indicators.
-- Source interaction: `Source` calls `workspace.focus(node.id)` and returns to canvas/editor focus.
-- State: reads active snapshot/graph; search/type/status are local; no direct persistence except attachment page.
+- IOC: type selector, source-aware search, unique normalized indicator groups, grouped event and standalone provenance, Add IOC, Undo and Redo.
+- Add/Edit: shared `Dialog` and `Button` primitives, visible labels and bounded controls; validates trimmed values, keeps drafts on failure, waits for the graph queue, and reports retryable save errors.
+- Delete: confirmation dialog and retryable graph-save feedback. Copy, edit and delete controls are exposed only for standalone records; event-derived sources navigate to their event.
+- State: reads the active snapshot and graph; search/type/status are local. Standalone changes use case-scoped graph patches, persistence revisions, undo and redo; event IOC markers remain independent.
 
 ### Attachments output
 
@@ -345,7 +346,7 @@ Version-5 backups include global Query Library records. Restoring versions 1–4
 - Typing `/query` opens the same native insertion popover for current-case Query properties and global Query Library records. Search spans name, language, literal text and source metadata; selections persist across filtering, with Select all visible, Clear, count, literal preview and Cancel. Query-only inserts a code block, Name and query adds a name paragraph, and Detailed adds name/language/source metadata plus the code block. Unsupported languages remain literal content with metadata.
 - Typing `/timeline` opens a native timeline insertion popover in both Analysis and Rough Work. It searches event names/timestamps, optionally filters significant events, preserves multi-selection, shows UTC context and occurrence counts, and inserts chronological Table or Timeline list snapshots containing timestamps, event names, event types and optional counts only.
 - The native BlockNote `/image` command and image paste/upload path are enabled in both documents. Local uploads create case-owned attachments and persist an `attachment:<id>` document reference; the resolver reads the blob through the graph so reopening the case does not depend on an object URL. Captions, resizing and removal remain the installed BlockNote image behavior.
-- IOC collection now includes standalone records from `snapshot.case.standaloneIndicators`. `Add IOC` opens a bounded type/value/description/source editor; each standalone row provides Copy, Edit and Delete actions. Search and data-type filtering apply to both standalone and event-derived indicators. Standalone records never mutate event IOC markers.
+- IOC collection combines normalized event-marked and standalone case indicators while preserving distinct source rows and counts. `Add IOC` opens the shared-dialog type/value/description form; each standalone source provides Copy, Edit and Delete. Search/type filters cover values and source metadata. Changes use the existing Graph revision/history and IndexedDB path; event IOC markers remain independent.
 - Typing `/ioc` opens the native Insert indicators dialog in Analysis and Rough Work. It combines event-derived and standalone values, supports search, Select all visible, Clear, selection count, source context and Text/Key-value/Table output. Inserted values are editable snapshots.
 - The popovers are scoped in `Analysis.css`, anchored within the editor shell, internally scrollable and overflow-safe. Inserted content is ordinary text or native paragraph/list/table blocks; it is not linked to the source event.
 

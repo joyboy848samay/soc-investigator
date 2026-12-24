@@ -977,8 +977,8 @@
           "id": "R001",
           "text": "Implement the approved standalone IOC behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-02.",
           "status": "passed",
-          "implementation": "StandaloneIndicator case-owned records, validation, graph patch history, revision protection and IOC output controls implemented.",
-          "verification": "npm run check: 15 files, 91 tests, TypeScript and Vite production build passed."
+          "implementation": "Rebuilt standalone IOC management with shared dialog/control primitives, inline validation, awaited graph persistence and retry feedback; fixed IOC-page graph admission and empty draft ID fallback; groups event and standalone source records by normalized indicator while preserving source identity.",
+          "verification": "Passed npm run lint, npm run test (15 files/96 tests), npm run build and Pages-base development build. Native browser confirmed whitespace validation, standalone create/edit, local save status and coexistence with a marked event property. Website Playwright could not start because existing Vite PID 5313 held the project lock; it is not claimed passed. Manual website acceptance remains pending."
         }
       ],
       "dependencies": [],
@@ -1597,11 +1597,13 @@
     }
   ],
   "active": {
-    "task_id": "B001-06",
-    "stage": "admission",
-    "baseline": "HEAD",
-    "next_action": "Implement missing telemetry marker records, context-menu creation, editor and graph relationships",
-    "blockers": [],
+    "task_id": "B001-02",
+    "stage": "B001-02 website pilot correction verified",
+    "baseline": "a1d8be2fea10b1dfdd0ca6921f1f9c97c3345a3e",
+    "next_action": "Publish the scoped checkpoint to work, verify the Pages workflow deployment and public preview, then await website acceptance.",
+    "blockers": [
+      "Focused website Playwright runner blocked before startup by existing Vite project lock; native UI used"
+    ],
     "correction_attempts": 0,
     "verification": {
       "tools": "passed",
@@ -1614,12 +1616,12 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "d682bcf8f45b25a0fd468e7181a3f6e305fcf522",
-    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "completed_requirements": [],
-    "pending_requirements": [
+    "checkpoint_head": "a1d8be2fea10b1dfdd0ca6921f1f9c97c3345a3e",
+    "tracked_diff_sha256": "19a94ac81deccdeb0fdff60992270d5fcc83426b5c37ef26338d4ca6b9588f76",
+    "completed_requirements": [
       "R001"
     ],
+    "pending_requirements": [],
     "modified_files": [],
     "latest_usage": {
       "session_id": null,
@@ -1629,9 +1631,11 @@
       ]
     },
     "decisions": [
-      "B001-03 is engineering verified; continue batch order with B001-06."
+      "Reuse shared application dialog and control primitives",
+      "Keep standalone indicators in case-scoped Graph persistence and history",
+      "Group event and standalone sources while preserving source records"
     ],
-    "updated_at": "2026-12-20T22:12:59Z"
+    "updated_at": "2026-12-24T11:16:32Z"
   },
   "history": [
     {

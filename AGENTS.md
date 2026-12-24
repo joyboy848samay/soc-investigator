@@ -9,6 +9,8 @@ SOC Investigator is a local-first, analyst-controlled SOC investigation workspac
 3. Use [CODEBASE_MAP.md](docs/agent/CODEBASE_MAP.md), [FEATURE_MAP.md](docs/agent/FEATURE_MAP.md), [UI_MAP.md](docs/agent/UI_MAP.md), and [HANDOVER.md](docs/agent/HANDOVER.md) to navigate; read only relevant source and authority docs.
 4. For UI-related work, activate `.agents/skills/soc-investigator-ui/SKILL.md` and read only its relevant references. Consult `.agents/skills/frontend-design/SKILL.md` when the UI is substantial or visual direction is open; do not load it for routine non-UI tasks. For significant choices, consult [DECISIONS.md](docs/agent/DECISIONS.md).
 
+For an approved website-first UI pilot, follow the project's `soc-investigator-ui` workflow from requirements through live interaction, visual correction and repeated checks. Deploy the shared Vite application to GitHub Pages only with explicit user authorization. Keep the preview local-first, and defer final extension acceptance until the user accepts the website implementation.
+
 ## Authority and scope
 
 `docs/FEATURES.md`, `docs/DATA_MODEL.md`, and `docs/ARCHITECTURE.md` are product and technical authority. User-approved requirements outrank suggestions in maps or agent notes. Implement only the assigned task. Do not add dependencies, external services, telemetry, broad permissions, WXT, a backend, or unrelated refactoring.

@@ -133,6 +133,36 @@ it('keeps committed metadata on failed writes and allows explicit retry', async 
   expect(await workspace.remove(record)).toBe(true)
 })
 
+it('allows standalone IOC creation and history from its collection page', async () => {
+  await start()
+  await workspace.save(details)
+  const record = workspace.store.getState().active!.case
+  workspace.visit('IOC collection')
+  const graph = workspace.store.getState().graph!
+  expect(graph.standaloneIndicator({ id: '', dataType: 'ip', value: '192.0.2.77', description: 'Pilot source', source: 'Analyst' })).toBe(true)
+  await graph.flush()
+  expect(graph.feedback.getState().pending).toBe(false)
+  expect(workspace.store.getState().active?.case.standaloneIndicators).toHaveLength(1)
+  let indicators = (await repo.cases.load(record.id))?.case.standaloneIndicators ?? []
+  expect(indicators).toHaveLength(1)
+  expect(indicators[0]).toMatchObject({ dataType: 'ip', value: '192.0.2.77' })
+
+  const indicator = indicators[0]!
+  expect(graph.standaloneIndicator({ ...indicator, description: 'Edited note' }, indicator)).toBe(true)
+  await graph.flush()
+  expect((await repo.cases.load(record.id))?.case.standaloneIndicators?.[0]?.description).toBe('Edited note')
+  graph.history('undo')
+  await graph.flush()
+  expect((await repo.cases.load(record.id))?.case.standaloneIndicators?.[0]?.description).toBe('Pilot source')
+  graph.history('redo')
+  await graph.flush()
+  expect((await repo.cases.load(record.id))?.case.standaloneIndicators?.[0]?.description).toBe('Edited note')
+
+  await workspace.stop()
+  await start()
+  expect(workspace.store.getState().active?.case.standaloneIndicators?.[0]?.value).toBe('192.0.2.77')
+})
+
 it('requires reload after a revision conflict', async () => {
   await start()
   await workspace.save(details)

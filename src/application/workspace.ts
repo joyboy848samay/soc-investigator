@@ -66,8 +66,13 @@ export function createWorkspace(session: Session, preference: Preference, startu
       ? !commandRunning && !getState().conflict && ['ready', 'saved', 'failed'].includes(getState().phase)
       : specialPage === 'analysis'
         ? !commandRunning && !getState().conflict && getState().page === 'Investigation Analysis' && ['ready', 'saved', 'failed'].includes(getState().phase)
-      : !commandRunning && ((!getState().dashboard && !getState().page)
-        || (!!specialPage && getState().page === 'Attachments')))
+        : specialPage === 'ioc'
+          ? !commandRunning && !getState().conflict && getState().page === 'IOC collection' && ['ready', 'saved', 'failed'].includes(getState().phase)
+          : specialPage === true
+            ? !commandRunning && !getState().conflict && ((!getState().dashboard && !getState().page)
+              || getState().page === 'Attachments' || getState().page === 'IOC collection')
+            : !commandRunning && ((!getState().dashboard && !getState().page)
+              || (!!specialPage && getState().page === 'Attachments')))
   }
 
   function busy() {

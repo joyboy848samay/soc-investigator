@@ -81,6 +81,7 @@ export default function App() {
           {record.offenseReference && <span className="reference truncate" title={record.offenseReference}>{record.offenseReference}</span>}
         </> : <strong>{current}</strong>}
       </div>
+      {import.meta.env.MODE === 'development' && <span className="development-badge">Development</span>}
       <span className="status" role="status"><Icon />{label}</span>
     </header>
     <div className="shell">

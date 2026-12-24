@@ -705,3 +705,54 @@ already blocked by Chromium sandbox configuration. No corrections were made.
 Recommended recovery begins with marker projection/rendering, then IOC
 feedback/layout and slash-menu behavior, followed by MITRE UI/accessibility and
 the missing browser scenarios.
+
+
+### UI engineering pilot — B001-02 standalone IOC correction
+
+The pilot followed the installed `soc-investigator-ui` workflow and consulted
+`frontend-design` for form hierarchy, visible affordances, source grouping and
+responsive review. Existing `Dialog`, `Button`, `Message` and `SearchField`
+primitives and the app's monochrome field/card patterns were reused. No UI
+library, runtime dependency or persistence store was added.
+
+**Baseline confirmed in the running development app:** the old inline form was
+unstyled because it used a `div.dialog` while CSS applied to the shared/native
+`dialog` pattern. A non-empty Save left the form open without creating a row.
+The graph queue rejected standalone patches on the IOC page; an empty draft ID
+survived a nullish fallback and failed UUID validation; queue/persistence errors
+were not presented. These were traced to `Outputs.tsx`, `graph.ts` and
+`workspace.ts`, respectively.
+
+**Correction:** `Outputs.tsx` now uses the shared dialog and visible controls,
+validates non-space input, waits for the graph queue and preserves drafts with
+retryable feedback. The page gate allows only IOC-page standalone mutations and
+history. Graph IDs now replace empty placeholders. Event and standalone records
+are grouped by normalized value but retain separate provenance, editing and
+delete semantics. `outputs.ts` supplies shared normalization and grouping.
+
+**Live interaction evidence:** the actual Vite application was opened in the
+native cloud browser. The old broken save was reproduced before the fix. After
+the fix, whitespace produced inline validation; `192.0.2.44` was created and
+saved, an edit persisted, and an event property with the same marked IOC was
+shown in the same group as `1 event occurrence · 1 source event · 1 standalone
+record`. The rendered add form showed labeled, bordered fields. The header
+reported `Saved locally`. This verifies those observed interactions only; it is
+not full practical acceptance.
+
+**Engineering checks:** `npm run lint`, `npm run test` (15 files, 96 tests),
+`npm run build`, and `npm run build:dev -- --base=/soc-investigator/` passed.
+The development build emitted the expected Pages-prefixed assets. Existing
+large-chunk and React compiler directive warnings remain. The focused website
+Playwright test was added but could not start: another Vite process (PID 5313)
+held this project's lock at port 5173. The infrastructure was not bypassed. The
+Playwright website suite is therefore unexecuted; no browser-suite pass is
+claimed. Extension acceptance is deferred until user acceptance of the website
+implementation.
+
+The Pages workflow in `.github/workflows/pages.yml` builds/tests on `work` pushes
+and manual dispatch, then deploys the shared app under `/soc-investigator/`.
+Deployment/public availability is verified only after its first successful
+GitHub Actions run; Pages configuration may require the repository's Pages
+source to be set to GitHub Actions. IndexedDB remains browser-local; no
+backend, telemetry or investigation data is published. See the pilot checkpoint
+for the pushed commit and workflow outcome.

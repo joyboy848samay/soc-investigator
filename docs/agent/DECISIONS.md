@@ -326,3 +326,12 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
   build run as engineering evidence. Keep website/extension Playwright and
   manual Brave acceptance separate; the website attempt stopped at the existing
   Vite command lock before browser startup.
+
+
+## B001-02-UI — Standalone indicators share case graph and source grouping
+
+- **Context:** Standalone indicators must coexist with event-derived IOCs while preserving case isolation, revisions, history, backup and existing event markers.
+- **Decision:** Keep standalone data on the existing case record and use the existing Graph patch path. Group event and standalone sources by normalized type/value in the IOC collection, but retain distinct source rows and standalone-only edit/delete actions.
+- **Rationale:** Reuses the durable case transaction and source graph without introducing a parallel persistence path. Shared dialog/control primitives keep the form consistent with working application interfaces.
+- **Verification boundary:** Native live UI interaction and engineering checks are recorded in `HANDOVER.md`; automated website Playwright remains unexecuted because the existing Vite process lock prevented runner startup. User website acceptance remains pending.
+- **Status:** Implemented; website acceptance pending.

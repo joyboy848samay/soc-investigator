@@ -1,0 +1,91 @@
+import { expect, type Page } from 'playwright/test'
+import { test, waitForApplication, waitForWorkspaceReady } from './fixtures'
+
+async function createCase(page: Page, name: string) {
+  await page.getByRole('button', { name: 'New case', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'New case' })
+  await dialog.getByLabel('Case name').fill(name)
+  await dialog.getByRole('button', { name: 'Create investigation' }).click()
+  await waitForWorkspaceReady(page)
+}
+
+async function addIoc(page: Page, type: string, value: string, description = '', source = '') {
+  await page.getByRole('button', { name: 'Add IOC', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add standalone IOC' })
+  await dialog.getByLabel('Data type').selectOption(type)
+  await dialog.getByLabel('Indicator value').fill(value)
+  if (description) await dialog.getByLabel('Description (optional)').fill(description)
+  if (source) await dialog.getByLabel('Source (optional)').fill(source)
+  await dialog.getByRole('button', { name: 'Save IOC', exact: true }).click()
+  await expect(dialog).toBeHidden()
+}
+
+test('standalone IOCs validate, group, filter, edit, persist, isolate and delete', async ({ page }) => {
+  await page.goto('/')
+  await waitForApplication(page)
+  await createCase(page, 'B001-02 IOC website pilot')
+  await page.getByRole('button', { name: 'IOC collection', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Indicators of compromise' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add IOC', exact: true }).click()
+  let dialog = page.getByRole('dialog', { name: 'Add standalone IOC' })
+  await dialog.getByRole('button', { name: 'Save IOC', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toContainText('non-empty indicator value')
+  await dialog.getByLabel('Indicator value').fill('   ')
+  await dialog.getByRole('button', { name: 'Save IOC', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Spaces alone are not valid')
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('0 unique indicators')).toBeVisible()
+
+  await addIoc(page, 'ip', '192.0.2.44', 'Pilot note', 'Analyst')
+  await expect(page.locator('.ioc-group h2').getByText('192.0.2.44', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit standalone indicator 192.0.2.44' }).click()
+  dialog = page.getByRole('dialog', { name: 'Edit standalone IOC' })
+  await dialog.getByLabel('Description (optional)').fill('Updated pilot note')
+  await dialog.getByLabel('Source (optional)').fill('Case analyst')
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
+  await expect(page.getByText('Updated pilot note · Case analyst')).toBeVisible()
+
+  await addIoc(page, 'hostname', 'HOST.example.test.', 'First normalized source')
+  await addIoc(page, 'hostname', 'host.example.test', 'Second normalized source')
+  await expect(page.locator('.ioc-group h2').getByText('HOST.example.test.', { exact: true })).toBeVisible()
+  await expect(page.getByText(/2 standalone records/)).toBeVisible()
+  await expect(page.getByText('2 unique indicators')).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Search indicators, events and sources' }).fill('host.example')
+  await expect(page.locator('.ioc-group')).toHaveCount(1)
+  await page.getByRole('combobox', { name: 'Filter indicators by data type' }).selectOption('hostname')
+  await expect(page.locator('.ioc-group')).toHaveCount(1)
+
+  const longValue = 'long-indicator-value-'.repeat(15)
+  await page.getByRole('searchbox', { name: 'Search indicators, events and sources' }).fill('')
+  await addIoc(page, 'text', longValue, 'Long value layout')
+  await expect(page.locator('.ioc-group h2').getByText(longValue, { exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 430, height: 760 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
+
+  await page.reload()
+  await waitForApplication(page)
+  await page.getByRole('button', { name: /^Open B001-02 IOC website pilot/ }).click()
+  await waitForWorkspaceReady(page)
+  await page.getByRole('button', { name: 'IOC collection', exact: true }).click()
+  await expect(page.locator('.ioc-group h2').getByText(longValue, { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'SOC Investigator cases' }).click()
+  await waitForApplication(page)
+  await createCase(page, 'B001-02 isolation check')
+  await page.getByRole('button', { name: 'IOC collection', exact: true }).click()
+  await expect(page.getByText('0 unique indicators')).toBeVisible()
+  await page.getByRole('button', { name: 'SOC Investigator cases' }).click()
+  await waitForApplication(page)
+  await page.getByRole('button', { name: /^Open B001-02 IOC website pilot/ }).click()
+  await waitForWorkspaceReady(page)
+  await page.getByRole('button', { name: 'IOC collection', exact: true }).click()
+  await expect(page.locator('.ioc-group h2').getByText('192.0.2.44', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Delete standalone indicator 192.0.2.44' }).click()
+  dialog = page.getByRole('dialog', { name: 'Delete standalone IOC?' })
+  await dialog.getByRole('button', { name: 'Delete IOC', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('.ioc-group h2').getByText('192.0.2.44', { exact: true })).toHaveCount(0)
+})

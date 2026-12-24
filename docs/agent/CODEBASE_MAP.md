@@ -34,11 +34,11 @@ Boundary contracts between application logic and persistence. Defines `CaseSnaps
 
 ### `src/application/workspace.ts`
 
-Workspace/session controller and Zustand store. `createWorkspace` owns lifecycle, repository session, active case, dashboard/page selection, library records, status/error state, and last-case preference. Navigation functions are `navigate`, `visit`, `focus`; `reloadActive` reloads a conflicted active case from the locked repository, discarding its in-memory graph only when called by the confirmed UI action. `available` gates ordinary commands; `start`/`stop` manage the durable session and generation cancellation. Exports `OutputPage`, `Page`, `WorkspaceController`.
+Workspace/session controller and Zustand store. `createWorkspace` owns lifecycle, repository session, active case, dashboard/page selection, library records, status/error state, and last-case preference. Navigation functions are `navigate`, `visit`, `focus`; `reloadActive` reloads a conflicted active case from the locked repository. The `IOC collection` page admits only standalone-indicator Graph mutations and history actions needed by its editor. `available` gates ordinary commands; `start`/`stop` manage the durable session and generation cancellation. Exports `OutputPage`, `Page`, `WorkspaceController`.
 
 ### `src/application/graph.ts`
 
-Per-case editing controller. `createGraph` maintains a working `CaseSnapshot`, feedback Zustand store, queued `GraphPatch` writes, revision, viewport/conclusion/checklist writes, undo/redo stacks, and disposal state. It exposes node editing (`update`, `property`, `add`, `copy`, `remove`, `move`), relationships (`connect`, `changeEdge`), evidence (`evidence`, `deleteEvidence`), attachments (`attach`, `changeAttachment`, `readAttachment`), conclusion editing (`conclusion`), checklist editing (`checklist`), history (`history`), viewport/validation (`viewport`, `invalid`), persistence (`flush`, `retry`), and `node`. `apply`, `project`, `reverse`, and `inverse` implement patch projection/history. Exports `Graph` as the return type.
+Per-case editing controller. `createGraph` maintains a working `CaseSnapshot`, feedback Zustand store, queued `GraphPatch` writes, revision, viewport/conclusion/checklist/standalone-IOC writes, undo/redo stacks, and disposal state. It exposes node editing (`update`, `property`, `add`, `copy`, `remove`, `move`), relationships (`connect`, `changeEdge`), evidence (`evidence`, `deleteEvidence`), attachments (`attach`, `changeAttachment`, `readAttachment`), conclusion editing (`conclusion`), checklist editing (`checklist`), history (`history`), viewport/validation (`viewport`, `invalid`), persistence (`flush`, `retry`), and `node`. `apply`, `project`, `reverse`, and `inverse` implement patch projection/history. Exports `Graph` as the return type.
 
 ## Domain layer
 
@@ -126,7 +126,7 @@ Attachment list/dropzone. `Attachments` accepts file selection/drop and calls `g
 
 ### `src/features/Outputs.tsx`
 
-Case output tabs. `Outputs` renders IOC collection, observations, significant events, or attachments using `outputs`; supports search/type filtering and source-node focus. Attachments additionally provide undo/redo, upload/drop, per-node files, legacy evidence references, and graph feedback.
+Case output tabs. `Outputs` renders IOC collection, observations, significant events, or attachments using `outputs`; the IOC collection groups normalized event and standalone sources, validates and saves standalone forms through `Graph`, and supports source-aware search/type filters, edit/delete/copy, feedback, and history. Attachments additionally provide upload/drop, per-node files, legacy evidence references, and graph feedback.
 
 ### `src/features/Conclusion.tsx`
 

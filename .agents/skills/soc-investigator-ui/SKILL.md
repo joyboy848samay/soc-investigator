@@ -10,27 +10,34 @@ the full maps or architecture documents unless the task crosses those areas.
 
 ## Workflow
 
-1. Read the assigned requirements and relevant `UI_MAP.md` / `CODEBASE_MAP.md`
-   sections. Inspect the working implementation you will extend. Treat the
-   BATCH-001 interfaces listed in `batches/BATCH-001-QUALITY-AUDIT.md` as known
-   defects, not examples.
-2. Find an existing working component before adding markup. Reuse `Button`,
-   `IconButton`, `Dialog`, `SearchField`, `Message`, `FloatingWindow`, and
-   feature patterns where they fit. Keep styles scoped; check global selectors.
-3. Follow `UI_STANDARDS.md` and approved task specs. When the UI is substantial
-   or its visual direction is open, also apply the `frontend-design` skill for
-   a brief plan and self-critique. Project architecture, specs and UI standards
-   take precedence.
-4. Route durable changes through existing domain commands, Graph, validation
-   and repository boundaries. Subscribe to the authoritative store with the
-   established state hooks. Await saves, retain drafts on failure, and show
-   validation, saving, conflict and recovery feedback.
-5. Review keyboard/focus behavior, dialog semantics, scroll containment,
-   narrow layouts, long content, and interaction with canvas/panels. Add focused
-   UI assertions for changed behavior when the supported browser runner works.
-6. Inspect the rendered result and correct defects before claiming UI
-   verification. If browser startup is blocked, record the exact command and
-   blocker; source review, tests and builds do not prove rendered behavior.
+1. Understand the approved feature requirements and UI specifications.
+2. Activate `soc-investigator-ui`; inspect only relevant working components,
+   styles, application logic and navigation references.
+3. Consult `frontend-design` for substantial interface design and refinement.
+   Project requirements, architecture and UI standards take precedence.
+4. Design and implement with existing application patterns and UI primitives.
+   Route state changes through Graph/commands, validation and persistence;
+   await saves, retain drafts on failure and show actionable feedback.
+5. Launch the actual website development runtime. Use the native cloud browser
+   or desktop to navigate and interact with the shared application.
+6. Review the rendered interface and representative workflows autonomously.
+   Check keyboard/focus, narrow layouts, long content, overflow and browser
+   errors where available. Add focused UI assertions when a supported runner
+   works. Screenshots alone, source review, tests and builds do not prove
+   interactive behavior.
+7. Correct every discovered defect and repeat the affected interactions and
+   checks. Record failed or unavailable checks accurately.
+8. Deploy the reviewed shared application to GitHub Pages only when the user
+   authorizes public deployment. Keep investigation data local in IndexedDB;
+   publish no data, backend, telemetry or separate frontend.
+9. Treat website review as an acceptance boundary. Await user acceptance before
+   claiming final extension acceptance; extension builds remain regression
+   checks until then.
+
+For cloud UI inspection, the agent's remote browser/desktop is distinct from the
+user's Codex client. Use a user-facing HTTP preview URL or `open_in_codex`
+desktop action only when exposed and confirmed. Record access limits; a cloud
+browser screenshot or remote window alone is not a user-facing preview.
 
 ## Project references
 

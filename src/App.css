@@ -17,6 +17,7 @@
 .reference { background: #efefef; color: #666; border-radius: 20px; padding: 5px 9px; font-size: 11px; max-width: 30% }
 .status { margin-left: auto; color: #686868; font-size: 12px; gap: 7px; white-space: nowrap }
 .status svg { width: 15px; height: 15px }
+.development-badge { flex: none; padding: 4px 8px; border: 1px solid var(--line); border-radius: 99px; color: #555; background: var(--canvas); font-size: 10px; font-weight: 600 }
 .shell { height: calc(100dvh - 67px); padding: 12px; gap: 12px; align-items: stretch }
 .workspace-sidebar, main { border: 1px solid var(--line); background: white; border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden }
 .workspace-sidebar { flex: none; width: 72px; padding: 12px 9px }
@@ -173,6 +174,55 @@ dialog:has(.conclusion-dialog-form) { width: min(720px, 100vw - 40px) }
 .source { padding: 9px 12px; background: var(--canvas); border-radius: 10px; text-align: left; justify-self: start }
 .source strong { font-weight: 600; font-size: 13px }
 .source small { color: #656565; display: block; margin-top: 3px }
+.ioc-overview { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 18px; margin: -7px 0 21px; color: var(--muted); font-size: 12px }
+.ioc-overview strong { color: var(--ink); font-size: 14px }
+.ioc-search-row { align-items: stretch }
+.ioc-type-filter { display: grid; align-content: center; gap: 3px; color: var(--muted); font-size: 11px }
+.ioc-type-filter select { min-width: 130px; height: 44px }
+.ioc-history { display: flex; gap: 7px; align-items: center }
+.ioc-history .button svg { width: 15px; height: 15px }
+.ioc-groups { display: grid; gap: 14px }
+.ioc-group { gap: 0; padding: 0; overflow: hidden }
+.ioc-group-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 17px 19px }
+.ioc-group-head p { margin-bottom: 3px; font-size: 11px; color: var(--muted); text-transform: capitalize }
+.ioc-group-head h2 { margin: 0; max-width: 760px; font-size: 17px; line-height: 1.4; letter-spacing: -.25px; overflow-wrap: anywhere; white-space: pre-wrap }
+.ioc-counts { color: var(--muted); font-size: 11px; text-align: right }
+.ioc-origin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(70px, auto) 34px; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding: 10px 17px }
+.ioc-origin > .source { min-width: 0; max-width: 100%; overflow-wrap: anywhere }
+.ioc-property { color: var(--muted); font-size: 12px; overflow-wrap: anywhere }
+.ioc-standalone-origin { grid-template-columns: minmax(0, 1fr) auto }
+.ioc-standalone-copy { display: grid; gap: 4px; min-width: 0 }
+.ioc-standalone-copy strong { font-size: 12px; font-weight: 600 }
+.ioc-standalone-copy span { color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere }
+.ioc-record-actions { display: flex; align-items: center; gap: 3px }
+.ioc-save-error { margin: -8px 0 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.ioc-operation-status { min-height: 20px; margin-top: 12px }
+.standalone-ioc-form { width: 100%; margin-top: 16px }
+.standalone-ioc-form fieldset { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0 }
+.standalone-ioc-form label { display: grid; gap: 6px; min-width: 0; color: #555; font-size: 12px }
+.standalone-ioc-form input, .standalone-ioc-form select, .standalone-ioc-form textarea { width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid #d5d5d5; border-radius: 9px; color: var(--ink); background: white; font: inherit; font-size: 13px }
+.standalone-ioc-form textarea { min-height: 80px; resize: vertical; line-height: 1.5 }
+.standalone-ioc-form :is(input, select, textarea):focus-visible { outline: 2px solid #555; outline-offset: 1px }
+.standalone-ioc-form input[aria-invalid="true"] { border-color: #923020 }
+.ioc-form-intro { margin: 0 0 1px; font-size: 12px }
+.ioc-form-grid { display: grid; grid-template-columns: minmax(135px, .8fr) minmax(0, 1.5fr); gap: 12px }
+.standalone-ioc-form footer { margin-top: 18px }
+.ioc-form-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; color: #923020 }
+@media (max-width: 575px) {
+  .ioc-history { width: 100% }
+  .ioc-history .button { flex: 1 }
+  .ioc-type-filter { flex: 1 }
+  .ioc-type-filter select { width: 100% }
+  .ioc-origin { grid-template-columns: minmax(0, 1fr) 34px; gap: 7px }
+  .ioc-origin .source { grid-column: 1; grid-row: 1 }
+  .ioc-origin > .icon-button { grid-column: 2; grid-row: 1 }
+  .ioc-property { grid-column: 1 / -1; grid-row: 2 }
+  .ioc-standalone-origin { grid-template-columns: minmax(0, 1fr) }
+  .ioc-standalone-copy, .ioc-record-actions { grid-column: 1 / -1 }
+  .ioc-record-actions { justify-content: flex-end }
+  .ioc-counts { text-align: left }
+  .ioc-form-grid { grid-template-columns: 1fr }
+}
 @container (max-width: 550px) {
   .definitions :is(th, td) { padding: 7px 3px }
   .definitions :is(th, td):last-child { width: 74px }

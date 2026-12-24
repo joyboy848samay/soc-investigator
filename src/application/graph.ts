@@ -82,7 +82,7 @@ export function createGraph(
   repo: InvestigationRepositories,
   initial: CaseSnapshot,
   publish: (data: CaseSnapshot, status: 'saving' | 'saved' | 'failed' | 'draft') => void,
-  enabled: (specialPage?: boolean | 'conclusion' | 'analysis') => boolean = () => true,
+  enabled: (specialPage?: boolean | 'conclusion' | 'analysis' | 'ioc') => boolean = () => true,
 ) {
   const feedback = createStore<Feedback>(() => ({ pending: false, replaying: false, undo: false, redo: false, invalid: [] }))
   const caseId = initial.case.id
@@ -167,7 +167,7 @@ export function createGraph(
   }
 
   function enqueue(patch: GraphPatch, group?: string) {
-    const specialPage = patch.conclusion ? 'conclusion' : patch.documents ? 'analysis' : !!patch.attachments && !patch.nodes
+    const specialPage = patch.conclusion ? 'conclusion' : patch.documents ? 'analysis' : patch.standaloneIndicators ? 'ioc' : !!patch.attachments && !patch.nodes
     if (disposed || !enabled(specialPage) || queue[0]?.history || feedback.getState().error) return false
     const last = queue.at(-1)
     // Only adjacent typing edits on the same node may share a history entry.
@@ -228,7 +228,7 @@ export function createGraph(
     const now = Date.now()
     const before = original ? (working.case.standaloneIndicators ?? []).find(value => value.id === original.id) : undefined
     requireValid(!original || before?.revision === original.revision, 'Standalone indicator changed elsewhere')
-    const after: StandaloneIndicator = { ...item, id: before?.id ?? item.id ?? crypto.randomUUID(), caseId, createdAt: before?.createdAt ?? item.createdAt ?? now, updatedAt: now, revision: before ? before.revision + 1 : item.revision ?? 0 }
+    const after: StandaloneIndicator = { ...item, id: before?.id ?? (item.id || crypto.randomUUID()), caseId, createdAt: before?.createdAt ?? item.createdAt ?? now, updatedAt: now, revision: before ? before.revision + 1 : item.revision ?? 0 }
     validateStandaloneIndicator(after)
     const current = working.case.standaloneIndicators ?? []
     return enqueue({ standaloneIndicators: { before: current, after: before ? current.map(value => value.id === after.id ? after : value) : [...current, after] } })
