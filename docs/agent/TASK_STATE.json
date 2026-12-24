@@ -1471,8 +1471,8 @@
           "id": "R001",
           "text": "Implement the approved MITRE editor integration behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-10.",
           "status": "passed",
-          "implementation": "Added /mitre insertion to Analysis and Rough Work with searchable selectable mappings, tactic-aware rows, preview and Text, Inline and Table output formats.",
-          "verification": "94 Vitest tests passed; npm run lint passed; npm run build passed."
+          "implementation": "MITRE insertion groups by tactic+technique, shows distinct source-event count, searches source event names, and emits deduplicated or per-event editable snapshots according to source option.",
+          "verification": "Full suite: lint, 100 Vitest tests, TypeScript/production and development builds, npm audit (0 vulnerabilities), diff check passed; native Chromium confirmed slash menu, controls, preview change, text insertion, undo, and synthetic data cleanup. Playwright remains sandbox-blocked."
         }
       ],
       "dependencies": [
@@ -1523,7 +1523,8 @@
       "review": {
         "ready_for_acceptance": false,
         "unresolved_defects": []
-      }
+      },
+      "correction_attempts": 1
     },
     {
       "id": "B001-11",
@@ -1602,10 +1603,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-09",
-    "stage": "MITRE visualization reviewed and engineering verified",
-    "baseline": "e98c9f954e8f8d8dd532ed606d36fc48c5965174",
-    "next_action": "Commit and publish B001-09; admit B001-10 insertion correction.",
+    "task_id": "B001-10",
+    "stage": "Grouped MITRE insertion corrected and engineering verified",
+    "baseline": "78b5fcf3ed86663ad1fd3bab206dd4a65ff29e3f",
+    "next_action": "Commit and publish B001-10; inspect batch admission and unresolved audit items.",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1619,8 +1620,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "e98c9f954e8f8d8dd532ed606d36fc48c5965174",
-    "tracked_diff_sha256": "a68d06960eda859ff6e3efbc6a11afd9764d3e902562e4b709ef640bc59e2d52",
+    "checkpoint_head": "78b5fcf3ed86663ad1fd3bab206dd4a65ff29e3f",
+    "tracked_diff_sha256": "7f0ac73acc9aa899ccef6e8a1a0a10df25f92eb117d2093fab3faf2d4514f2c1",
     "completed_requirements": [
       "R001"
     ],
@@ -1638,7 +1639,7 @@
       "Keep standalone indicators in case-scoped Graph persistence and history",
       "Group event and standalone sources while preserving source records"
     ],
-    "updated_at": "2026-12-24T20:40:27Z"
+    "updated_at": "2026-12-24T20:47:03Z"
   },
   "history": [
     {

@@ -295,8 +295,11 @@ The shared panel reports distinct mapped tactics, techniques and events, groups
 persisted mappings by tactic and technique, and exposes source-event focus links
 from expandable technique rows. Its empty state explains how analysts add a
 mapping. `/mitre` in Analysis and
-Rough Work offers searchable selectable mappings with Text, Inline and Table
-outputs. Both surfaces derive from actual analyst mappings only.
+Rough Work offers searchable, tactic-filtered selectable mappings with Text,
+Inline and Table outputs. Rows group each technique within a tactic and show its
+distinct mapped-event count. Output without source events deduplicates each
+tactic+technique; output with source events includes one row per associated
+event. Both surfaces derive from actual analyst mappings only.
 
 ### BATCH-001-11 — combined verification
 

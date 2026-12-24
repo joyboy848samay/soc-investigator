@@ -890,3 +890,26 @@ afterward and the empty state returned. Full engineering verification passed:
 lint, 99 Vitest tests, TypeScript/production build, development build, `npm
 audit` (0 vulnerabilities), and diff check. Website and extension Playwright
 remain blocked by the existing Chromium SUID sandbox.
+
+
+### Stable release correction — B001-10 MITRE insertion
+
+Audit found that `/mitre` displayed `1 mapped event` for each individual mapping
+record, so it did not meet the approved count behavior when one tactic/technique
+was mapped to several events. The insertion index now groups by tactic ID and
+technique ID, deduplicates source event IDs, and searches across the group
+context. Text/Inline/Table snapshots emit one tactic+technique row when source
+events are off and one row per associated event when enabled. Tactic-specific
+mappings stay separate. Added focused regression coverage for multi-event
+grouping, same-technique/different-tactic preservation, event search and output
+row shape.
+
+Native Chromium review in the running Vite app confirmed partial `/mitre` menu
+discovery and keyboard opening; visible tactic filter, select/clear, count,
+optional source control, output selectors and preview; source-off changed the
+preview; Text inserted `T1566 · Phishing · Initial Access` into Analysis. Native
+BlockNote undo removed that synthetic snapshot and the temporary test mapping
+was deleted afterward. Lint, focused insertion tests (9), and TypeScript passed
+after correction. Full app verification and scoped checkpoint remain the next
+step. Website/extension Playwright remain blocked by the documented Chromium
+SUID sandbox.

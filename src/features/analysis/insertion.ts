@@ -34,7 +34,9 @@ export interface InsertionQuery {
 }
 export interface InsertionTimeline { id: string; name: string; timestamp: string; eventType: string; occurrenceCount: number | null; significant: boolean }
 export interface InsertionIOC { id: string; value: string; dataType: string; source: string; sourceKind: 'event' | 'standalone' }
-export interface InsertionMitre { id: string; techniqueId: string; techniqueName: string; tactic: string; event: string; eventId: string }
+export interface InsertionMitreEvent { id: string; title: string }
+export interface InsertionMitre { id: string; tacticId: string; techniqueId: string; techniqueName: string; tactic: string; events: InsertionMitreEvent[] }
+export interface InsertionMitreOutputRow { techniqueId: string; techniqueName: string; tactic: string; event?: string }
 export const insertionSlashCommands = [
   { command: 'event', label: 'Insert event snapshot', detail: 'Search event fields and insert an editable snapshot.' },
   { command: 'query', label: 'Insert query', detail: 'Choose an investigation query or saved library query.' },
@@ -50,8 +52,29 @@ export function filterInsertionSlashCommands(query: string) {
   const lower = query.trim().toLowerCase()
   return insertionSlashCommands.filter(item => `${item.command} ${item.label} ${item.detail}`.toLowerCase().includes(lower))
 }
-export function buildInsertionMitre(mappings: MitreMapping[], nodes: InvestigationNode[]): InsertionMitre[] { const names = new Map(nodes.map(node => [node.id, node.title])); return mappings.map(item => ({ id: item.id, techniqueId: item.techniqueId, techniqueName: item.techniqueName, tactic: item.tacticName, event: names.get(item.eventId) ?? 'Event', eventId: item.eventId })) }
-export function filterInsertionMitre(items: InsertionMitre[], query: string) { const lower = query.toLowerCase(); return items.filter(item => `${item.techniqueId} ${item.techniqueName} ${item.tactic} ${item.event}`.toLowerCase().includes(lower)) }
+export function buildInsertionMitre(mappings: MitreMapping[], nodes: InvestigationNode[]): InsertionMitre[] {
+  const names = new Map(nodes.map(node => [node.id, node.title]))
+  const groups = new Map<string, InsertionMitre>()
+  for (const mapping of mappings) {
+    const id = `${mapping.tacticId}:${mapping.techniqueId}`
+    const group = groups.get(id) ?? { id, tacticId: mapping.tacticId, techniqueId: mapping.techniqueId, techniqueName: mapping.techniqueName, tactic: mapping.tacticName, events: [] }
+    if (!group.events.some(event => event.id === mapping.eventId)) group.events.push({ id: mapping.eventId, title: names.get(mapping.eventId) ?? 'Event' })
+    groups.set(id, group)
+  }
+  return [...groups.values()]
+}
+export function filterInsertionMitre(items: InsertionMitre[], query: string) {
+  const lower = query.trim().toLowerCase()
+  return items.filter(item => `${item.techniqueId} ${item.techniqueName} ${item.tactic} ${item.events.map(event => event.title).join(' ')}`.toLowerCase().includes(lower))
+}
+export function insertionMitreOutputRows(items: InsertionMitre[], includeSource: boolean): InsertionMitreOutputRow[] {
+  const rows: InsertionMitreOutputRow[] = []
+  for (const item of items) {
+    if (includeSource) for (const event of item.events) rows.push({ techniqueId: item.techniqueId, techniqueName: item.techniqueName, tactic: item.tactic, event: event.title })
+    else rows.push({ techniqueId: item.techniqueId, techniqueName: item.techniqueName, tactic: item.tactic })
+  }
+  return rows
+}
 export function buildInsertionIOCs(nodes: InvestigationNode[], standalone: StandaloneIndicator[] = []): InsertionIOC[] {
   const eventValues = nodes.flatMap(node => node.properties.filter(property => property.ioc && typeof property.value === 'string' && property.value.trim()).map(property => ({ id: `${node.id}:${property.id}`, value: String(property.value), dataType: property.dataType, source: node.title, sourceKind: 'event' as const })))
   return [...eventValues, ...standalone.map(item => ({ id: item.id, value: item.value, dataType: item.dataType, source: item.source || 'Standalone', sourceKind: 'standalone' as const }))]

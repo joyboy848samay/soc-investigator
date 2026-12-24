@@ -433,7 +433,8 @@ within its bounded region and uses the bundled offline catalogue.
 The shared panel's MITRE tab shows distinct tactic, technique and event counts,
 groups techniques under tactic headings, and expands each technique to expose
 source-event focus links. It has an explicit empty state. In either document editor, typing `/mitre`
-opens **Insert MITRE ATT&amp;CK mappings** with search, selection, output format,
-preview and Cancel/Insert controls.
+opens **Insert MITRE ATT&amp;CK mappings** with search, tactic filter, grouped
+technique rows and mapped-event counts, Select all visible/Clear, optional source
+events, output format, preview and Insert controls.
 
 Approved cloud batches use existing state/workflow/commit helpers. Website verification uses playwright.website.config.ts and website-tests; extension tests remain separate. Cloud telemetry is optional and stale measurements are advisory only. See SYSTEM.md for sequential execution, delegated UI design, recovery and acceptance policy.

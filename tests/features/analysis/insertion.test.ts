@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildInsertionEvents, buildInsertionIOCs, buildInsertionQueries, buildInsertionTimeline, filterInsertionEvents, filterInsertionIOCs, filterInsertionProperties, filterInsertionQueries, filterInsertionTimeline, filterInsertionSlashCommands, parseInsertionSlash, rankValueSuggestions } from '../../../src/features/analysis/insertion'
-import type { InvestigationNode, QueryLibraryRecord, StandaloneIndicator } from '../../../src/domain/model'
+import { buildInsertionEvents, buildInsertionIOCs, buildInsertionMitre, buildInsertionQueries, buildInsertionTimeline, filterInsertionEvents, filterInsertionIOCs, filterInsertionMitre, filterInsertionProperties, filterInsertionQueries, filterInsertionTimeline, filterInsertionSlashCommands, insertionMitreOutputRows, parseInsertionSlash, rankValueSuggestions } from '../../../src/features/analysis/insertion'
+import type { InvestigationNode, MitreMapping, QueryLibraryRecord, StandaloneIndicator } from '../../../src/domain/model'
 
 const nodes: InvestigationNode[] = [
   {
@@ -74,6 +74,24 @@ describe('investigation insertion index', () => {
     expect(timeline[1]).toMatchObject({ name: 'Windows logon', timestamp: 'Unknown' })
     expect(filterInsertionTimeline(timeline, 'process')).toHaveLength(1)
     expect(filterInsertionTimeline(timeline, '', true)).toHaveLength(0)
+  })
+
+  it('groups mappings by tactic and technique and preserves distinct source events', () => {
+    const mappings: MitreMapping[] = [
+      { id: 'map-1', caseId: 'case-a', eventId: 'one', tacticId: 'TA0001', tacticName: 'Initial Access', techniqueId: 'T1566', techniqueName: 'Phishing', subtechnique: false, revision: 1, createdAt: 1, updatedAt: 1 },
+      { id: 'map-2', caseId: 'case-a', eventId: 'two', tacticId: 'TA0001', tacticName: 'Initial Access', techniqueId: 'T1566', techniqueName: 'Phishing', subtechnique: false, revision: 1, createdAt: 2, updatedAt: 2 },
+      { id: 'map-3', caseId: 'case-a', eventId: 'two', tacticId: 'TA0002', tacticName: 'Execution', techniqueId: 'T1566', techniqueName: 'Phishing', subtechnique: false, revision: 1, createdAt: 3, updatedAt: 3 },
+    ]
+    const items = buildInsertionMitre(mappings, nodes)
+    expect(items).toHaveLength(2)
+    expect(items[0]).toMatchObject({ tactic: 'Initial Access', techniqueId: 'T1566', events: [{ id: 'one', title: 'Windows logon' }, { id: 'two', title: 'Process start' }] })
+    expect(filterInsertionMitre(items, 'Process start')).toHaveLength(2)
+    expect(insertionMitreOutputRows(items, false)).toHaveLength(2)
+    expect(insertionMitreOutputRows(items, true)).toEqual([
+      { techniqueId: 'T1566', techniqueName: 'Phishing', tactic: 'Initial Access', event: 'Windows logon' },
+      { techniqueId: 'T1566', techniqueName: 'Phishing', tactic: 'Initial Access', event: 'Process start' },
+      { techniqueId: 'T1566', techniqueName: 'Phishing', tactic: 'Execution', event: 'Process start' },
+    ])
   })
 
   it('combines event-marked and standalone indicators without losing source context', () => {
