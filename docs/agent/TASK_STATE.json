@@ -1036,8 +1036,8 @@
           "id": "R001",
           "text": "Implement the approved IOC editor integration behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-03.",
           "status": "passed",
-          "implementation": "BlockNote /ioc dialog combines event-marked and standalone indicators with preserved selection, filtering, source context and Text/Key-value/Table snapshots.",
-          "verification": "npm run check: 15 files, 92 tests, TypeScript and Vite build passed."
+          "implementation": "IOC insertion index now preserves event versus standalone source identity. /ioc adds All/From events/Standalone filters, selection persistence across filters, visible counts, optional source output and a literal preview; the dialog scrolls internally within a bounded height.",
+          "verification": "Native cloud Chromium opened /ioc in the actual Vite app; switching a selected standalone record to its filter preserved selection (1 selected · 1 shown), and long values wrapped. npm run lint; npx tsc -b --pretty false; focused insertion tests 8/8 passed. Playwright remains blocked by Chromium SUID sandbox."
         }
       ],
       "dependencies": [
@@ -1088,7 +1088,8 @@
       "review": {
         "ready_for_acceptance": false,
         "unresolved_defects": []
-      }
+      },
+      "correction_attempts": 1
     },
     {
       "id": "B001-04",
@@ -1598,10 +1599,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-01",
-    "stage": "Slash command discovery corrected and verified",
-    "baseline": "f6d7354c3d3549c40b3b8241b449d6ad37127ca8",
-    "next_action": "Commit and publish B001-01 correction, then admit the next release correction.",
+    "task_id": "B001-03",
+    "stage": "IOC insertion review and correction verified",
+    "baseline": "e1e7640b3d19da74b73395a84556d703c4471cc7",
+    "next_action": "Commit and publish B001-03 correction, then assess the next confirmed release defect.",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1615,8 +1616,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "f6d7354c3d3549c40b3b8241b449d6ad37127ca8",
-    "tracked_diff_sha256": "1e0e44c3ecfb2d30188dc22caf61d25bd597efc3e684b9dab960139386506b8d",
+    "checkpoint_head": "e1e7640b3d19da74b73395a84556d703c4471cc7",
+    "tracked_diff_sha256": "877f57c4ae4f0d9dbf2190a4fe21b1046124f176a5b6448df03b511e698c4a4e",
     "completed_requirements": [
       "R001"
     ],
@@ -1634,7 +1635,7 @@
       "Keep standalone indicators in case-scoped Graph persistence and history",
       "Group event and standalone sources while preserving source records"
     ],
-    "updated_at": "2026-12-24T20:13:52Z"
+    "updated_at": "2026-12-24T20:19:37Z"
   },
   "history": [
     {

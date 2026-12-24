@@ -82,6 +82,9 @@ describe('investigation insertion index', () => {
     const standalone: StandaloneIndicator = { id: 'ioc-1', caseId: 'case-a', dataType: 'hash', value: 'A'.repeat(64), description: 'watch', source: 'analyst', createdAt: 0, updatedAt: 0, revision: 0 }
     const items = buildInsertionIOCs(marked, [standalone])
     expect(items).toHaveLength(2)
-    expect(filterInsertionIOCs(items, 'analyst')[0]).toMatchObject({ id: 'ioc-1', source: 'analyst' })
+    expect(items.map(item => item.sourceKind)).toEqual(['event', 'standalone'])
+    expect(items.filter(item => item.sourceKind === 'event')).toHaveLength(1)
+    expect(items.filter(item => item.sourceKind === 'standalone')).toHaveLength(1)
+    expect(filterInsertionIOCs(items, 'analyst')[0]).toMatchObject({ id: 'ioc-1', source: 'analyst', sourceKind: 'standalone' })
   })
 })

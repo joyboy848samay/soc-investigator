@@ -349,3 +349,16 @@ Approved cloud batches use existing state/workflow/commit helpers. Website verif
   snapshot and Enter opened the existing event picker; lint, TypeScript, 97
   unit tests and production build passed. Automated Playwright remains blocked
   by the Chromium SUID sandbox configuration.
+
+## BATCH-001 quality correction — IOC insertion
+
+- **Decision:** Preserve separate event and standalone source identities in the
+  insertion index and expose explicit source filters. Keep selection IDs
+  stable across filtering, and preview literal output before insertion.
+- **Output:** Optional source context is available for Text/Key-value/Table;
+  text output remains a comma-separated editable snapshot. Bound the popover
+  with internal scrolling so its insert action stays reachable.
+- **Verification:** Native cloud UI showed mixed event and standalone rows,
+  retained a selected standalone item after switching to its source filter,
+  and wrapped a long value without horizontal overflow. Lint, TypeScript and
+  focused insertion tests passed; Playwright remains sandbox-blocked.

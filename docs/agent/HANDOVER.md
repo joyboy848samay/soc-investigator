@@ -813,3 +813,27 @@ to the environment's allowed deployment branches. The public URL currently
 returns 404, so deployment and user-facing live preview remain unverified.
 Rerun the existing workflow and verify the deployed site after that branch
 policy change.
+
+### Stable release correction — B001-03 IOC insertion
+
+The audit found that the existing `/ioc` picker combined source rows but did
+not offer the approved All/From events/Standalone filters, selection status
+could not show the filtered set, and there was no preview before insertion.
+`insertion.ts` now labels records with event/standalone source identity.
+`BlockNoteEditor.tsx` adds source filters, visible counts, persistent selection
+across filters, optional source context and a literal output preview for Text,
+Key-value and Table modes. The popover has bounded internal scrolling so the
+Insert action remains reachable. The source rows remain distinct even when
+indicator values match.
+
+Native cloud browser interaction opened `/ioc` in the actual Vite application.
+The mixed list showed the event-derived IOC and a standalone value; selecting
+the standalone item then choosing its filter retained the selection and showed
+`1 selected · 1 shown`. A long value wrapped within the row and preview, and
+internal scrolling exposed the Insert action. This verifies those observed UI
+paths, not full edit/history/persistence acceptance.
+
+Lint, TypeScript and focused insertion tests (8) passed. Playwright was not
+rerun because its Chromium SUID sandbox limitation is already confirmed. The
+quality audit remains preserved; no claim is made that the unrun website or
+extension suites passed.
