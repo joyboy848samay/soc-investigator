@@ -1605,10 +1605,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-05",
-    "stage": "Verifying native image block behavior and storage lifecycle",
-    "baseline": "8b5828ffb04981b394d8e9be792da5c5d7d411ce",
-    "next_action": "Exercise local image selection, caption/resize/remove, reload and backup; add durable lifecycle regression.",
+    "task_id": "B001-11",
+    "stage": "Combined BATCH-001 verification complete; awaiting allowed work-branch Pages deployment",
+    "baseline": "e3d0a6e8a09f8b65995477ee8cd19e1ce533b79e",
+    "next_action": "After the user adds work to the github-pages environment allow-list, rerun Deploy development preview and verify the deployed site; otherwise hand over the engineering-verified batch for manual acceptance.",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1622,8 +1622,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "8b5828ffb04981b394d8e9be792da5c5d7d411ce",
-    "tracked_diff_sha256": "8fc52f6ba5dfbc51fc453165575f90bd492843f8f739452359d1256b658db5c4",
+    "checkpoint_head": "e3d0a6e8a09f8b65995477ee8cd19e1ce533b79e",
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "completed_requirements": [
       "R001"
     ],
@@ -1641,7 +1641,7 @@
       "Keep standalone indicators in case-scoped Graph persistence and history",
       "Group event and standalone sources while preserving source records"
     ],
-    "updated_at": "2026-12-24T20:56:28Z"
+    "updated_at": "2026-12-24T21:04:24Z"
   },
   "history": [
     {
