@@ -1036,7 +1036,9 @@ in the task state. The website Playwright command stopped before launch because
 Vite's command lock still named owner PID 26121; it did not reach Chromium. The
 separately established Chromium SUID sandbox block remains unresolved, so no
 Playwright pass is claimed. Builds emitted the existing large-chunk and React
-directive warnings. No product data or main branch was changed.
+directive warnings. The native check typed `/q/query` into the shared synthetic
+case's Analysis document; that test text may remain there and was not cleared.
+The `main` branch was not changed.
 
 GitHub Pages workflow run `51680504464` completed successfully for commit
 `5fa6dd26c5e0a5186516e83780f3180728a33e7d`; its build, Pages configuration,
