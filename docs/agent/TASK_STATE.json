@@ -1161,8 +1161,8 @@
           "id": "R001",
           "text": "Implement the approved image behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-05.",
           "status": "passed",
-          "implementation": "BlockNote image block enabled with Graph.attach upload, durable attachment references and repository resolver; document validation accepts image blocks.",
-          "verification": "npm run check: 15 files, 90 tests, TypeScript and Vite build passed."
+          "implementation": "Native BlockNote image blocks use Graph.attach for case-owned local bytes and durable attachment:<id> document URLs; existing resolver reads through the case-scoped repository. Added graph lifecycle regression for saved document reference and bytes, backup restore, and case isolation.",
+          "verification": "Focused graph suite: 17 tests passed. Full verification: lint passed; 15 test files / 101 tests passed; TypeScript and production build passed; npm audit found 0 vulnerabilities; Pages-base development build passed. Native UI showed /image and upload popover, but file chooser interaction failed when desktop accessibility became unavailable; upload, rendered image, caption, resize, remove and reload UI checks remain unverified."
         }
       ],
       "dependencies": [],
@@ -1206,7 +1206,8 @@
       "review": {
         "ready_for_acceptance": false,
         "unresolved_defects": []
-      }
+      },
+      "correction_attempts": 1
     },
     {
       "id": "B001-06",
@@ -1538,8 +1539,8 @@
           "id": "R001",
           "text": "Run the approved combined integration verification in BATCH-001-REQUIREMENTS.md §B001-11.",
           "status": "passed",
-          "implementation": "Ran combined Query, IOC, timeline, image, missing telemetry, graph, shared panel, MITRE mapping, backup and history verification through the existing suite and builds.",
-          "verification": "94 Vitest tests passed; npm run lint passed; npm run build passed; npm run build:dev passed. Website Playwright attempted and blocked before browser startup by existing Vite command lock; extension sandbox blocker remains known."
+          "implementation": "Re-ran combined BATCH-001 verification after B001-05 image attachment lifecycle regression. Existing shared application tests and builds cover Query, IOC, timeline, images, telemetry, graph, panels, MITRE, backup and history.",
+          "verification": "npm run lint passed; npm test passed (15 files / 101 tests); npx tsc -b --pretty false passed; npm run build passed; npm audit reported 0 vulnerabilities; npm run build:dev -- --base=/soc-investigator/ passed. Playwright website/extension remain blocked by known Chromium SUID sandbox and were not claimed. Native image upload UI remains unverified because the desktop accessibility provider failed at file chooser."
         }
       ],
       "dependencies": [
@@ -1604,10 +1605,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-04",
-    "stage": "Optional count and chronological preview correction fully verified",
-    "baseline": "5341c5d7f6dee2e8171079343458a10b80d96958",
-    "next_action": "Commit and publish B001-04, then review B001-05 native image behavior and test coverage.",
+    "task_id": "B001-05",
+    "stage": "Verifying native image block behavior and storage lifecycle",
+    "baseline": "8b5828ffb04981b394d8e9be792da5c5d7d411ce",
+    "next_action": "Exercise local image selection, caption/resize/remove, reload and backup; add durable lifecycle regression.",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1621,8 +1622,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "5341c5d7f6dee2e8171079343458a10b80d96958",
-    "tracked_diff_sha256": "64c6b00a3a5f854191c9c2ad4d242cc6b378729afdfb9d41ef6fa204b525e928",
+    "checkpoint_head": "8b5828ffb04981b394d8e9be792da5c5d7d411ce",
+    "tracked_diff_sha256": "8fc52f6ba5dfbc51fc453165575f90bd492843f8f739452359d1256b658db5c4",
     "completed_requirements": [
       "R001"
     ],
@@ -1640,7 +1641,7 @@
       "Keep standalone indicators in case-scoped Graph persistence and history",
       "Group event and standalone sources while preserving source records"
     ],
-    "updated_at": "2026-12-24T20:54:35Z"
+    "updated_at": "2026-12-24T20:56:28Z"
   },
   "history": [
     {

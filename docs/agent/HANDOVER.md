@@ -925,3 +925,33 @@ Occurrences column and count text. Regression coverage now verifies chronologica
 row ordering, explicit `Unknown`, count inclusion, and omission. Native Chromium
 review showed the preview, count toggle and format controls; toggling counts
 removed the `×1` suffix, and Escape closed the dialog without inserting.
+
+### Stable release verification — B001-05 image lifecycle and Pages policy
+
+Added a graph-level lifecycle regression for native BlockNote image references:
+case-owned attachment bytes and the `attachment:<id>` document URL survive the
+save/backup-restore path, and another case cannot read those bytes. The focused
+graph suite passed (17 tests). The test does not exercise image rendering or
+the browser upload path. Native Chromium showed BlockNote's `/image` item and
+upload popover, but the file chooser interaction failed when the desktop
+accessibility provider became unavailable; no successful upload, caption,
+resize, remove or reload UI result is claimed. The editor's source path remains
+the existing Graph attachment API and attachment resolver. This is a runtime
+verification limitation, not evidence that image upload is broken.
+
+The manual `Deploy development preview` run `51665951555` was re-run against
+`work` at `8b5828ffb04981b394d8e9be792da5c5d7d411ce` and failed before any job
+steps. The authoritative `github-pages` environment branch policy still
+listed only `main` (`gh api .../deployment-branch-policies`); the workflow log
+endpoint returned Forbidden, so no finer failure text is available. The
+repository's Pages source is GitHub Actions and the site is enabled, but `work`
+is not currently permitted to deploy. The user indicated they would add `work`
+to the allow-list; no deployment or live website verification is claimed until
+the policy actually includes it and a successful run is observed. Previous
+work-branch workflow failures have the same environment-policy blocker.
+
+Combined lint, complete unit suite (15 files / 101 tests), TypeScript and
+production build, dependency audit (0 vulnerabilities), and development build
+with `/soc-investigator/` base all passed. Automated website and extension
+Playwright testing remain explicitly blocked by the known Chromium SUID
+sandbox configuration; they were not run or represented as passing here.

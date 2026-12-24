@@ -5,7 +5,7 @@ import type { InvestigationRepositories } from '../../src/application/ports'
 import { withInvestigationPersistence } from '../../src/persistence/repositories'
 import type { WorkspaceLockManager } from '../../src/platform/workspaceLock'
 import { parseValue, suggestions } from '../../src/features/canvas/fields'
-import type { PropertyInstance } from '../../src/domain/model'
+import type { InvestigationDocuments, PropertyInstance } from '../../src/domain/model'
 
 const locks: WorkspaceLockManager = {
   async request<T>(name: string, _: LockOptions, callback: LockGrantedCallback<T>): Promise<Awaited<T>> {
@@ -175,6 +175,29 @@ it('persists independent analysis documents without adding them to graph undo hi
     graph.documents(roughWork)
     expect((await flush()).documents).toEqual(roughWork)
     expect(() => graph.documents({ analysis: [{ type: 'image', props: { url: 'attachment:image-1' } }], roughWork: [] })).not.toThrow()
+  }))
+
+it('keeps native image block references and local image bytes through reload and backup restore', () =>
+  investigation(async ({ graph, repo, id, flush }) => {
+    const image = new File(['synthetic PNG bytes'], 'evidence.png', { type: 'image/png' })
+    const attachmentId = graph.attach(null, image, true)
+    expect(typeof attachmentId).toBe('string')
+    const documents: InvestigationDocuments = { analysis: [{ type: 'image', props: { url: `attachment:${attachmentId}`, caption: 'Synthetic evidence' } }], roughWork: [] }
+    graph.documents(documents)
+    const saved = await flush()
+    expect(saved.documents).toEqual(documents)
+    expect(await (await repo.readAttachment(id, attachmentId as string)).text()).toBe('synthetic PNG bytes')
+
+    const backup = await repo.exportBackup()
+    graph.documents({ analysis: [], roughWork: [] })
+    await flush()
+    await repo.restoreBackup(backup)
+    const restored = await repo.cases.load(id)
+    expect(restored?.documents).toEqual(documents)
+    expect(await (await repo.readAttachment(id, attachmentId as string)).text()).toBe('synthetic PNG bytes')
+
+    const other = await repo.cases.create({ name: 'Other synthetic investigation' })
+    await expect(repo.readAttachment(other.id, attachmentId as string)).rejects.toThrow()
   }))
 
 it('creates and links shared evidence atomically, retaining unlinked references until deletion', () =>
