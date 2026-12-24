@@ -1606,12 +1606,12 @@
   ],
   "active": {
     "task_id": "B001-11",
-    "stage": "B001-05 image upload correction committed and combined verification passed",
-    "baseline": "3c1c8d4",
-    "next_action": "Publish the verified correction to origin/work, run GitHub Pages deployment, inspect live site access, then hand off for manual acceptance.",
+    "stage": "All BATCH-001 tasks engineering verified; correction pushed and Pages deployment succeeded",
+    "baseline": "5a4e231",
+    "next_action": "Await authorization to allow the exact Pages hostname in Cloud egress, then inspect the live URL; otherwise deliver the deployed URL and local verification for user acceptance.",
     "blockers": [
-      "Automated website and extension Playwright cannot launch under the current Chromium SUID sandbox configuration.",
-      "Public GitHub Pages hostname is blocked by this cloud environment network policy unless access is approved."
+      "Cloud environment egress excludes joyboy848samay.github.io; exact-host allow-list approval is pending.",
+      "Automated website and extension Playwright remain blocked by Chromium SUID sandbox configuration."
     ],
     "correction_attempts": 0,
     "verification": {
@@ -1625,18 +1625,15 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "3c1c8d4c864200c9207b81bbd41c2c7724066113",
-    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "checkpoint_head": "5a4e231fcd86530e357c74186e089ab8ba5cabd1",
+    "tracked_diff_sha256": "3f65ef5149ee439d1b3b66108ee3ffbfa3b8b79a34b382ee14a0bece19003e53",
     "completed_requirements": [
       "R001"
     ],
     "pending_requirements": [],
     "modified_files": [
-      "docs/agent/CODEBASE_MAP.md",
-      "docs/agent/FEATURE_MAP.md",
       "docs/agent/HANDOVER.md",
-      "docs/agent/TASK_STATE.json",
-      "docs/agent/UI_MAP.md"
+      "docs/agent/TASK_STATE.json"
     ],
     "latest_usage": {
       "session_id": null,
@@ -1646,10 +1643,10 @@
       ]
     },
     "decisions": [
-      "Analysis-gated upload and JSON-safe document normalization are verified in local runtime.",
-      "Final extension acceptance and user acceptance remain pending."
+      "GitHub Pages deployment succeeded at 5a4e231; live public reachability is constrained by enforced Cloud egress.",
+      "User acceptance and final extension acceptance are still pending."
     ],
-    "updated_at": "2026-12-24T21:39:12Z"
+    "updated_at": "2026-12-24T21:41:46Z"
   },
   "history": [
     {

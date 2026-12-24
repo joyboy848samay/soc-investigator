@@ -985,3 +985,22 @@ and React module-directive build warnings remain. Automated website and
 extension Playwright remain blocked by the known Chromium SUID sandbox setup;
 no pass is claimed. Task records are reopened for this scoped correction and
 combined verification. Final manual acceptance remains pending.
+
+### Stable release preview — BATCH-001 verification checkpoint
+
+Pushed commits `3c1c8d4` (B001-05 upload/persistence correction) and
+`5a4e231` (verification state) to `work`. The actual remote branch reference
+and refreshed `origin/work` both resolve to `5a4e231fcd86530e357c74186e089ab8ba5cabd1`; `main` remains at
+`f4384ce3f5603376c5b9b8f787d8ede4f17ef110`. GitHub Pages environment policy
+now lists both `main` and `work`. Workflow run `51671654349` completed
+successfully for `5a4e231`; the build, Pages configuration, artifact upload and
+publish steps all passed. Pages metadata identifies the public site as
+`https://joyboy848samay.github.io/soc-investigator/`.
+
+The current Cloud runtime has enforced restricted egress and its effective
+allow-list excludes `joyboy848samay.github.io`. A public-site request from this
+runtime is therefore unavailable; this does not negate the successful Pages
+deployment. Native Chromium verified the same local website build and the
+corrected image workflow, including persistence after reload. Automated
+Playwright is still blocked by the separate Chromium SUID sandbox limitation.
+Manual user acceptance remains pending.
