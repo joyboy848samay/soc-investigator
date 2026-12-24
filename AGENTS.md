@@ -7,7 +7,7 @@ SOC Investigator is a local-first, analyst-controlled SOC investigation workspac
 1. Check `git status --short` and the current commit. Preserve unrelated user changes.
 2. Read the relevant sections of [docs/agent/SYSTEM.md](docs/agent/SYSTEM.md).
 3. Use [CODEBASE_MAP.md](docs/agent/CODEBASE_MAP.md), [FEATURE_MAP.md](docs/agent/FEATURE_MAP.md), [UI_MAP.md](docs/agent/UI_MAP.md), and [HANDOVER.md](docs/agent/HANDOVER.md) to navigate; read only relevant source and authority docs.
-4. For UI work, read [UI_STANDARDS.md](docs/agent/UI_STANDARDS.md). For significant choices, consult [DECISIONS.md](docs/agent/DECISIONS.md).
+4. For UI-related work, activate `.agents/skills/soc-investigator-ui/SKILL.md` and read only its relevant references. Consult `.agents/skills/frontend-design/SKILL.md` when the UI is substantial or visual direction is open; do not load it for routine non-UI tasks. For significant choices, consult [DECISIONS.md](docs/agent/DECISIONS.md).
 
 ## Authority and scope
 

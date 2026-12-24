@@ -110,6 +110,9 @@ When design authority is delegated in the approved task, implement and refine UI
 independently within requirements and these standards. Separate prototypes are
 optional. Inspect rendered changes, interact with them, correct defects and verify
 the result. Request design approval only where the approved task reserves it.
+For UI tasks, activate `.agents/skills/soc-investigator-ui/SKILL.md`. Consult
+`.agents/skills/frontend-design/SKILL.md` only for substantial UI or open visual
+direction; project requirements and UI standards take precedence.
 
 Local session telemetry is optional. Unknown, missing or stale observations are
 recorded as unavailable and never block cloud development. Use native context

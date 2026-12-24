@@ -679,3 +679,29 @@ blocked before browser startup by the Vite command lock (an existing defunct
 process held port 5174); no sandbox workaround was attempted. Native/manual
 acceptance remains pending, and the known extension Chromium sandbox blocker is
 unchanged.
+
+### UI engineering skills
+
+Added `.agents/skills/soc-investigator-ui/SKILL.md` and recorded the existing
+Anthropic `frontend-design` skill provenance in `docs/agent/UI_SKILLS.md`. The
+upstream skill files match revision `719bc4d770751e89b8937629f83a2f87bcdef070`
+and include their license. UI activation is documented in `AGENTS.md` and
+`SYSTEM.md`; see the skill record for discovery verification and limits.
+
+### Development incident — BATCH-001 manual acceptance defects
+
+Manual Brave acceptance subsequently reported failures in slash-command
+discoverability, standalone IOC form/save behavior, MITRE UI consistency and
+immediate missing-telemetry rendering. A dedicated source/spec/test audit is
+recorded in `batches/BATCH-001-QUALITY-AUDIT.md`. The reported runtime failures
+were not reproduced during this diagnostic pass. Source review confirmed the
+custom exact-suffix slash detector, nonstandard IOC dialog markup with
+unobserved save errors, missing approved IOC/MITRE insertion controls, marker
+projection shape inconsistencies, omitted affected-period input and ordinary
+solid marker edge styling. The BATCH-001 `browser: true` task evidence is not
+supported by a successful browser run in the recorded verification; website
+Playwright failed before startup on the Vite lock and extension Playwright was
+already blocked by Chromium sandbox configuration. No corrections were made.
+Recommended recovery begins with marker projection/rendering, then IOC
+feedback/layout and slash-menu behavior, followed by MITRE UI/accessibility and
+the missing browser scenarios.
