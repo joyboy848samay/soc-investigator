@@ -1606,10 +1606,13 @@
   ],
   "active": {
     "task_id": "B001-11",
-    "stage": "Combined verification complete; scoped image lifecycle correction ready to checkpoint",
-    "baseline": "a5d1401",
-    "next_action": "Commit the scoped B001-05 correction, publish work, independently verify remote and Pages deployment, then complete acceptance handover.",
-    "blockers": [],
+    "stage": "B001-05 image upload correction committed and combined verification passed",
+    "baseline": "3c1c8d4",
+    "next_action": "Publish the verified correction to origin/work, run GitHub Pages deployment, inspect live site access, then hand off for manual acceptance.",
+    "blockers": [
+      "Automated website and extension Playwright cannot launch under the current Chromium SUID sandbox configuration.",
+      "Public GitHub Pages hostname is blocked by this cloud environment network policy unless access is approved."
+    ],
     "correction_attempts": 0,
     "verification": {
       "tools": "passed",
@@ -1622,17 +1625,13 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "a5d1401e025f8852fd868bd1441dd4e8f5f286c4",
-    "tracked_diff_sha256": "9d4c84568041101ac5f9af9a2c508e98b85ffc70d32818f9437afc5051146ed7",
+    "checkpoint_head": "3c1c8d4c864200c9207b81bbd41c2c7724066113",
+    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "completed_requirements": [
       "R001"
     ],
     "pending_requirements": [],
     "modified_files": [
-      "src/application/graph.ts",
-      "src/features/analysis/BlockNoteEditor.tsx",
-      "src/features/analysis/documentSerialization.ts",
-      "tests/application/graph.test.ts",
       "docs/agent/CODEBASE_MAP.md",
       "docs/agent/FEATURE_MAP.md",
       "docs/agent/HANDOVER.md",
@@ -1647,10 +1646,10 @@
       ]
     },
     "decisions": [
-      "Route native image attachments through the Analysis mutation gate.",
-      "Return a URL string from BlockNote uploadFile and normalize native editor JSON through JSON serialization before graph validation."
+      "Analysis-gated upload and JSON-safe document normalization are verified in local runtime.",
+      "Final extension acceptance and user acceptance remain pending."
     ],
-    "updated_at": "2026-12-24T21:38:37Z"
+    "updated_at": "2026-12-24T21:39:12Z"
   },
   "history": [
     {
