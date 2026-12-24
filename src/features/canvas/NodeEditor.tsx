@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { Bookmark, Crosshair, Copy, Plus, Trash2, Unlink } from 'lucide-react'
 import { Button, IconButton, SearchField } from '../../components/ui'
@@ -15,6 +15,8 @@ import { inputValue, occurrenceDurationLabel, parseValue, suggestionCounts } fro
 import { validPropertyValue } from '../../domain/validation'
 import { QueryLibraryDialog, QueryLibraryPicker, type FormState } from '../QueryLibrary'
 import { newQueryLibraryRecord } from '../queryLibraryShared'
+import { filterLibraryFields } from './libraryFieldSearch'
+import { groupMitrePickerTechniques, type MitrePickerTechnique } from './mitrePickerTree'
 import mitreCatalog from '../../data/mitreEnterprise.json'
 
 interface Props {
@@ -81,6 +83,49 @@ function Draft({ graph, field, value, accept, children }: {
 
 const emptyQuery: QueryValue = { language: 'AQL', customLanguage: '', text: '' }
 
+function LibraryFieldPicker({ definitions, choose }: { definitions: PropertyDefinition[]; choose: (definition: PropertyDefinition) => void }) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
+  const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const listId = useId()
+  const results = filterLibraryFields(definitions, query)
+
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    window.addEventListener('pointerdown', outside)
+    return () => window.removeEventListener('pointerdown', outside)
+  }, [open])
+
+  function select(definition: PropertyDefinition) {
+    choose(definition)
+    setOpen(false)
+    setQuery('')
+    trigger.current?.focus()
+  }
+
+  return <div className="library-field-picker" ref={root}>
+    <Button ref={trigger} className="library-field-trigger" aria-haspopup="listbox" aria-expanded={open} disabled={!definitions.some(definition => definition.dataType !== 'evidenceRef')} onClick={() => { setOpen(value => !value); setQuery(''); setActive(0) }}>Use a library field</Button>
+    {open && <div className="library-field-menu">
+      <SearchField label="Search library fields by name or type" placeholder="Search name or type…" value={query} change={value => { setQuery(value); setActive(0) }} autoFocus className="library-field-search" inputProps={{ role: 'combobox', 'aria-expanded': true, 'aria-controls': listId, 'aria-activedescendant': results[active] ? `${listId}-${active}` : undefined, onKeyDown: event => {
+        if (event.key === 'ArrowDown' && results.length) { event.preventDefault(); setActive(index => (index + 1) % results.length) }
+        else if (event.key === 'ArrowUp' && results.length) { event.preventDefault(); setActive(index => (index - 1 + results.length) % results.length) }
+        else if (event.key === 'Enter' && results.length) { event.preventDefault(); select(results[active] ?? results[0]!) }
+        else if (event.key === 'Escape') { event.preventDefault(); setOpen(false); trigger.current?.focus() }
+      } }} />
+      <div id={listId} className="library-field-options" role="listbox" aria-label="Library fields">
+        {results.map((definition, index) => <button id={`${listId}-${index}`} key={definition.id} type="button" role="option" aria-selected={index === active} className={index === active ? 'library-field-option active' : 'library-field-option'} onMouseDown={event => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => select(definition)}><strong>{definition.name}</strong><small>{definition.dataType}</small></button>)}
+        {!results.length && <p className="library-field-empty">No fields match this name or type.</p>}
+      </div>
+      <p className="library-field-hint">Use ↑ and ↓ to browse · Enter to select · Esc to close</p>
+    </div>}
+  </div>
+}
+
 function QueryEditor({ nodeId, field, graph, setError }: { nodeId: string; field: PropertyInstance; graph: Graph; setError: (value: string) => void }) {
   const [draft, setDraft] = useState<QueryValue>(field.value && typeof field.value === 'object' ? field.value : emptyQuery)
   const key = field.id + ':value'
@@ -97,7 +142,7 @@ function QueryEditor({ nodeId, field, graph, setError }: { nodeId: string; field
   }
   return <div className="query-editor" onBlur={() => graph.flush()}>
     <div className="query-editor-grid"><label>Query language<select aria-label="Query language" value={draft.language} onChange={event => change({ ...draft, language: event.target.value as QueryValue['language'] })}>{queryLanguages.map(language => <option key={language}>{language}</option>)}</select></label>{draft.language === 'Other' && <label>Custom language name<input aria-label="Custom language name" value={draft.customLanguage} maxLength={100} onChange={event => change({ ...draft, customLanguage: event.target.value })} placeholder="For example, XQL" /></label>}</div>
-    <label>Query text<textarea aria-label={field.name + ' query text'} value={draft.text} maxLength={100000} rows={8} onChange={event => change({ ...draft, text: event.target.value })} placeholder="Enter a query as literal text" /></label>
+    <label>Query text<textarea aria-label={field.name + ' query text'} value={draft.text} maxLength={100000} rows={12} onChange={event => change({ ...draft, text: event.target.value })} placeholder="Enter a query as literal text" /></label>
     <small>Stored as literal text · never executed</small>
   </div>
 }
@@ -234,11 +279,15 @@ export function NodeEditor({ node, graph, definitions, snapshot, open, edge, piv
   const id = node.id
   const relationships = snapshot.relationships.filter(item => item.sourceNodeId === id || item.targetNodeId === id)
   const mappings = (snapshot.mitreMappings ?? snapshot.case.mitreMappings ?? []).filter(item => item.eventId === id)
-  const catalogTechniques = (mitreCatalog.techniques as { id: string; name: string; subtechnique: boolean; tactics: string[] }[])
+  const catalogTechniques = (mitreCatalog.techniques as MitrePickerTechnique[])
   const catalogTactics = mitreCatalog.tactics as { id: string; name: string; shortName: string }[]
-  const filteredTechniques = catalogTechniques.filter(item => !mitreSearch || `${item.id} ${item.name}`.toLowerCase().includes(mitreSearch.toLowerCase())).slice(0, 80)
-  const mitreGroups = catalogTactics.filter(tactic => !mitreTactic || tactic.shortName === mitreTactic).map(tactic => ({ tactic, techniques: filteredTechniques.filter(item => item.tactics.includes(tactic.shortName)) })).filter(group => group.techniques.length)
-  const visibleMappingKeys = mitreGroups.flatMap(group => group.techniques.map(technique => `${technique.id}|${group.tactic.id}`)).filter(key => !mappings.some(item => `${item.techniqueId}|${item.tacticId}` === key))
+  const mitreGroups = catalogTactics.filter(tactic => !mitreTactic || tactic.shortName === mitreTactic).map(tactic => ({ tactic, groups: groupMitrePickerTechniques(catalogTechniques.filter(item => item.tactics.includes(tactic.shortName)), mitreSearch) })).filter(group => group.groups.length)
+  const visibleMappingKeys = mitreGroups.flatMap(group => group.groups.flatMap(({ parent, children }) => [parent, ...children].map(technique => `${technique.id}|${group.tactic.id}`))).filter(key => !mappings.some(item => `${item.techniqueId}|${item.tacticId}` === key))
+  function renderMitreTechnique(technique: MitrePickerTechnique, tacticId: string) {
+    const key = `${technique.id}|${tacticId}`
+    const existing = mappings.some(item => item.techniqueId === technique.id && item.tacticId === tacticId)
+    return <label key={key}><input type="checkbox" disabled={existing} checked={existing || mitreSelected.has(key)} onChange={() => setMitreSelected(current => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next })} /><span><strong>{technique.id} · {technique.name}</strong><small>{technique.subtechnique ? 'Sub-technique' : 'Technique'}{existing ? ' · Already mapped' : ''}</small></span></label>
+  }
   function saveMitre() {
     try {
       for (const key of mitreSelected) {
@@ -305,15 +354,10 @@ export function NodeEditor({ node, graph, definitions, snapshot, open, edge, piv
       <button key={name} aria-pressed={tab === name} onClick={() => select(name)}>
         {name} <small>{name === 'Relationships' ? relationships.length : name === 'Attachments' ? snapshot.attachments.filter(f => f.nodeId === id).length : node.properties.filter(item => section(item.semanticRole) === name).length}</small>
       </button>)}</div>
-    {tab === 'Properties' && <div className="editor-row">
-      <select className="grow" aria-label="Add from property library" value="" onChange={event => {
-        const def = definitions.find(item => item.id === event.target.value)
-        if (def) add({ ...blank(def.semanticRole, def.dataType, def.name), definitionId: def.id })
-      }}>
-        <option value="" disabled>Use a library field…</option>
-        {definitions.filter(d => d.dataType !== 'evidenceRef').map(def => <option key={def.id} value={def.id}>{def.name}</option>)}
-      </select>
+    {tab === 'Properties' && <div className="editor-row property-add-row">
+      <LibraryFieldPicker definitions={definitions} choose={definition => add({ ...blank(definition.semanticRole, definition.dataType, definition.name), definitionId: definition.id })} />
       <Button primary onClick={() => add(blank('attribute', 'text', 'New property'))}><Plus />Add property</Button>
+      <Button onClick={() => add(blank('attribute', 'query', 'New Query'))}><Plus />Add Query property</Button>
       <Button onClick={() => { setNotice(''); setExchange({ action: 'insert' }) }}>Insert from Library</Button>
       <Button onClick={() => setExtracting(true)}>Extract fields</Button>
     </div>}
@@ -324,7 +368,7 @@ export function NodeEditor({ node, graph, definitions, snapshot, open, edge, piv
         <SearchField label="Search MITRE techniques" value={mitreSearch} change={setMitreSearch} />
         <label className="mitre-tactic-select">Filter by tactic<select aria-label="MITRE tactic" value={mitreTactic} onChange={event => setMitreTactic(event.target.value)}><option value="">All tactics</option>{catalogTactics.map(tactic => <option key={tactic.shortName} value={tactic.shortName}>{tactic.name}</option>)}</select></label>
         <div className="mitre-picker-actions"><button onClick={() => setMitreSelected(current => new Set([...current, ...visibleMappingKeys]))}>Select all visible</button><button onClick={() => setMitreSelected(new Set())}>Clear</button><span>{mitreSelected.size} selected · {visibleMappingKeys.length} available</span></div>
-        <div className="mitre-picker-list">{mitreGroups.map(({ tactic, techniques }) => <section className="mitre-picker-group" key={tactic.id}><h4>{tactic.name}</h4>{techniques.map(technique => { const key = `${technique.id}|${tactic.id}`; const existing = mappings.some(item => item.techniqueId === technique.id && item.tacticId === tactic.id); return <label key={key}><input type="checkbox" disabled={existing} checked={existing || mitreSelected.has(key)} onChange={() => setMitreSelected(current => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next })} /><span><strong>{technique.id} · {technique.name}</strong><small>{technique.subtechnique ? 'Sub-technique' : 'Technique'}{existing ? ' · Already mapped' : ''}</small></span></label> })}</section>)}{!mitreGroups.length && <p className="presentation-empty">No techniques match this search.</p>}</div>
+        <div className="mitre-picker-list">{mitreGroups.map(({ tactic, groups }) => <section className="mitre-picker-group" key={tactic.id}><h4>{tactic.name}</h4>{groups.map(({ parent, children }) => <div className="mitre-picker-parent" key={parent.id}>{renderMitreTechnique(parent, tactic.id)}{children.length > 0 && <div className="mitre-picker-children">{children.map(technique => renderMitreTechnique(technique, tactic.id))}</div>}</div>)}</section>)}{!mitreGroups.length && <p className="presentation-empty">No techniques match this search.</p>}</div>
         <footer><Button onClick={() => { setMitreSelected(new Set()); setMitreOpen(false) }}>Cancel</Button><Button primary disabled={!mitreSelected.size} onClick={saveMitre}>Done ({mitreSelected.size})</Button></footer>
       </div>}
     </section>}

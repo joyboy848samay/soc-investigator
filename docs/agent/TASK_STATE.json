@@ -918,9 +918,9 @@
         {
           "id": "R001",
           "text": "Implement the approved Query insertion behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-01.",
-          "status": "passed",
-          "implementation": "BlockNoteEditor.tsx registers partial slash command suggestions through the native SuggestionMenuController and opens the existing event/query/timeline/IOC/MITRE dialogs; insertion.ts filters names and aliases.",
-          "verification": "Native cloud Chromium showed /eve filtered to Insert event snapshot and Enter opened the existing event picker. npm run lint; npx tsc -b --pretty false; npm run test -- --run (15 files, 97 tests); npm run build passed. Playwright startup blocked by Chromium SUID sandbox."
+          "status": "unverified",
+          "implementation": "Enabled the native BlockNote slash menu with native and custom investigation suggestions; custom commands support partial filtering and insertion selection preserves source context.",
+          "verification": "All 17 unit-test files (107 tests), lint, TypeScript and both builds passed. Native Chromium displayed a native item and custom Query command during partial input; updated Query tabs were not reliably inspected after reload."
         }
       ],
       "dependencies": [],
@@ -953,7 +953,7 @@
           }
         ]
       },
-      "status": "engineering verified",
+      "status": "implemented",
       "verification": {
         "profiles": [
           "app",
@@ -1035,9 +1035,9 @@
         {
           "id": "R001",
           "text": "Implement the approved IOC editor integration behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-03.",
-          "status": "passed",
-          "implementation": "IOC insertion index now preserves event versus standalone source identity. /ioc adds All/From events/Standalone filters, selection persistence across filters, visible counts, optional source output and a literal preview; the dialog scrolls internally within a bounded height.",
-          "verification": "Native cloud Chromium opened /ioc in the actual Vite app; switching a selected standalone record to its filter preserved selection (1 selected · 1 shown), and long values wrapped. npm run lint; npx tsc -b --pretty false; focused insertion tests 8/8 passed. Playwright remains blocked by Chromium SUID sandbox."
+          "status": "unverified",
+          "implementation": "Added a searchable library-field combobox matching name and data type, plus direct Add Query property creation.",
+          "verification": "Pure field-search tests and full lint, 107-test, TypeScript and build checks passed. Rendered combobox interaction was not reliably inspected in the retained synthetic case."
         }
       ],
       "dependencies": [
@@ -1077,7 +1077,7 @@
           }
         ]
       },
-      "status": "engineering verified",
+      "status": "implemented",
       "verification": {
         "profiles": [
           "app",
@@ -1341,9 +1341,9 @@
         {
           "id": "R001",
           "text": "Implement the approved MITRE mapping behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-08.",
-          "status": "passed",
-          "implementation": "NodeEditor MITRE picker reuses shared search/buttons, groups candidates by tactic, shows Select all visible/Clear/count and preserves tactic-specific selection. Case validation rejects duplicate/foreign mappings; repository commits and backup parsing validate event ownership.",
-          "verification": "Domain and backup tests cover duplicate and foreign mappings. npm run lint, npm test (15 files, 99 tests), npm run build (TypeScript + production), npm run build:dev, and git diff --check passed. Native Chromium review at 127.0.0.1:5173 confirmed tactic grouping, visible search/filter/bulk controls, selection count feedback (0 to 1), and Cancel returning without saving. Playwright remains blocked by Chromium SUID sandbox."
+          "status": "unverified",
+          "implementation": "Grouped MITRE technique choices beneath parent techniques, removed the result cap and added nested picker styling; shared selection and search controls are reused.",
+          "verification": "MITRE hierarchy regression and full lint, 107-test, TypeScript and build checks passed. Native rendered MITRE picker interaction remains unverified."
         }
       ],
       "dependencies": [],
@@ -1381,7 +1381,7 @@
           }
         ]
       },
-      "status": "engineering verified",
+      "status": "implemented",
       "verification": {
         "profiles": [
           "app",
@@ -1605,14 +1605,14 @@
     }
   ],
   "active": {
-    "task_id": "B001-11",
-    "stage": "Production extension ZIP prepared; Pages deployed; awaiting live host access and manual acceptance",
-    "baseline": "9a2b223",
-    "next_action": "If Cloud egress approval arrives, open the deployed Pages URL and verify representative interactions; provide the deployed website and ZIP to the user for manual website and Brave acceptance.",
+    "task_id": "B001-01",
+    "stage": "Source-driven refinements implemented; code checks passed; affected rendered workflows remain unverified",
+    "baseline": "7db4143a8b02b29f52c41e1715b0f77a07a79673",
+    "next_action": "Resolve the existing Vite command-lock owner in a fresh supported environment and inspect the changed controls using an isolated case; do not claim Playwright success.",
     "blockers": [
-      "Cloud egress excludes joyboy848samay.github.io; exact-host allow-list approval is pending.",
-      "Manual user acceptance remains pending.",
-      "Automated website and extension Playwright remain blocked by Chromium SUID sandbox configuration."
+      "Website Playwright stopped before launch because Vite command lock names owner PID 26121.",
+      "Chromium SUID sandbox remains a known blocker for website and extension Playwright.",
+      "Current shared synthetic case retained editor content, preventing reliable visual checks of several changed controls."
     ],
     "correction_attempts": 0,
     "verification": {
@@ -1626,12 +1626,12 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "9a2b2232d4f9d10121061c3764c9a2fc1d5d0676",
-    "tracked_diff_sha256": "56a9c6407f03155cc6b11f47ff5e8eead99a7c3d65f0ffd83da4d4c748bb1eb7",
-    "completed_requirements": [
+    "checkpoint_head": "7db4143a8b02b29f52c41e1715b0f77a07a79673",
+    "tracked_diff_sha256": "5cfba7e202c279b13cbca73594f1baa01c74f07b3dbe596b0ad83986573a3af7",
+    "completed_requirements": [],
+    "pending_requirements": [
       "R001"
     ],
-    "pending_requirements": [],
     "modified_files": [
       "docs/agent/HANDOVER.md",
       "docs/agent/TASK_STATE.json"
@@ -1644,10 +1644,11 @@
       ]
     },
     "decisions": [
-      "Prepared production extension ZIP with root manifest and no development tools.",
-      "Automated Playwright remains blocked; local native Chromium verification is not extension acceptance."
+      "Reused shared UI SearchField and native BlockNote slash menu.",
+      "Added Query source tabs with additive selection across source/filter changes.",
+      "Kept rendered verification unverified where retained case state obscured changed controls."
     ],
-    "updated_at": "2026-12-24T21:45:34Z"
+    "updated_at": "2026-12-24T22:43:14Z"
   },
   "history": [
     {

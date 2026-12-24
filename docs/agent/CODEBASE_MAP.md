@@ -282,8 +282,12 @@ ATT&amp;CK 20.1 catalogue (CC BY 4.0, MITRE attribution). `MitreMapping` records
 are case-owned in `model.ts`, validated for ownership, IDs and event+tactic+
 technique uniqueness in `validation.ts`, checked against case events at graph
 commit and backup boundaries, and persisted through `graph.ts` and
-`repositories.ts`. `NodeEditor.tsx` provides a shared-control searchable
-tactic-grouped picker, selection actions, count and removal controls.
+`repositories.ts`. `NodeEditor.tsx` provides a searchable field combobox
+(name and data type), direct Query-property creation, and a shared-control
+MITRE picker grouped by tactic and parent technique. Pure search/tree logic
+lives in `libraryFieldSearch.ts` and `mitrePickerTree.ts` for focused regression
+coverage. Query editing uses the full property width, a responsive language
+row and a taller monospace textarea with internal horizontal scrolling.
 
 `PresentationWindow.tsx` derives tactic/technique/event groups and distinct
 tactic/technique/event counts from persisted MITRE mappings; technique rows

@@ -111,3 +111,23 @@ save failure’s concrete runtime trigger and marker invisibility timing need a
 browser reproduction. The source contains a marker snapshot shape inconsistency
 and swallowed save-feedback path that warrant priority investigation, but those
 are not presented as observed runtime traces.
+
+## Source-driven refinement checkpoint
+
+The separately authorized refinement added the native BlockNote slash menu
+alongside custom investigation commands, partial command filtering, distinct
+Query insertion source tabs with persistent multi-selection, direct Query
+property creation, a searchable name/type library-field picker, wider/taller
+Query editing, and nested MITRE technique choices. Shared SearchField and
+selection helpers were reused; tests cover field search, command filtering,
+additive selection and MITRE hierarchy. Lint, 107 unit tests, TypeScript and
+both builds passed.
+
+Native desktop inspection confirmed application rendering and a native slash
+item displayed beside the custom Query command during partial input. The
+shared synthetic case retained prior editor text, preventing reliable visual
+inspection of the newly changed Query tabs, library-field combobox and Query
+editor. Their rendered interaction verification remains outstanding. The
+existing automated website and extension Playwright suites remain blocked by
+Chromium SUID sandbox configuration. This checkpoint does not close the full
+quality audit or claim user acceptance.

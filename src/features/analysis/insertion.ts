@@ -97,9 +97,13 @@ export function buildInsertionQueries(nodes: InvestigationNode[], records: Query
   return [...eventQueries, ...libraryQueries]
 }
 
-export function filterInsertionQueries(queries: InsertionQuery[], query: string) {
+export function filterInsertionQueries(queries: InsertionQuery[], query: string, sourceType?: InsertionQuery['sourceType']) {
   const lower = query.trim().toLowerCase()
-  return queries.filter(item => [item.name, item.language, item.customLanguage, item.text, item.source].join(' ').toLowerCase().includes(lower))
+  return queries.filter(item => (!sourceType || item.sourceType === sourceType) && [item.name, item.language, item.customLanguage, item.text, item.source].join(' ').toLowerCase().includes(lower))
+}
+
+export function selectVisibleIds(selected: string[], visible: string[]) {
+  return [...new Set([...selected, ...visible])]
 }
 
 function displayValue(value: PropertyValue) {

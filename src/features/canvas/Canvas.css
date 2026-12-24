@@ -191,14 +191,27 @@
   width: 100%;
 }
 .editor-body textarea { resize: vertical; min-height: 70px }
-.editor-body .query-editor { display: grid; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: #fbfbfb; }
-.editor-body .query-editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, .7fr); gap: 8px; min-width: 0; }
+.editor-body .query-editor { display: grid; flex: 1 1 100%; width: 100%; box-sizing: border-box; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: #fbfbfb; }
+.editor-body .query-editor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 8px; min-width: 0; }
 .editor-body .query-editor label { min-width: 0; margin: 0; }
-.editor-body .query-editor textarea { min-width: 0; min-height: 150px; white-space: pre; overflow-wrap: normal; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.editor-body .query-editor textarea { display: block; width: 100%; box-sizing: border-box; min-width: 0; min-height: 230px; resize: vertical; white-space: pre; overflow-wrap: normal; overflow-x: auto; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .editor-body .query-editor small { color: var(--muted); font-size: 11px; }
 .editor-body .event-title { margin: 14px 0; font-weight: 600; font-size: 17px; letter-spacing: -.3px }
 .editor-row { gap: 8px; flex-wrap: wrap; margin: 9px 0 }
 .editor-row > :is(select, label, .draft, .grow) { flex: 1 1 100px; min-width: 0 }
+.editor-row.property-add-row { align-items: center; }
+.property-add-row > .library-field-picker { flex: 1 1 190px; min-width: min(190px, 100%); }
+.library-field-picker { position: relative; min-width: 0; }
+.library-field-trigger { width: 100%; justify-content: flex-start; overflow: hidden; text-overflow: ellipsis; }
+.library-field-menu { position: absolute; z-index: 60; top: calc(100% + 5px); left: 0; display: grid; gap: 6px; width: min(360px, calc(100vw - 48px)); max-height: 340px; padding: 8px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.library-field-menu .library-field-search { width: 100%; min-width: 0; }
+.library-field-options { display: grid; gap: 2px; max-height: 238px; overflow: auto; overscroll-behavior: contain; }
+.library-field-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 9px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; text-align: left; }
+.library-field-option strong { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.library-field-option small { flex: none; padding: 2px 6px; color: var(--muted); border-radius: 99px; background: var(--canvas); font-size: 10px; }
+.library-field-option:hover, .library-field-option.active { border-color: #c8dce2; background: #f0f7f8; }
+.library-field-empty, .library-field-hint { margin: 0; padding: 8px; color: var(--muted); font-size: 11px; }
+.library-field-hint { border-top: 1px solid var(--line); font-size: 10px; }
 .occurrence-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(150px, 1.4fr); gap: 12px; margin: 9px 0; align-items: start; }
 .occurrence-field { display: grid; gap: 5px; min-width: 0; color: #666; font-size: 12px; }
 .occurrence-field > .button { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -288,6 +301,10 @@
 .mitre-picker-group h4 { position:sticky; top:0; z-index:1; margin:0; padding:8px 6px 5px; color:var(--text); border-bottom:1px solid var(--line); background:var(--surface); font-size:11px }
 .mitre-picker-list label { display:flex; gap:8px; align-items:flex-start; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--surface); font-size:11px }
 .mitre-picker-list label:has(input:checked) { border-color:#9ac0ca; background:#edf7f8 }
+.mitre-picker-list label:focus-within { outline:2px solid #4d8b9a; outline-offset:2px }
+.mitre-picker-children { margin:3px 0 8px 16px; padding-left:8px; border-left:2px solid #d8e1e4 }
+.mitre-picker-children label { margin:3px 0; }
+@media (prefers-reduced-motion: no-preference) { .mitre-picker-list label { transition:background-color 120ms ease,border-color 120ms ease; } }
 .mitre-picker-list input[type="checkbox"] { width:auto; flex:none; margin-top:2px }
 .mitre-picker-list label span { display:grid; gap:2px }
 .mitre-picker-list small { color:var(--muted) }

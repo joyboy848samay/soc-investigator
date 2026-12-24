@@ -3,18 +3,26 @@ import { Ellipsis, Search, X, type LucideIcon } from 'lucide-react'
 
 type ButtonProps = ComponentProps<'button'>
 
-export function Button({ primary, ...props }: ButtonProps & { primary?: boolean }) {
-  return <button type="button" className={primary ? 'button primary' : 'button'} {...props} />
+export function Button({ primary, className, ...props }: ButtonProps & { primary?: boolean }) {
+  return <button type="button" className={['button', primary && 'primary', className].filter(Boolean).join(' ')} {...props} />
 }
 
-export function IconButton({ label, icon: Icon, ...props }: ButtonProps & { label: string; icon: LucideIcon }) {
-  return <button type="button" className="icon-button" aria-label={label} title={label} {...props}><Icon /></button>
+export function IconButton({ label, icon: Icon, className, ...props }: ButtonProps & { label: string; icon: LucideIcon }) {
+  return <button type="button" className={['icon-button', className].filter(Boolean).join(' ')} aria-label={label} title={label} {...props}><Icon /></button>
 }
 
-export function SearchField({ value, change, label = 'Search investigations' }: { label?: string; value: string; change: (value: string) => void }) {
-  return <label className="search">
+export function SearchField({ value, change, label = 'Search investigations', placeholder, autoFocus, className, inputProps }: {
+  label?: string
+  placeholder?: string
+  value: string
+  change: (value: string) => void
+  autoFocus?: boolean
+  className?: string
+  inputProps?: ComponentProps<'input'>
+}) {
+  return <label className={['search', className].filter(Boolean).join(' ')}>
     <Search />
-    <input type="search" aria-label={label} placeholder={label + '…'}
+    <input {...inputProps} autoFocus={autoFocus} type="search" aria-label={inputProps?.['aria-label'] ?? label} placeholder={placeholder ?? label + '…'}
       value={value} onChange={event => change(event.target.value)} />
   </label>
 }

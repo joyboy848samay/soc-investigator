@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildInsertionEvents, buildInsertionIOCs, buildInsertionMitre, buildInsertionQueries, buildInsertionTimeline, filterInsertionEvents, filterInsertionIOCs, filterInsertionMitre, filterInsertionProperties, filterInsertionQueries, filterInsertionTimeline, filterInsertionSlashCommands, insertionMitreOutputRows, insertionTimelineOutputRows, parseInsertionSlash, rankValueSuggestions } from '../../../src/features/analysis/insertion'
+import { buildInsertionEvents, buildInsertionIOCs, buildInsertionMitre, buildInsertionQueries, buildInsertionTimeline, filterInsertionEvents, filterInsertionIOCs, filterInsertionMitre, filterInsertionProperties, filterInsertionQueries, filterInsertionTimeline, filterInsertionSlashCommands, insertionMitreOutputRows, insertionTimelineOutputRows, parseInsertionSlash, rankValueSuggestions, selectVisibleIds } from '../../../src/features/analysis/insertion'
 import type { InvestigationNode, MitreMapping, QueryLibraryRecord, StandaloneIndicator } from '../../../src/domain/model'
 
 const nodes: InvestigationNode[] = [
@@ -26,6 +26,8 @@ describe('slash command discovery', () => {
     expect(parseInsertionSlash('notes /IOC')).toBe('ioc')
     expect(parseInsertionSlash('notes/ti')).toBeNull()
     expect(filterInsertionSlashCommands('tim').map(item => item.command)).toEqual(['timeline'])
+    expect(filterInsertionSlashCommands('q').map(item => item.command)).toEqual(['query'])
+    expect(filterInsertionSlashCommands('').map(item => item.command)).toEqual(['event', 'query', 'timeline', 'ioc', 'mitre'])
     expect(filterInsertionSlashCommands('MITRE').map(item => item.command)).toEqual(['mitre'])
   })
 })
@@ -66,6 +68,13 @@ describe('investigation insertion index', () => {
     expect(queries.find(query => query.id === 'one:hunt')).toMatchObject({ name: 'Endpoint hunt', source: 'Windows logon', sourceType: 'investigation' })
     expect(filterInsertionQueries(queries, 'triage')[0]).toMatchObject({ id: 'saved', sourceType: 'library' })
     expect(filterInsertionQueries(queries, 'DeviceNetworkEvents')).toHaveLength(1)
+    expect(filterInsertionQueries(queries, '', 'investigation').map(query => query.id)).toEqual(['one:hunt'])
+    expect(filterInsertionQueries(queries, '', 'library').map(query => query.id)).toEqual(['saved'])
+  })
+
+  it('adds visible selections without dropping items hidden by a filter or source tab', () => {
+    expect(selectVisibleIds(['library-query', 'previously-selected'], ['case-query', 'library-query']))
+      .toEqual(['library-query', 'previously-selected', 'case-query'])
   })
 
   it('orders timeline snapshots chronologically and keeps unknown times explicit', () => {

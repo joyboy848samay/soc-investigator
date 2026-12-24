@@ -1013,3 +1013,27 @@ packaged as `dist/soc-investigator-batch-001.zip`. Archive inspection confirms
 files only, with no `node_modules`, source tree or development tools. The
 artifact is prepared for manual Brave acceptance; automated extension Playwright
 is still blocked by Chromium SUID sandbox and must not be treated as passed.
+
+### BATCH-001 source-driven refinement
+
+The authorized refinement updated Query insertion, property creation/editor
+layout, library-field discovery, MITRE picker hierarchy and shared insertion
+selection controls. BlockNote's standard slash menu is enabled with native
+items plus `/event`, `/query`, `/ioc`, `/timeline` and `/mitre` suggestions.
+The shared UI SearchField is reused. Search and MITRE grouping helpers have
+focused regression coverage. The former Query creation path required creating
+a generic field and changing its type; the direct action now creates a valid
+empty structured Query draft, with validation still applied when text is saved.
+
+Verification: lint passed; all 17 Vitest files / 107 tests passed; TypeScript,
+production build and development build passed. Native Chromium rendered the
+website and showed a native slash item beside the custom Query item while
+filtering with partial input. The synthetic case retained previous editor text
+across reload, so the new Query source tabs, library-field combobox, direct
+Query creation, and Query editor sizing were not reliably inspected in their
+updated rendered state. These UI changes are implemented but remain unverified
+in the task state. The website Playwright command stopped before launch because
+Vite's command lock still named owner PID 26121; it did not reach Chromium. The
+separately established Chromium SUID sandbox block remains unresolved, so no
+Playwright pass is claimed. Builds emitted the existing large-chunk and React
+directive warnings. No product data or main branch was changed.

@@ -392,10 +392,11 @@ Version-5 backups include global Query Library records. Restoring versions 1–4
 ### Query properties in the Event Editor
 
 - Location: `src/features/canvas/NodeEditor.tsx`, inside the existing Properties tab and `PropertyRow`.
-- Creation: use `Add property`, choose `query` in the existing `Data type` selector, then enter a property name, language and multiline query text. Multiple Query rows are supported like ordinary properties.
-- Editing: `QueryEditor` renders `Query language`, optional `Custom language name` for `Other`, and a monospace query textarea. Valid structured values route through `Graph.property`; incomplete drafts remain local/invalid feedback and are never coerced into strings.
+- Creation: `Add Query property` creates an empty structured Query field directly; `Add property` remains available for generic fields. Multiple Query rows are supported like ordinary properties.
+- Editing: `QueryEditor` renders `Query language`, optional `Custom language name` for `Other`, and a wider, taller monospace query textarea. Long lines scroll within the field. Valid structured values route through `Graph.property`; incomplete drafts remain local/invalid feedback and are never coerced into strings.
 - Read mode: the row displays `language · Query`, a Copy value action that copies only the query text, and a native `<details>` disclosure for long text. The existing Edit/delete/focus conventions remain in place.
 - Boundaries: Query rows do not expose IOC marking or Pivot on value. Query text is shown as literal text in Search, Presentation, Timeline and `/event` snapshots; `@` autocomplete excludes the entire Query value. `Canvas.css` owns narrow-width grid collapse, monospace sizing and internal scrolling.
+- Library fields: `Use a library field` is a searchable combobox filtering field name and data type, with arrow-key browsing, Enter selection and Escape close/return focus. `evidenceRef` fields are excluded from this event-property picker.
 
 
 ## ADW-009 cloud adaptation
