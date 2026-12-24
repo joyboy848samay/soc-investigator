@@ -1606,11 +1606,12 @@
   ],
   "active": {
     "task_id": "B001-11",
-    "stage": "All BATCH-001 tasks engineering verified; correction pushed and Pages deployment succeeded",
-    "baseline": "5a4e231",
-    "next_action": "Await authorization to allow the exact Pages hostname in Cloud egress, then inspect the live URL; otherwise deliver the deployed URL and local verification for user acceptance.",
+    "stage": "Production extension ZIP prepared; Pages deployed; awaiting live host access and manual acceptance",
+    "baseline": "9a2b223",
+    "next_action": "If Cloud egress approval arrives, open the deployed Pages URL and verify representative interactions; provide the deployed website and ZIP to the user for manual website and Brave acceptance.",
     "blockers": [
-      "Cloud environment egress excludes joyboy848samay.github.io; exact-host allow-list approval is pending.",
+      "Cloud egress excludes joyboy848samay.github.io; exact-host allow-list approval is pending.",
+      "Manual user acceptance remains pending.",
       "Automated website and extension Playwright remain blocked by Chromium SUID sandbox configuration."
     ],
     "correction_attempts": 0,
@@ -1625,8 +1626,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "5a4e231fcd86530e357c74186e089ab8ba5cabd1",
-    "tracked_diff_sha256": "3f65ef5149ee439d1b3b66108ee3ffbfa3b8b79a34b382ee14a0bece19003e53",
+    "checkpoint_head": "9a2b2232d4f9d10121061c3764c9a2fc1d5d0676",
+    "tracked_diff_sha256": "56a9c6407f03155cc6b11f47ff5e8eead99a7c3d65f0ffd83da4d4c748bb1eb7",
     "completed_requirements": [
       "R001"
     ],
@@ -1643,10 +1644,10 @@
       ]
     },
     "decisions": [
-      "GitHub Pages deployment succeeded at 5a4e231; live public reachability is constrained by enforced Cloud egress.",
-      "User acceptance and final extension acceptance are still pending."
+      "Prepared production extension ZIP with root manifest and no development tools.",
+      "Automated Playwright remains blocked; local native Chromium verification is not extension acceptance."
     ],
-    "updated_at": "2026-12-24T21:41:46Z"
+    "updated_at": "2026-12-24T21:45:34Z"
   },
   "history": [
     {

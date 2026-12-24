@@ -1004,3 +1004,12 @@ deployment. Native Chromium verified the same local website build and the
 corrected image workflow, including persistence after reload. Automated
 Playwright is still blocked by the separate Chromium SUID sandbox limitation.
 Manual user acceptance remains pending.
+
+### Stable release candidate artifact
+
+The production build at `9a2b2232d4f9d10121061c3764c9a2fc1d5d0676` was
+packaged as `dist/soc-investigator-batch-001.zip`. Archive inspection confirms
+`manifest.json` is at the extension root and the archive contains production
+files only, with no `node_modules`, source tree or development tools. The
+artifact is prepared for manual Brave acceptance; automated extension Playwright
+is still blocked by Chromium SUID sandbox and must not be treated as passed.
