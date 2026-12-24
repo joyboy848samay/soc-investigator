@@ -876,3 +876,17 @@ Native Chromium review at `127.0.0.1:5173` confirmed tactic grouping, visible
 search/filter/bulk controls, selection count feedback (0 to 1), and Cancel
 returning without saving. No mapping write was attempted in this check. Website
 and extension Playwright remain blocked by the documented Chromium SUID sandbox.
+
+
+### Stable release correction — B001-09 MITRE visualization
+
+The MITRE shared-panel header now reports distinct mapped tactics, techniques
+and events. Technique rows expose their associated event links on expansion,
+with a proper `aria-expanded` state and separate tactic+technique keys. Empty
+state remains explicit. Native Chromium review used one temporary synthetic
+mapping: counts rendered as one each, expanding showed the source event, and
+selecting that event link opened its editor. The synthetic mapping was removed
+afterward and the empty state returned. Full engineering verification passed:
+lint, 99 Vitest tests, TypeScript/production build, development build, `npm
+audit` (0 vulnerabilities), and diff check. Website and extension Playwright
+remain blocked by the existing Chromium SUID sandbox.

@@ -291,8 +291,10 @@ acceptance is pending.
 
 ### BATCH-001-09/10 — MITRE visualization and insertion
 
-The shared panel groups persisted mappings by tactic and technique, shows
-associated event counts and focuses source events. `/mitre` in Analysis and
+The shared panel reports distinct mapped tactics, techniques and events, groups
+persisted mappings by tactic and technique, and exposes source-event focus links
+from expandable technique rows. Its empty state explains how analysts add a
+mapping. `/mitre` in Analysis and
 Rough Work offers searchable selectable mappings with Text, Inline and Table
 outputs. Both surfaces derive from actual analyst mappings only.
 

@@ -1404,8 +1404,8 @@
           "id": "R001",
           "text": "Implement the approved MITRE visualization behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-09.",
           "status": "passed",
-          "implementation": "Added shared-panel MITRE visualization derived from persisted mappings, grouped by tactic and technique with mapped event counts and focus links.",
-          "verification": "94 Vitest tests passed; npm run lint passed; npm run build passed."
+          "implementation": "Distinct mapped tactic/technique/event counts; tactic-grouped expandable technique rows expose source-event focus links and retain explicit empty state.",
+          "verification": "99 Vitest tests, lint, production and development builds, npm audit, diff check passed; native Chromium confirmed 1/1/1 counts, expansion, event link opening source editor, and clean empty-state restoration after removing synthetic mapping."
         }
       ],
       "dependencies": [
@@ -1457,7 +1457,8 @@
       "review": {
         "ready_for_acceptance": false,
         "unresolved_defects": []
-      }
+      },
+      "correction_attempts": 1
     },
     {
       "id": "B001-10",
@@ -1601,10 +1602,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-08",
-    "stage": "MITRE mapping picker and ownership safeguards verified",
-    "baseline": "a646efd551d82a1858f88fdcd6bf3265bfdcd04d",
-    "next_action": "Commit and publish B001-08; then admit B001-09 and B001-10 corrections.",
+    "task_id": "B001-09",
+    "stage": "MITRE visualization reviewed and engineering verified",
+    "baseline": "e98c9f954e8f8d8dd532ed606d36fc48c5965174",
+    "next_action": "Commit and publish B001-09; admit B001-10 insertion correction.",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1618,8 +1619,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "a646efd551d82a1858f88fdcd6bf3265bfdcd04d",
-    "tracked_diff_sha256": "66d3123d823dc98d3fefcd704f4960cc52acf5b3eb456e676a2c54ee8ef10d3d",
+    "checkpoint_head": "e98c9f954e8f8d8dd532ed606d36fc48c5965174",
+    "tracked_diff_sha256": "a68d06960eda859ff6e3efbc6a11afd9764d3e902562e4b709ef640bc59e2d52",
     "completed_requirements": [
       "R001"
     ],
@@ -1637,7 +1638,7 @@
       "Keep standalone indicators in case-scoped Graph persistence and history",
       "Group event and standalone sources while preserving source records"
     ],
-    "updated_at": "2026-12-24T20:35:07Z"
+    "updated_at": "2026-12-24T20:40:27Z"
   },
   "history": [
     {

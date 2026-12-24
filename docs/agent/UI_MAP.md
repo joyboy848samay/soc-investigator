@@ -430,8 +430,9 @@ within its bounded region and uses the bundled offline catalogue.
 
 ### MITRE visualization and insertion
 
-The shared panel's MITRE tab groups techniques under tactic headings and lists
-mapped events as focusable links. In either document editor, typing `/mitre`
+The shared panel's MITRE tab shows distinct tactic, technique and event counts,
+groups techniques under tactic headings, and expands each technique to expose
+source-event focus links. It has an explicit empty state. In either document editor, typing `/mitre`
 opens **Insert MITRE ATT&amp;CK mappings** with search, selection, output format,
 preview and Cancel/Insert controls.
 

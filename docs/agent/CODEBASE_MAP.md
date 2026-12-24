@@ -285,7 +285,9 @@ commit and backup boundaries, and persisted through `graph.ts` and
 `repositories.ts`. `NodeEditor.tsx` provides a shared-control searchable
 tactic-grouped picker, selection actions, count and removal controls.
 
-`PresentationWindow.tsx` derives tactic/technique/event groups from persisted
-MITRE mappings for the shared-panel visualization. Analysis insertion helpers
+`PresentationWindow.tsx` derives tactic/technique/event groups and distinct
+tactic/technique/event counts from persisted MITRE mappings; technique rows
+expand to source-event focus links. Empty and populated states stay within the
+shared panel scroll region. Analysis insertion helpers
 in `features/analysis/insertion.ts` and `BlockNoteEditor.tsx` provide `/mitre`
 snapshots without mutating mappings.
