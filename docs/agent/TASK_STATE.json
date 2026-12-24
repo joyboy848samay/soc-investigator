@@ -1161,8 +1161,8 @@
           "id": "R001",
           "text": "Implement the approved image behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-05.",
           "status": "passed",
-          "implementation": "Native BlockNote image blocks use Graph.attach for case-owned local bytes and durable attachment:<id> document URLs; existing resolver reads through the case-scoped repository. Added graph lifecycle regression for saved document reference and bytes, backup restore, and case isolation.",
-          "verification": "Focused graph suite: 17 tests passed. Full verification: lint passed; 15 test files / 101 tests passed; TypeScript and production build passed; npm audit found 0 vulnerabilities; Pages-base development build passed. Native UI showed /image and upload popover, but file chooser interaction failed when desktop accessibility became unavailable; upload, rendered image, caption, resize, remove and reload UI checks remain unverified."
+          "implementation": "Analysis-gated Graph attachment upload returns the URL string expected by BlockNote; documentSerialization normalizes optional undefined native props before validated persistence. Regression covers gate allow/deny, native-shaped image persistence, backup restore and case isolation.",
+          "verification": "Verified in native Chromium on local Vite runtime: selected synthetic PNG rendered in Analysis with saved status and remained visible after full page reload. Automated Playwright remains blocked by the documented Chromium SUID sandbox."
         }
       ],
       "dependencies": [],
@@ -1539,8 +1539,8 @@
           "id": "R001",
           "text": "Run the approved combined integration verification in BATCH-001-REQUIREMENTS.md §B001-11.",
           "status": "passed",
-          "implementation": "Re-ran combined BATCH-001 verification after B001-05 image attachment lifecycle regression. Existing shared application tests and builds cover Query, IOC, timeline, images, telemetry, graph, panels, MITRE, backup and history.",
-          "verification": "npm run lint passed; npm test passed (15 files / 101 tests); npx tsc -b --pretty false passed; npm run build passed; npm audit reported 0 vulnerabilities; npm run build:dev -- --base=/soc-investigator/ passed. Playwright website/extension remain blocked by known Chromium SUID sandbox and were not claimed. Native image upload UI remains unverified because the desktop accessibility provider failed at file chooser."
+          "implementation": "Combined verification completed after B001-05 correction.",
+          "verification": "Combined engineering verification after the B001-05 corrections: lint passed; Vitest 15 files / 103 tests passed; TypeScript, production build and Pages-base development build passed; npm audit found 0 vulnerabilities. Local native Chromium verified image upload, rendering and persistence after reload. Automated website/extension Playwright remain blocked by Chromium SUID sandbox. Manual extension acceptance remains pending."
         }
       ],
       "dependencies": [
@@ -1592,7 +1592,6 @@
       "status": "engineering verified",
       "verification": {
         "profiles": [
-          "tools",
           "app",
           "browser"
         ],
@@ -1601,14 +1600,15 @@
       "review": {
         "ready_for_acceptance": false,
         "unresolved_defects": []
-      }
+      },
+      "implementation": "Reopened and repeated combined verification after fixing Analysis page gating, BlockNote upload URL shape and native JSON normalization for image props."
     }
   ],
   "active": {
     "task_id": "B001-11",
-    "stage": "Combined BATCH-001 verification complete; awaiting allowed work-branch Pages deployment",
-    "baseline": "e3d0a6e8a09f8b65995477ee8cd19e1ce533b79e",
-    "next_action": "After the user adds work to the github-pages environment allow-list, rerun Deploy development preview and verify the deployed site; otherwise hand over the engineering-verified batch for manual acceptance.",
+    "stage": "Combined verification complete; scoped image lifecycle correction ready to checkpoint",
+    "baseline": "a5d1401",
+    "next_action": "Commit the scoped B001-05 correction, publish work, independently verify remote and Pages deployment, then complete acceptance handover.",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1622,13 +1622,23 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "e3d0a6e8a09f8b65995477ee8cd19e1ce533b79e",
-    "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "checkpoint_head": "a5d1401e025f8852fd868bd1441dd4e8f5f286c4",
+    "tracked_diff_sha256": "9d4c84568041101ac5f9af9a2c508e98b85ffc70d32818f9437afc5051146ed7",
     "completed_requirements": [
       "R001"
     ],
     "pending_requirements": [],
-    "modified_files": [],
+    "modified_files": [
+      "src/application/graph.ts",
+      "src/features/analysis/BlockNoteEditor.tsx",
+      "src/features/analysis/documentSerialization.ts",
+      "tests/application/graph.test.ts",
+      "docs/agent/CODEBASE_MAP.md",
+      "docs/agent/FEATURE_MAP.md",
+      "docs/agent/HANDOVER.md",
+      "docs/agent/TASK_STATE.json",
+      "docs/agent/UI_MAP.md"
+    ],
     "latest_usage": {
       "session_id": null,
       "selected_session_file": null,
@@ -1637,11 +1647,10 @@
       ]
     },
     "decisions": [
-      "Reuse shared application dialog and control primitives",
-      "Keep standalone indicators in case-scoped Graph persistence and history",
-      "Group event and standalone sources while preserving source records"
+      "Route native image attachments through the Analysis mutation gate.",
+      "Return a URL string from BlockNote uploadFile and normalize native editor JSON through JSON serialization before graph validation."
     ],
-    "updated_at": "2026-12-24T21:04:24Z"
+    "updated_at": "2026-12-24T21:38:37Z"
   },
   "history": [
     {

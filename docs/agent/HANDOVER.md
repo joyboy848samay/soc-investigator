@@ -955,3 +955,33 @@ production build, dependency audit (0 vulnerabilities), and development build
 with `/soc-investigator/` base all passed. Automated website and extension
 Playwright testing remain explicitly blocked by the known Chromium SUID
 sandbox configuration; they were not run or represented as passing here.
+
+### Stable release correction — B001-05 native image upload and persistence
+
+Native browser inspection at `http://127.0.0.1:5173/` reproduced an actual
+B001-05 failure and identified three causes. First, `BlockNoteEditor` called
+`Graph.attach` without a page context, so an attachments-only patch was gated as
+a non-Analysis mutation and rejected by `workspace.ts`. Second, the upload
+callback returned `{url}` although BlockNote's upload panel expects a URL string
+and wraps that string into image props; the attachment was created but the
+editor did not receive the reference. Third, BlockNote's native image block
+includes `previewWidth: undefined`; `validateDocuments` rejects non-JSON values,
+so saved edits showed “Invalid investigation analysis document.”
+
+The correction explicitly routes image attachment writes through the Analysis
+gate, returns `attachment:<id>` as a string, and normalizes editor blocks via
+`documentSerialization.ts` at the persistence boundary. Regression coverage
+checks allowed and denied Analysis upload paths and saves a native-shaped image
+block, including `previewWidth: undefined`, through case persistence, backup
+restore and case isolation. Native Chromium then selected a local synthetic PNG,
+rendered it in Analysis with a saved status, and showed it still present after a
+full browser reload. This is actual local website runtime evidence. Caption,
+resize, remove, paste and Brave extension interactions remain unverified.
+
+Full verification passed: `npm run lint`; `npm test` (15 files, 103 tests);
+`npx tsc -b --pretty false`; `npm run build`; `npm audit` (0 vulnerabilities);
+and `npm run build:dev -- --base=/soc-investigator/`. The existing chunk-size
+and React module-directive build warnings remain. Automated website and
+extension Playwright remain blocked by the known Chromium SUID sandbox setup;
+no pass is claimed. Task records are reopened for this scoped correction and
+combined verification. Final manual acceptance remains pending.

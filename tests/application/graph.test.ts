@@ -6,6 +6,7 @@ import { withInvestigationPersistence } from '../../src/persistence/repositories
 import type { WorkspaceLockManager } from '../../src/platform/workspaceLock'
 import { parseValue, suggestions } from '../../src/features/canvas/fields'
 import type { InvestigationDocuments, PropertyInstance } from '../../src/domain/model'
+import { serializeDocumentBlocks } from '../../src/features/analysis/documentSerialization'
 
 const locks: WorkspaceLockManager = {
   async request<T>(name: string, _: LockOptions, callback: LockGrantedCallback<T>): Promise<Awaited<T>> {
@@ -13,10 +14,12 @@ const locks: WorkspaceLockManager = {
   },
 }
 
-async function setup(repo: InvestigationRepositories) {
+type PageGate = Parameters<typeof createGraph>[3]
+
+async function setup(repo: InvestigationRepositories, enabled?: PageGate) {
   const record = await repo.cases.create({ name: 'Synthetic investigation' })
   let snapshot = (await repo.cases.load(record.id))!
-  const graph = createGraph(repo, snapshot, next => { snapshot = next })
+  const graph = createGraph(repo, snapshot, next => { snapshot = next }, enabled)
   async function flush() {
     graph.flush()
     await vi.waitFor(() => expect(graph.feedback.getState().pending).toBe(false))
@@ -25,11 +28,11 @@ async function setup(repo: InvestigationRepositories) {
   return { graph, flush, state: () => snapshot, repo, id: record.id }
 }
 
-async function investigation(run: (context: Awaited<ReturnType<typeof setup>>) => Promise<void>) {
+async function investigation(run: (context: Awaited<ReturnType<typeof setup>>) => Promise<void>, enabled?: PageGate) {
   const name = crypto.randomUUID()
   try {
     await withInvestigationPersistence(async repo => {
-      const context = await setup(repo)
+      const context = await setup(repo, enabled)
       try { await run(context) }
       finally { context.graph.dispose() }
     }, { name, locks })
@@ -182,7 +185,9 @@ it('keeps native image block references and local image bytes through reload and
     const image = new File(['synthetic PNG bytes'], 'evidence.png', { type: 'image/png' })
     const attachmentId = graph.attach(null, image, true)
     expect(typeof attachmentId).toBe('string')
-    const documents: InvestigationDocuments = { analysis: [{ type: 'image', props: { url: `attachment:${attachmentId}`, caption: 'Synthetic evidence' } }], roughWork: [] }
+    const imageBlock = { id: crypto.randomUUID(), type: 'image', props: { textAlignment: 'left', backgroundColor: 'default', name: image.name, url: `attachment:${attachmentId}`, caption: 'Synthetic evidence', previewWidth: undefined }, children: [] }
+    const documents: InvestigationDocuments = { analysis: serializeDocumentBlocks([imageBlock]), roughWork: [] }
+    expect(documents.analysis[0]?.props).not.toHaveProperty('previewWidth')
     graph.documents(documents)
     const saved = await flush()
     expect(saved.documents).toEqual(documents)
@@ -199,6 +204,20 @@ it('keeps native image block references and local image bytes through reload and
     const other = await repo.cases.create({ name: 'Other synthetic investigation' })
     await expect(repo.readAttachment(other.id, attachmentId as string)).rejects.toThrow()
   }))
+
+it('allows image attachment uploads from the Analysis editor page only when analysis mutations are enabled', () =>
+  investigation(async ({ graph, id, repo, flush }) => {
+    const file = new File(['synthetic image bytes'], 'evidence.png', { type: 'image/png' })
+    const attachmentId = graph.attach(null, file, true, 'analysis')
+    expect(typeof attachmentId).toBe('string')
+    expect((await flush()).attachments).toContainEqual(expect.objectContaining({ id: attachmentId, caseId: id, nodeId: null }))
+    expect(await (await repo.readAttachment(id, attachmentId as string)).text()).toBe('synthetic image bytes')
+  }, page => page === 'analysis'))
+
+it('rejects image attachment uploads when Analysis mutations are not enabled', () =>
+  investigation(async ({ graph }) => {
+    expect(graph.attach(null, new File(['blocked'], 'blocked.png', { type: 'image/png' }), true, 'analysis')).toBe(false)
+  }, () => false))
 
 it('creates and links shared evidence atomically, retaining unlinked references until deletion', () =>
   investigation(async ({ graph, flush, state }) => {

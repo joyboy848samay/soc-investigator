@@ -166,8 +166,8 @@ export function createGraph(
     void drain()
   }
 
-  function enqueue(patch: GraphPatch, group?: string) {
-    const specialPage = patch.conclusion ? 'conclusion' : patch.documents ? 'analysis' : patch.standaloneIndicators ? 'ioc' : !!patch.attachments && !patch.nodes
+  function enqueue(patch: GraphPatch, group?: string, pageOverride?: 'analysis') {
+    const specialPage = pageOverride ?? (patch.conclusion ? 'conclusion' : patch.documents ? 'analysis' : patch.standaloneIndicators ? 'ioc' : !!patch.attachments && !patch.nodes)
     if (disposed || !enabled(specialPage) || queue[0]?.history || feedback.getState().error) return false
     const last = queue.at(-1)
     // Only adjacent typing edits on the same node may share a history entry.
@@ -362,13 +362,13 @@ export function createGraph(
   return {
     readAttachment: (id: string) => repo.readAttachment(caseId, id),
     eventTypes: repo.eventTypes,
-    attach(nodeId: string | null, file: File, returnId = false) {
+    attach(nodeId: string | null, file: File, returnId = false, page?: 'analysis') {
       if (nodeId) node(nodeId)
       const now = Date.now()
       const after = { id: crypto.randomUUID(), caseId, nodeId, filename: file.name || 'Screenshot', description: '',
         mediaType: file.type, size: file.size, createdAt: now, updatedAt: now }
       validateAttachment(after)
-      return enqueue({ attachments: [{ after }], contents: { [after.id]: file } }) ? (returnId ? after.id : true) : false
+      return enqueue({ attachments: [{ after }], contents: { [after.id]: file } }, undefined, page) ? (returnId ? after.id : true) : false
     },
     changeAttachment(id: string, description?: string) {
       const before = working.attachments.find(a => a.id === id)
