@@ -1340,8 +1340,8 @@
           "id": "R001",
           "text": "Implement the approved MITRE mapping behavior and safeguards in BATCH-001-REQUIREMENTS.md §B001-08.",
           "status": "passed",
-          "implementation": "Bundled the official Enterprise ATT&CK 20.1 catalogue with CC BY 4.0 attribution and added case-owned event+tactic+technique mappings, tactic-aware searchable picker, multiple selection, removal, revision protection, event-deletion cleanup and undo/redo.",
-          "verification": "94 Vitest tests passed; npm run lint passed; npm run build passed."
+          "implementation": "NodeEditor MITRE picker reuses shared search/buttons, groups candidates by tactic, shows Select all visible/Clear/count and preserves tactic-specific selection. Case validation rejects duplicate/foreign mappings; repository commits and backup parsing validate event ownership.",
+          "verification": "Domain and backup tests cover duplicate and foreign mappings. npm run lint, npm test (15 files, 99 tests), npm run build (TypeScript + production), npm run build:dev, and git diff --check passed. Native Chromium review at 127.0.0.1:5173 confirmed tactic grouping, visible search/filter/bulk controls, selection count feedback (0 to 1), and Cancel returning without saving. Playwright remains blocked by Chromium SUID sandbox."
         }
       ],
       "dependencies": [],
@@ -1390,7 +1390,8 @@
       "review": {
         "ready_for_acceptance": false,
         "unresolved_defects": []
-      }
+      },
+      "correction_attempts": 1
     },
     {
       "id": "B001-09",
@@ -1600,10 +1601,10 @@
     }
   ],
   "active": {
-    "task_id": "B001-06",
-    "stage": "Marker period and relationship rendering corrected and reviewed",
-    "baseline": "8c1687c5a96be8422924be5343f4d712f842d233",
-    "next_action": "Commit and publish B001-06 correction, then continue to next confirmed release issue.",
+    "task_id": "B001-08",
+    "stage": "MITRE mapping picker and ownership safeguards verified",
+    "baseline": "a646efd551d82a1858f88fdcd6bf3265bfdcd04d",
+    "next_action": "Commit and publish B001-08; then admit B001-09 and B001-10 corrections.",
     "blockers": [],
     "correction_attempts": 0,
     "verification": {
@@ -1617,8 +1618,8 @@
       "website": "9 launch failures, 0 application assertions",
       "native_cloud_ui": "passed dashboard, form, case creation, event editing and screenshot inspection"
     },
-    "checkpoint_head": "8c1687c5a96be8422924be5343f4d712f842d233",
-    "tracked_diff_sha256": "864050d282d5d0e8f45e3a873f26169f7fe7438a9be5b5a53724a2b30e42358e",
+    "checkpoint_head": "a646efd551d82a1858f88fdcd6bf3265bfdcd04d",
+    "tracked_diff_sha256": "66d3123d823dc98d3fefcd704f4960cc52acf5b3eb456e676a2c54ee8ef10d3d",
     "completed_requirements": [
       "R001"
     ],
@@ -1636,7 +1637,7 @@
       "Keep standalone indicators in case-scoped Graph persistence and history",
       "Group event and standalone sources while preserving source records"
     ],
-    "updated_at": "2026-12-24T20:27:04Z"
+    "updated_at": "2026-12-24T20:35:07Z"
   },
   "history": [
     {

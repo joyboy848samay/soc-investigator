@@ -159,6 +159,8 @@ The NodeEditor exposes occurrence count, first/last occurrence timestamp editors
 
 Event context menus also offer Include/Remove from presentation timeline and Include/Remove event details. The existing `Timeline` tab remains a complete case-wide derived view and is not changed by presentation selections.
 
+The Event Editor's MITRE ATT&CK section uses the same shared `SearchField`, `Button` and `IconButton` controls as other event editing workflows. Search and tactic filtering show available technique/tactic pairs grouped under tactic headings. Select all visible, Clear, selection count, Cancel and Done controls are scoped to pending picker choices; existing mappings remain disabled. The shared panel reports distinct tactic/technique/event counts and technique rows expand to reveal event navigation links.
+
 ### Timeline tab
 
 The sidebar exposes Timeline as an active-case tab. The page shows the case, display timezone, derived node/occurrence summary, Chronological and Activity ranges selectors, expandable event entries, canvas navigation actions, and a separate unknown-timestamps section. Activity rows allow horizontal scrolling for long spans.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { NodeTemplate, PropertyInstance } from '../../src/domain/model'
 import { createNode } from '../../src/domain/nodeFactory'
-import { validPropertyValue, validateDocuments, validateNode } from '../../src/domain/validation'
+import { validPropertyValue, validateCase, validateDocuments, validateNode } from '../../src/domain/validation'
 import { occurrenceDuration, occurrenceDurationLabel } from '../../src/features/canvas/fields'
 
 describe('Investigation domain', () => {
@@ -45,6 +45,14 @@ describe('Investigation domain', () => {
 
   it('accepts native image blocks while retaining bounded document validation', () => {
     expect(() => validateDocuments({ analysis: [{ type: 'image', props: { url: 'attachment:image-1', caption: 'Screenshot' } }], roughWork: [{ type: 'paragraph', content: 'note' }] })).not.toThrow()
+  })
+
+  it('rejects duplicate and foreign case-owned MITRE mappings', () => {
+    const mapping = { id: id(), caseId, eventId: id(), tacticId: 'TA0001', tacticName: 'Initial Access', techniqueId: 'T1566', techniqueName: 'Phishing', subtechnique: false, createdAt: now, updatedAt: now, revision: 0 }
+    const record = { id: caseId, createdAt: now, updatedAt: now, name: 'Case', description: '', offenseReference: null, revision: 0, viewport: { x: 0, y: 0, zoom: 1 }, mitreMappings: [mapping] }
+    expect(() => validateCase(record)).not.toThrow()
+    expect(() => validateCase({ ...record, mitreMappings: [mapping, { ...mapping, id: id() }] })).toThrow()
+    expect(() => validateCase({ ...record, mitreMappings: [{ ...mapping, caseId: id() }] })).toThrow()
   })
 
   it('rejects invalid role/type pairs, unsupported persisted fields and time ranges', () => {

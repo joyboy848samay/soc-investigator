@@ -856,3 +856,23 @@ did not reproduce in this runtime check, so its historical cause remains
 unconfirmed. The marker created during the smoke check remains in the local
 synthetic `UI Pilot B001-02` case for inspection; it contains only the title
 “Cloud marker smoke check” and synthetic reason text.
+
+### Stable release correction — B001-08 MITRE mapping integrity and picker
+
+The MITRE editor used bespoke controls and flat candidate rows, with no visible
+Select all/Clear pair or tactic hierarchy. Its picker now reuses `SearchField`
+and project `Button` controls, groups selectable technique/tactic pairs under
+sticky tactic headings, exposes filtering and pending selection counts, and
+retains Cancel/Done behavior. Save failures remain visible through the existing
+editor notice. Case validation now rejects foreign/duplicate mapping identities
+and event+tactic+technique duplicates; graph commits and backup parsing require
+mapping references to belong to an event in the owning case. Existing graph
+undo/redo cleanup remains the authority for event deletion.
+
+Focused domain and backup tests pass (14 tests), including duplicate/foreign
+mapping cases. Final checks passed: lint, TypeScript through production build,
+all 99 Vitest tests, production and development builds, and `git diff --check`.
+Native Chromium review at `127.0.0.1:5173` confirmed tactic grouping, visible
+search/filter/bulk controls, selection count feedback (0 to 1), and Cancel
+returning without saving. No mapping write was attempted in this check. Website
+and extension Playwright remain blocked by the documented Chromium SUID sandbox.

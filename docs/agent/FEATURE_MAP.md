@@ -280,11 +280,14 @@ practical acceptance remains pending.
 ### BATCH-001-08 — MITRE ATT&amp;CK event mapping
 
 The Event Editor exposes a collapsible MITRE section with existing mappings and
-a searchable tactic-aware picker. Mappings use event+tactic+technique identity,
-preserve sub-technique semantics, persist through backup/reload and support
-undo/redo and revision checks. The official catalogue is bundled with version,
-license and attribution metadata. Engineering verification passed; practical
-acceptance remains pending.
+a shared-control searchable picker grouped by tactic. Select all visible,
+Clear, pending selection count, Cancel and Done are visible; duplicate existing
+pairs are disabled. Mappings use event+tactic+technique identity, preserve
+sub-technique semantics, validate ownership and event references at write and
+backup boundaries, persist through backup/reload and support undo/redo and
+revision checks. The official catalogue is bundled with version, license and
+attribution metadata. Automated browser testing remains blocked; practical
+acceptance is pending.
 
 ### BATCH-001-09/10 — MITRE visualization and insertion
 

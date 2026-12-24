@@ -279,9 +279,11 @@ containment beside the rail.
 
 `src/data/mitreEnterprise.json` bundles the filtered official Enterprise
 ATT&amp;CK 20.1 catalogue (CC BY 4.0, MITRE attribution). `MitreMapping` records
-are case-owned in `model.ts`, validated and persisted through graph patches in
-`validation.ts`, `graph.ts` and `repositories.ts`. `NodeEditor.tsx` provides the
-searchable tactic-aware picker and removal controls.
+are case-owned in `model.ts`, validated for ownership, IDs and event+tactic+
+technique uniqueness in `validation.ts`, checked against case events at graph
+commit and backup boundaries, and persisted through `graph.ts` and
+`repositories.ts`. `NodeEditor.tsx` provides a shared-control searchable
+tactic-grouped picker, selection actions, count and removal controls.
 
 `PresentationWindow.tsx` derives tactic/technique/event groups from persisted
 MITRE mappings for the shared-panel visualization. Analysis insertion helpers

@@ -88,6 +88,11 @@ function validateData(input: unknown, extended: boolean): asserts input is Works
     validatePresentation(presentation, data.nodes)
   }
   const owners = new Map(data.nodes.map(item => [item.id, item.caseId]))
+  for (const record of data.cases) {
+    for (const mapping of record.mitreMappings ?? []) {
+      requireValid(mapping.caseId === record.id && owners.get(mapping.eventId) === record.id, 'Invalid MITRE mapping ownership')
+    }
+  }
   const groupIds = new Set<string>()
   const groupedMembers = new Set<string>()
   for (const group of data.groups ?? []) {

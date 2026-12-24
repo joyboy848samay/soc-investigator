@@ -513,6 +513,12 @@ function createRepositories(
           current.mitreMappings = patch.mitreMappings.after
           for (const mapping of patch.mitreMappings.after ?? []) validateMitreMapping(mapping)
           validateCase(current)
+          const nodeIds = new Set(await inCase(db.nodes, caseId).primaryKeys() as string[])
+          for (const change of patch.nodes ?? []) {
+            if (change.after) nodeIds.add(change.after.id)
+            else if (change.before) nodeIds.delete(change.before.id)
+          }
+          requireValid((patch.mitreMappings.after ?? []).every(mapping => mapping.caseId === caseId && nodeIds.has(mapping.eventId)), 'MITRE mapping must reference an event in this case')
           await db.cases.put({ ...current, updatedAt })
         }
         for (const change of patch.attachments ?? []) {

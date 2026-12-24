@@ -177,12 +177,22 @@ const isOccurrenceEnd = (value: unknown) => value === null || isEventTime(value)
 
 export function validateCase(value: unknown) {
   requireValid(shape(value, caseRecord, { conclusion, checklist: value => Array.isArray(value) && value.every(item => shape(item, checklistTask)), analysisDocuments: documents, standaloneIndicators: value => Array.isArray(value) && value.every(item => shape(item, standaloneIndicator)), missingTelemetryMarkers: value => Array.isArray(value) && value.every(item => shape(item, missingTelemetryMarker)), mitreMappings: value => Array.isArray(value) && value.every(item => shape(item, mitreMapping)) }), 'Invalid case')
-  const record = value as { checklist?: InvestigationChecklistTask[] }
+  const record = value as { id: string; checklist?: InvestigationChecklistTask[]; mitreMappings?: MitreMapping[] }
   if (record.checklist) {
     const ids = new Set<string>()
     for (const task of record.checklist) {
       requireValid(!ids.has(task.id), 'Duplicate checklist task ID')
       ids.add(task.id)
+    }
+  }
+  if (record.mitreMappings) {
+    const ids = new Set<string>()
+    const combinations = new Set<string>()
+    for (const mapping of record.mitreMappings) {
+      const combination = `${mapping.eventId}|${mapping.tacticId}|${mapping.techniqueId}`
+      requireValid(mapping.caseId === record.id && !ids.has(mapping.id) && !combinations.has(combination), 'Duplicate or foreign MITRE mapping')
+      ids.add(mapping.id)
+      combinations.add(combination)
     }
   }
 }

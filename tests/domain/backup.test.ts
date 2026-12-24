@@ -42,6 +42,23 @@ it('requires the exact versioned envelope and rejects malformed input and unexpe
   expect(() => parseBackup(text.replace('"revision":0', '"revision":1e999'))).toThrow()
 })
 
+it('rejects MITRE mappings with duplicate identities or foreign event ownership', () => {
+  const data = fixture()
+  const owner = data.cases[0]!
+  const mapping = { ...metadata(), caseId: owner.id, eventId: data.nodes[0]!.id, tacticId: 'TA0001', tacticName: 'Initial Access', techniqueId: 'T1566', techniqueName: 'Phishing', subtechnique: false, revision: 0 }
+  owner.mitreMappings = [mapping]
+  expect(parseBackup(encodeBackup(data)).cases[0]?.mitreMappings).toEqual([mapping])
+
+  const foreign = structuredClone(data)
+  foreign.cases[0]!.mitreMappings![0]!.eventId = data.nodes[0]!.id
+  foreign.cases[0]!.mitreMappings![0]!.caseId = data.cases[1]!.id
+  expect(() => encodeBackup(foreign)).toThrow()
+
+  const duplicate = structuredClone(data)
+  duplicate.cases[0]!.mitreMappings!.push({ ...mapping, id: uuid() })
+  expect(() => encodeBackup(duplicate)).toThrow()
+})
+
 it('round-trips occurrence ranges and accepts older nodes without occurrence fields', () => {
   const data = fixture()
   data.nodes[0] = { ...data.nodes[0]!, occurrenceCount: 150,

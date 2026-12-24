@@ -277,9 +277,18 @@
 .mitre-heading { display:flex; justify-content:space-between; width:100%; padding:10px!important; border:0; background:var(--canvas); font-weight:650; text-align:left }
 .mitre-heading small { color:var(--muted); font-weight:400 }
 .mitre-picker { display:grid; gap:8px; padding:10px; border-top:1px solid var(--line) }
-.mitre-picker input, .mitre-picker select { width:100%; box-sizing:border-box; padding:8px; border:1px solid var(--line); border-radius:7px }
+.mitre-picker .search { width:100%; box-sizing:border-box }
+.mitre-tactic-select { display:grid; gap:4px; color:var(--muted); font-size:10px }
+.mitre-tactic-select select { width:100%; box-sizing:border-box; padding:8px; border:1px solid var(--line); border-radius:7px; background:var(--surface); color:var(--text) }
+.mitre-picker-actions { display:flex; align-items:center; gap:4px; padding:2px 0 6px; border-bottom:1px solid var(--line) }
+.mitre-picker-actions button { border:0; background:transparent; color:#4c7181; font-size:10px; padding:4px 6px }
+.mitre-picker-actions span { margin-left:auto; color:var(--muted); font-size:10px }
 .mitre-picker-list { max-height:240px; overflow:auto; display:grid; gap:4px }
-.mitre-picker-list label { display:flex; gap:8px; align-items:flex-start; padding:6px; border-radius:6px; background:#fafafa; font-size:11px }
+.mitre-picker-group { display:grid; gap:4px; margin:0; padding:0 0 8px }
+.mitre-picker-group h4 { position:sticky; top:0; z-index:1; margin:0; padding:8px 6px 5px; color:var(--text); border-bottom:1px solid var(--line); background:var(--surface); font-size:11px }
+.mitre-picker-list label { display:flex; gap:8px; align-items:flex-start; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--surface); font-size:11px }
+.mitre-picker-list label:has(input:checked) { border-color:#9ac0ca; background:#edf7f8 }
+.mitre-picker-list input[type="checkbox"] { width:auto; flex:none; margin-top:2px }
 .mitre-picker-list label span { display:grid; gap:2px }
 .mitre-picker-list small { color:var(--muted) }
 .mitre-tactic { margin-top:14px; border-top:1px solid var(--line); padding-top:10px }
